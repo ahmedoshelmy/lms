@@ -1,6 +1,7 @@
 import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
 import { Role, ROLE_LABELS } from '../../core/interfaces/Role';
+import { PushToggleComponent } from '../../shared/components/push-toggle/push-toggle.component';
 
 /**
  * The signed-in account, read-only.
@@ -13,6 +14,7 @@ import { Role, ROLE_LABELS } from '../../core/interfaces/Role';
   selector: 'app-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
+  imports: [PushToggleComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
