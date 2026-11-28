@@ -40,14 +40,30 @@ import { PushService, PushState } from '../../../core/services/push.service';
             <i class="pi pi-check-circle" aria-hidden="true"></i>
             <span>This device will be notified.</span>
           </p>
-          <button
-            type="button"
-            class="push-btn push-btn--quiet"
-            [disabled]="push.working()"
-            (click)="turnOff()"
-          >
-            Turn off on this device
-          </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              class="push-btn"
+              [disabled]="push.working()"
+              (click)="test()"
+            >
+              {{ push.working() ? 'Sending…' : 'Send a test notification' }}
+            </button>
+            <button
+              type="button"
+              class="push-btn push-btn--quiet"
+              [disabled]="push.working()"
+              (click)="turnOff()"
+            >
+              Turn off on this device
+            </button>
+          </div>
+          @if (tested()) {
+            <p class="push-state push-state--muted mt-3">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <span>{{ tested() }}</span>
+            </p>
+          }
         }
 
         @case ('off') {
@@ -158,6 +174,9 @@ export class PushToggleComponent implements OnInit {
   /** Shown only after an attempt that did not take, so it is not a warning up front. */
   protected readonly failed = signal(false);
 
+  /** What the last test said, or null before one has been sent. */
+  protected readonly tested = signal<string | null>(null);
+
   ngOnInit(): void {
     void this.push.refresh();
   }
@@ -174,6 +193,17 @@ export class PushToggleComponent implements OnInit {
 
   protected async turnOff(): Promise<void> {
     this.failed.set(false);
+    this.tested.set(null);
     await this.push.disable();
+  }
+
+  protected async test(): Promise<void> {
+    const problem = await this.push.sendTest();
+
+    // Said either way. "Sent" with nothing arriving is itself the answer --
+    // it means the phone's own settings are silencing it.
+    this.tested.set(
+      problem ?? 'Sent. If nothing appears, check notifications for this app in your phone settings.'
+    );
   }
 }

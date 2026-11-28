@@ -189,6 +189,39 @@ export class PushService {
     }
   }
 
+  /**
+   * Asks the server to notify this account's devices now.
+   *
+   * The chain between pressing a button and a notification appearing has five
+   * links and four of them fail quietly, so this is the only honest way to
+   * know it works. Returns what to tell the person: null when it went out.
+   */
+  async sendTest(): Promise<string | null> {
+    this.working.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.http
+          .post<{ devices: number; sent: number }>(
+            `${this.lms.getApiUrl()}/push/test`,
+            {}
+          )
+          .pipe(catchError(() => of(null)))
+      );
+
+      if (!result) {
+        return 'Could not reach the server to send a test.';
+      }
+
+      if (result.sent === 0) {
+        return 'The server tried, but no device accepted it. Turn notifications off and on again on this device.';
+      }
+
+      return null;
+    } finally {
+      this.working.set(false);
+    }
+  }
+
   private async currentSubscription(): Promise<PushSubscription | null> {
     try {
       const registration = await navigator.serviceWorker.getRegistration();
