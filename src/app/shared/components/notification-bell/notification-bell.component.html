@@ -43,7 +43,7 @@
               [class.row--unread]="!item.isRead"
               (click)="activate(item)"
             >
-              <i class="row__icon" [ngClass]="icons[item.kind]" aria-hidden="true"></i>
+              <i class="row__icon" [ngClass]="iconFor(item.kind)" aria-hidden="true"></i>
 
               <span class="row__text">
                 <span class="row__title">{{ item.title }}</span>

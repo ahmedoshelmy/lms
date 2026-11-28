@@ -18,7 +18,12 @@ export type NotificationKind =
   | 'GroupAssigned'
   | 'SessionClaimRaised'
   | 'SessionClaimDecided'
-  | 'ClientErrors';
+  | 'ClientErrors'
+  | 'RegisterDue'
+  | 'RegisterUnexplained'
+  | 'RegisterDayEnd'
+  | 'ReportsDue'
+  | 'KpiReportSent';
 
 export interface AppNotification {
   id: number;
@@ -41,6 +46,9 @@ export interface NotificationFeed {
   unreadCount: number;
 }
 
+/** When the server knows a kind this build does not. */
+const FALLBACK_ICON = 'pi pi-bell';
+
 /** What each kind looks like in the list. */
 export const NOTIFICATION_ICONS: Record<NotificationKind, string> = {
   AttendanceMarked: 'pi pi-check-circle',
@@ -57,7 +65,24 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, string> = {
   SessionClaimRaised: 'pi pi-flag',
   SessionClaimDecided: 'pi pi-flag-fill',
   ClientErrors: 'pi pi-exclamation-triangle',
+  RegisterDue: 'pi pi-clock',
+  RegisterUnexplained: 'pi pi-question-circle',
+  RegisterDayEnd: 'pi pi-list-check',
+  ReportsDue: 'pi pi-file-edit',
+  KpiReportSent: 'pi pi-send',
 };
+
+/**
+ * The glyph for a kind, and a bell for anything this build has not heard of.
+ *
+ * The server decides what kinds exist and is deployed separately, so a new one
+ * arrives before the frontend knows its name. Reading the map directly gives
+ * `undefined`, which renders as a blank where every other row has an icon --
+ * which is how five kinds shipped looking broken.
+ */
+export function notificationIcon(kind: NotificationKind): string {
+  return NOTIFICATION_ICONS[kind] ?? FALLBACK_ICON;
+}
 
 /**
  * "just now", "3h ago", "yesterday". A notification is read against how recent

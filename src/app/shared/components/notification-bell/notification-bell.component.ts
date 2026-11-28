@@ -11,11 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { NotificationCenterService } from '../../../core/services/notification-center.service';
-import {
-  AppNotification,
-  NOTIFICATION_ICONS,
-  timeAgo,
-} from '../../../core/interfaces/Notification';
+import { AppNotification, notificationIcon, timeAgo } from '../../../core/interfaces/Notification';
 
 /**
  * The bell, its badge, and the panel behind it.
@@ -47,7 +43,7 @@ export class NotificationBellComponent {
   /** Capped at 9+ so a neglected bell does not stretch its own badge. */
   readonly badge = computed(() => (this.unreadCount() > 9 ? '9+' : String(this.unreadCount())));
 
-  readonly icons = NOTIFICATION_ICONS;
+  readonly iconFor = notificationIcon;
   readonly ago = timeAgo;
 
   toggle(): void {

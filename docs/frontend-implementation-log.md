@@ -2020,3 +2020,23 @@ The backend session read the backend's source and answered the open questions
     same API.
   - The notification list knows the new "ClientErrors" kind. It also knows the two
     session-claim kinds the server already sent, which had no icon.
+
+## Notifications on the phone, for the rest of the system
+
+- **Backend**: two new kinds, `ReportsDue` and `KpiReportSent`, and
+  `SessionScheduled` now reaches a phone as well as an inbox. A class added to a
+  timetable is one message per instructor rather than one per class, which is
+  what the volume argument against pushing it used to be about.
+- **Backend**: `MonthlyReportChase` — from the 25th to the end of the month, each
+  evening, whoever still owes monthly reports is asked, and the admins get the
+  same list once. The figures come from `IKpiRepository.GetFiguresAsync`, the same
+  source the KPI page is scored from, so what somebody is chased for and what
+  they are measured on cannot disagree.
+- **Backend**: sending a month's KPI report to the owner now tells the admins and
+  the sender that it left. `POST /kpis/months/{month}/send` carries the caller.
+- **Frontend**: the notification list knows the five kinds the server had already
+  started sending — the three register ones, plus the two above — and
+  `notificationIcon()` falls back to a bell for a kind this build has not heard
+  of. Reading the map directly gave `undefined`, which renders as a blank where
+  every other row has a glyph; that is the second time a kind has shipped looking
+  broken that way, hence the fallback rather than another five entries.
