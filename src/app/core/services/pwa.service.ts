@@ -49,6 +49,23 @@ export class PwaService {
   readonly needsReload = signal(false);
   /** The browser has offered to install the app, and it has not been taken up yet. */
   readonly canInstall = signal(false);
+  /**
+   * The app is running from its own icon rather than in a browser tab.
+   *
+   * Worth knowing because it is the whole of the difference on an iPhone:
+   * notifications exist for an app opened from the Home Screen and do not
+   * exist at all in a Safari tab, so what to tell somebody depends on this
+   * before it depends on anything else.
+   */
+  readonly installed = signal(false);
+
+  /**
+   * Whether this is an iPhone or iPad.
+   *
+   * Only ever used to choose what to say. An iPad on recent iOS reports itself
+   * as a Mac, so touch is what separates them.
+   */
+  readonly isApple = signal(false);
 
   private installOffer: InstallPromptEvent | null = null;
   private started = false;
@@ -65,6 +82,18 @@ export class PwaService {
     this.started = true;
 
     this.online.set(win.navigator.onLine);
+
+    // Two ways of asking, because iOS answers only the second.
+    const standalone =
+      win.matchMedia?.('(display-mode: standalone)')?.matches === true ||
+      (win.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    this.installed.set(standalone);
+
+    const ua = win.navigator.userAgent ?? '';
+    this.isApple.set(
+      /iphone|ipad|ipod/i.test(ua) ||
+        (/macintosh/i.test(ua) && win.navigator.maxTouchPoints > 1)
+    );
     win.addEventListener('online', () => this.online.set(true));
     win.addEventListener('offline', () => this.online.set(false));
 
@@ -77,6 +106,7 @@ export class PwaService {
     win.addEventListener('appinstalled', () => {
       this.installOffer = null;
       this.canInstall.set(false);
+      this.installed.set(true);
     });
 
     if (this.workerEnabled && 'serviceWorker' in win.navigator) this.registerWorker(win);

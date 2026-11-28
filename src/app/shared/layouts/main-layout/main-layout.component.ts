@@ -23,6 +23,7 @@ import { SessionService } from '../../../core/services/session.service';
 import { ConfirmHostComponent } from '../../components/confirm-host/confirm-host.component';
 import { CommandPaletteComponent } from '../../components/command-palette/command-palette.component';
 import { OutstandingWorkComponent } from '../../components/outstanding-work/outstanding-work.component';
+import { NotifyPromptComponent } from '../../components/notify-prompt/notify-prompt.component';
 
 /** Below this width the sidebar is a drawer over the page rather than a column beside it. */
 export const PHONE_QUERY = '(max-width: 768px)';
@@ -38,6 +39,7 @@ export const PHONE_QUERY = '(max-width: 768px)';
     ConfirmHostComponent,
     CommandPaletteComponent,
     OutstandingWorkComponent,
+    NotifyPromptComponent,
   ],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss',
