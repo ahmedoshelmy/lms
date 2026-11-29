@@ -2040,3 +2040,35 @@ The backend session read the backend's source and answered the open questions
   of. Reading the map directly gave `undefined`, which renders as a blank where
   every other row has a glyph; that is the second time a kind has shipped looking
   broken that way, hence the fallback rather than another five entries.
+
+## The owner's KPI report: this month, and why
+
+- **This month only.** The six-month trend table is gone from the PDF, and the
+  sheet no longer fetches history to build it. The owner is sent this to answer
+  "how did November go"; six columns of percentages answered a different
+  question and crowded out what the figures were counted from.
+- **The arithmetic is on the page.** Each indicator now prints the points it put
+  into the overall — "14.6 of 40 points" — so the sheet says where a score was
+  lost. `contributions()` renormalises the weights exactly as
+  `InstructorKpis.Overall` does on the server, so the parts always add up to the
+  headline; a month with an unmeasured indicator says so in a line.
+- **Meters** under each figure, with the Good and Excellent cut-offs marked, so
+  80% can be seen as near or far from where it needed to be. Band verdicts are
+  filled chips rather than coloured text, and never colour alone.
+- **The all-instructors page** leads with the school: average, how many were
+  measured, how many need attention, then the three indicators counted across
+  everyone (not averaged, so a two-class instructor does not weigh as much as a
+  forty-class one). The table is ranked worst first.
+- **"The month in words"** spells each figure out in a sentence, for an owner who
+  reads the page rather than scans it.
+- Found by rendering it and looking: a month with nothing to measure printed
+  "0 of 100 points" under a headline showing a dash. It now says "nothing to
+  measure".
+
+## Running the frontend tests
+
+`npm run test:ci` (or `ng test`). Not `npx vitest` — the `@angular/build:unit-test`
+builder is what calls `TestBed.initTestEnvironment()`, so running Vitest directly
+fails every TestBed spec with "Need to call TestBed.initTestEnvironment() first".
+Together with the upper-case drive rule in AGENTS.md §6, that accounts for both
+ways the suite appears to be broken when it is not. 65 files, 333 tests pass.

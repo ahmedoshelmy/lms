@@ -201,10 +201,7 @@ export class PushService {
     try {
       const result = await firstValueFrom(
         this.http
-          .post<{ devices: number; sent: number }>(
-            `${this.lms.getApiUrl()}/push/test`,
-            {}
-          )
+          .post<{ devices: number; sent: number }>(`${this.lms.getApiUrl()}/push/test`, {})
           .pipe(catchError(() => of(null)))
       );
 

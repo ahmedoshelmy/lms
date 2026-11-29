@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { InstructorKpi, KpiHistoryPoint, KpiMonth } from '../interfaces/InstructorKpi';
+import { InstructorKpi, KpiMonth } from '../interfaces/InstructorKpi';
 import {
   PAGE_HEIGHT,
   PAGE_WIDTH,
@@ -25,13 +25,9 @@ export interface KpiPdf {
 export class KpiPdfService {
   private readonly platformId = inject(PLATFORM_ID);
 
-  async instructorSheet(
-    month: KpiMonth,
-    kpi: InstructorKpi,
-    history: KpiHistoryPoint[] = []
-  ): Promise<KpiPdf> {
+  async instructorSheet(month: KpiMonth, kpi: InstructorKpi): Promise<KpiPdf> {
     const doc = await this.newDocument();
-    drawInstructorSheet(doc, month, kpi, history);
+    drawInstructorSheet(doc, month, kpi);
     stampPages(doc, new Date());
     return { blob: doc.output('blob'), fileName: kpiSheetFileName(kpi) };
   }

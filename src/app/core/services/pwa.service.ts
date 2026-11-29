@@ -91,8 +91,7 @@ export class PwaService {
 
     const ua = win.navigator.userAgent ?? '';
     this.isApple.set(
-      /iphone|ipad|ipod/i.test(ua) ||
-        (/macintosh/i.test(ua) && win.navigator.maxTouchPoints > 1)
+      /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && win.navigator.maxTouchPoints > 1)
     );
     win.addEventListener('online', () => this.online.set(true));
     win.addEventListener('offline', () => this.online.set(false));

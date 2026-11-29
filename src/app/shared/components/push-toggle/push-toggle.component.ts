@@ -30,8 +30,8 @@ import { PushService, PushState } from '../../../core/services/push.service';
       </h2>
 
       <p class="text-sm text-[var(--color-text-muted)] mb-5">
-        A register left unmarked after a class, a class cancelled or moved — on this device's
-        lock screen, rather than only inside the app.
+        A register left unmarked after a class, a class cancelled or moved — on this device's lock
+        screen, rather than only inside the app.
       </p>
 
       @switch (push.state()) {
@@ -41,12 +41,7 @@ import { PushService, PushState } from '../../../core/services/push.service';
             <span>This device will be notified.</span>
           </p>
           <div class="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              class="push-btn"
-              [disabled]="push.working()"
-              (click)="test()"
-            >
+            <button type="button" class="push-btn" [disabled]="push.working()" (click)="test()">
               {{ push.working() ? 'Sending…' : 'Send a test notification' }}
             </button>
             <button
@@ -67,20 +62,15 @@ import { PushService, PushState } from '../../../core/services/push.service';
         }
 
         @case ('off') {
-          <button
-            type="button"
-            class="push-btn"
-            [disabled]="push.working()"
-            (click)="turnOn()"
-          >
+          <button type="button" class="push-btn" [disabled]="push.working()" (click)="turnOn()">
             {{ push.working() ? 'Just a moment…' : 'Notify me on this device' }}
           </button>
           @if (failed()) {
             <p class="push-state push-state--warn mt-3">
               <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
               <span>
-                That didn't work. On an iPhone, notifications only work once you've added this
-                app to your Home Screen — open it from the Home Screen icon and try again.
+                That didn't work. On an iPhone, notifications only work once you've added this app
+                to your Home Screen — open it from the Home Screen icon and try again.
               </span>
             </p>
           }
@@ -90,8 +80,8 @@ import { PushService, PushState } from '../../../core/services/push.service';
           <p class="push-state push-state--warn">
             <i class="pi pi-ban" aria-hidden="true"></i>
             <span>
-              Notifications are blocked for this site, and only your browser can undo that:
-              open its settings for this site and allow notifications, then reload.
+              Notifications are blocked for this site, and only your browser can undo that: open its
+              settings for this site and allow notifications, then reload.
             </span>
           </p>
         }
@@ -100,8 +90,8 @@ import { PushService, PushState } from '../../../core/services/push.service';
           <p class="push-state push-state--muted">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
             <span>
-              This browser can't show notifications. On an iPhone, add the app to your Home
-              Screen and open it from there; on a computer, use Chrome, Edge or Firefox.
+              This browser can't show notifications. On an iPhone, add the app to your Home Screen
+              and open it from there; on a computer, use Chrome, Edge or Firefox.
             </span>
           </p>
         }
@@ -203,7 +193,8 @@ export class PushToggleComponent implements OnInit {
     // Said either way. "Sent" with nothing arriving is itself the answer --
     // it means the phone's own settings are silencing it.
     this.tested.set(
-      problem ?? 'Sent. If nothing appears, check notifications for this app in your phone settings.'
+      problem ??
+        'Sent. If nothing appears, check notifications for this app in your phone settings.'
     );
   }
 }

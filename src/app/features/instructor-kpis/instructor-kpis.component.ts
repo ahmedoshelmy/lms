@@ -6,7 +6,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { catchError, firstValueFrom, of } from 'rxjs';
 import {
   InstructorKpi,
   KPI_BAND_LABELS,
@@ -28,7 +27,6 @@ import {
   indicatorBasis,
   kpiPhase,
   monthLabel,
-  monthsBefore,
   recentMonths,
 } from '../../core/utils/kpi.utils';
 import { kpiCsvFileName, kpiMonthCsv } from '../../core/utils/kpi-csv';
@@ -300,20 +298,13 @@ export class InstructorKpisComponent implements OnInit {
     });
   }
 
-  /** One instructor (with their last six months) or everyone. */
+  /** One instructor, or everyone. This month only. */
   private async buildPdf(kpi?: InstructorKpi): Promise<KpiPdf | null> {
     const data = this.data();
     if (!data) return null;
     this.busy.set(kpi ? `pdf-${kpi.instructorId}` : 'pdf');
     try {
-      if (!kpi) return await this.pdf.monthReport(data);
-      // The trend is a help, not the point: a sheet without it beats no sheet.
-      const history = await firstValueFrom(
-        this.kpis
-          .getHistory(kpi.instructorId, monthsBefore(data.month, 5), data.month)
-          .pipe(catchError(() => of([])))
-      );
-      return await this.pdf.instructorSheet(data, kpi, history);
+      return kpi ? await this.pdf.instructorSheet(data, kpi) : await this.pdf.monthReport(data);
     } finally {
       this.busy.set(null);
     }

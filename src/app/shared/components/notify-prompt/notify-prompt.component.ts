@@ -54,22 +54,22 @@ type Ask = 'none' | 'install-apple' | 'install' | 'turn-on' | 'blocked';
               <p class="np__title">Get register reminders on this iPhone</p>
               <p class="np__text">
                 Tap <strong>Share</strong> at the bottom of Safari, then
-                <strong>Add to Home Screen</strong>. Open the app from the new icon and
-                you'll be able to turn notifications on. Apple only allows them that way.
+                <strong>Add to Home Screen</strong>. Open the app from the new icon and you'll be
+                able to turn notifications on. Apple only allows them that way.
               </p>
             }
             @case ('install') {
               <p class="np__title">Install the app, then turn on reminders</p>
               <p class="np__text">
-                You'll know within the hour when a class you taught still has no register
-                — instead of hearing it from operations.
+                You'll know within the hour when a class you taught still has no register — instead
+                of hearing it from operations.
               </p>
             }
             @case ('turn-on') {
               <p class="np__title">Get told when a register is missing</p>
               <p class="np__text">
-                A notification on this device about 45 minutes after a class, if nothing
-                has been marked. One per class, nothing after 10:30pm.
+                A notification on this device about 45 minutes after a class, if nothing has been
+                marked. One per class, nothing after 10:30pm.
               </p>
             }
             @case ('blocked') {

@@ -23,6 +23,8 @@ class OutstandingWorkStub {}
 class BellStub {
   readonly compact = input(false);
 }
+@Component({ selector: 'app-notify-prompt', template: '' })
+class NotifyPromptStub {}
 @Component({ template: '<a href="/elsewhere">Open</a>' })
 class PageStub {}
 
@@ -72,6 +74,7 @@ function render(phone: boolean) {
         ConfirmHostStub,
         PaletteStub,
         OutstandingWorkStub,
+        NotifyPromptStub,
       ],
     },
   });
