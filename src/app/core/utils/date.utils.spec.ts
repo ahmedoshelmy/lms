@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fromIsoDate, toIsoDate, toIsoMonth, todayIsoDate } from './date.utils';
+import {
+  REPORTING_MONTH_FROM_DAY,
+  fromIsoDate,
+  reportingMonth,
+  toIsoDate,
+  toIsoMonth,
+  todayIsoDate,
+} from './date.utils';
 
 describe('toIsoDate', () => {
   it('gives the local calendar date, even at local midnight', () => {
@@ -48,5 +55,37 @@ describe('fromIsoDate', () => {
   it('refuses anything that is not a date', () => {
     expect(fromIsoDate('')).toBeNull();
     expect(fromIsoDate('24/11/2026')).toBeNull();
+  });
+});
+
+describe('reportingMonth', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is the month just gone for most of a month', () => {
+    expect(reportingMonth(new Date(2026, 10, 24))).toBe('2026-10');
+    expect(reportingMonth(new Date(2026, 10, 1))).toBe('2026-10');
+  });
+
+  it('turns over to this month on the day the chasing starts', () => {
+    // The server starts reminding instructors about this month's reports on
+    // the 25th. Opening on last month from then on put every one of them one
+    // change away from the page they came for.
+    expect(reportingMonth(new Date(2026, 10, 25))).toBe('2026-11');
+    expect(reportingMonth(new Date(2026, 10, 30))).toBe('2026-11');
+  });
+
+  it('agrees with the day the server chases from', () => {
+    expect(REPORTING_MONTH_FROM_DAY).toBe(25);
+  });
+
+  it('goes back across the turn of the year', () => {
+    expect(reportingMonth(new Date(2027, 0, 10))).toBe('2026-12');
+  });
+
+  it('defaults to today', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 29, 23, 40));
+
+    expect(reportingMonth()).toBe('2026-11');
   });
 });

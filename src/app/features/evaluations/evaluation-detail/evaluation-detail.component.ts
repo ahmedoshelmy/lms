@@ -24,6 +24,7 @@ import {
   RECOMMENDATION_SUGGESTIONS,
 } from '../../../core/interfaces/MonthlyEvaluation';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
+import { reportingMonth } from '../../../core/utils/date.utils';
 
 /**
  * One child's month, filled in as far as the school can fill it.
@@ -204,7 +205,7 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
   protected load(): void {
     const studentId = Number(this.route.snapshot.paramMap.get('studentId'));
     const groupId = Number(this.route.snapshot.paramMap.get('groupId'));
-    const month = this.route.snapshot.queryParamMap.get('month') ?? firstOfLastMonth();
+    const month = this.route.snapshot.queryParamMap.get('month') ?? defaultReportMonth();
 
     this.loading.set(true);
     this.loadFailed.set(false);
@@ -458,8 +459,13 @@ function share(part: number, whole: number): number {
   return Math.min(100, Math.round((part / whole) * 100));
 }
 
-function firstOfLastMonth(): string {
-  const now = new Date();
-  const date = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
+/**
+ * The month to report on when the URL does not say.
+ *
+ * Only reached by opening the address by hand -- the list always passes the
+ * month it is showing -- but it has to agree with the list, or the same row
+ * would be a different month depending on how it was opened.
+ */
+function defaultReportMonth(): string {
+  return `${reportingMonth()}-01`;
 }

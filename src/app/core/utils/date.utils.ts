@@ -39,3 +39,29 @@ export function fromIsoDate(value: string): Date | null {
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+/**
+ * The day of the month from which this month's reports are chased.
+ *
+ * The same number as `MonthlyReportChase.FromDay` on the server, which starts
+ * reminding instructors on this day and goes on to the end of the month.
+ */
+export const REPORTING_MONTH_FROM_DAY = 25;
+
+/**
+ * The month the reports page should open on, as "YYYY-MM".
+ *
+ * A report is written about a month that has finished, so for most of a month
+ * the one worth looking at is the last one. From the 25th that stops being
+ * true: the reminders have started, the deadline is the end of this month, and
+ * anybody opening the page is there about the month they are still in. Opening
+ * on the previous month then meant every instructor and every admin changing
+ * the box before they could do anything.
+ */
+export function reportingMonth(today: Date = new Date()): string {
+  if (today.getDate() >= REPORTING_MONTH_FROM_DAY) {
+    return toIsoMonth(today);
+  }
+
+  return toIsoMonth(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+}

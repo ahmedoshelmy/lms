@@ -17,6 +17,7 @@ import { Role } from '../../core/interfaces/Role';
 import { MonthlyEvaluationSummary } from '../../core/interfaces/MonthlyEvaluation';
 import { MonthlyReportPdfService } from '../../core/services/monthly-report-pdf.service';
 import { latestRequest } from '../../core/utils/latest-request';
+import { reportingMonth } from '../../core/utils/date.utils';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 
 type StatusFilter = 'All' | 'NotStarted' | 'Draft' | 'Submitted' | 'Released';
@@ -93,10 +94,12 @@ export class EvaluationsComponent implements OnInit {
   /**
    * The month being reported on, as "YYYY-MM".
    *
-   * Reports are written about a month that has finished, so the page opens on
-   * the last one rather than the one everybody is still teaching.
+   * Reports are written about a month that has finished, so for most of a
+   * month the page opens on the last one. From the 25th it opens on the month
+   * everybody is still teaching, which is the one the reminders are about and
+   * the one due at the end of it.
    */
-  protected month = signal(previousMonth());
+  protected month = signal(reportingMonth());
 
   protected readonly monthLabel = computed(() =>
     new Date(`${this.month()}-01T12:00:00`).toLocaleDateString('en-GB', {
@@ -407,11 +410,4 @@ export class EvaluationsComponent implements OnInit {
   protected statusLabel(status: MonthlyEvaluationSummary['status']): string {
     return status === 'NotStarted' ? 'Not started' : status;
   }
-}
-
-/** The month just gone, as "YYYY-MM". */
-function previousMonth(): string {
-  const now = new Date();
-  const date = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
