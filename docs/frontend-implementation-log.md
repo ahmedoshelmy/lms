@@ -2065,10 +2065,27 @@ The backend session read the backend's source and answered the open questions
   "0 of 100 points" under a headline showing a dash. It now says "nothing to
   measure".
 
+## The reports page opens on the month being chased
+
+- **What changed:** the month box on `/evaluations` defaults to the previous month
+  until the 25th, and to the current month from the 25th to the end of it. The
+  turnover day is `REPORTING_MONTH_FROM_DAY` in `core/utils/date.utils.ts`, which
+  matches `MonthlyReportChase.FromDay` on the server. The detail page's fallback
+  for an address typed by hand uses the same helper.
+- **Why:** the 25th is the day the server starts reminding instructors about this
+  month's reports, and the deadline is the end of the same month. Everybody
+  arriving on the page in those last days landed on the month already finished and
+  had to change the box before they could write anything.
+- **Files:** `core/utils/date.utils.ts` (+ spec);
+  `features/evaluations/evaluations.component.ts` (+ spec);
+  `features/evaluations/evaluation-detail/evaluation-detail.component.ts`.
+- **Validation:** 65 files / 340 tests pass (7 new; the two page tests fail against
+  the old default). Lint 0 errors, build passes.
+
 ## Running the frontend tests
 
 `npm run test:ci` (or `ng test`). Not `npx vitest` — the `@angular/build:unit-test`
 builder is what calls `TestBed.initTestEnvironment()`, so running Vitest directly
 fails every TestBed spec with "Need to call TestBed.initTestEnvironment() first".
 Together with the upper-case drive rule in AGENTS.md §6, that accounts for both
-ways the suite appears to be broken when it is not. 65 files, 333 tests pass.
+ways the suite appears to be broken when it is not. 65 files, 340 tests pass.
