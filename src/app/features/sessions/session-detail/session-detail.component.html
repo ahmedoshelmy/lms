@@ -80,6 +80,16 @@
 
         @if (canEdit() && !isEditing()) {
           <div class="session-hero__edit flex items-center gap-2">
+            @if (isCancelled()) {
+              <button
+                type="button"
+                class="restore-trigger-btn"
+                (click)="restoreSession()"
+                [disabled]="saving()"
+              >
+                <i class="pi pi-undo"></i> Put this class back on
+              </button>
+            }
             <button type="button" class="edit-trigger-btn" (click)="startEditing()">
               <i class="pi pi-pencil"></i> Edit Session
             </button>
@@ -189,7 +199,24 @@
           <!-- Status / Cancel Toggle -->
           <div class="edit-field">
             <span class="edit-label">Session Status</span>
-            @if (isEditCancelled()) {
+            @if (isCancelled()) {
+              <div class="restore-box">
+                <p class="restore-box__note">
+                  <i class="pi pi-ban"></i>
+                  This class is cancelled. Put it back on if it went ahead after all &mdash; the
+                  register opens again and everyone on it is told.
+                </p>
+                <button
+                  type="button"
+                  (click)="restoreSession()"
+                  [disabled]="saving()"
+                  class="restore-box__btn"
+                >
+                  <i class="pi pi-undo"></i>
+                  Put this class back on
+                </button>
+              </div>
+            } @else if (isEditCancelled()) {
               <div class="cancel-confirm-box">
                 <p class="cancel-confirm-note">
                   Cancelling asks why, so the school can see what it is losing classes to.
@@ -205,7 +232,7 @@
                     Cancel this class
                   </button>
                   <button type="button" (click)="toggleEditCancelStatus()" class="cancel-undo-btn">
-                    Undo
+                    Never mind
                   </button>
                 </div>
               </div>
@@ -337,7 +364,12 @@
             <div class="attendance-locked">
               <i class="pi pi-lock"></i>
               @if (isCancelled()) {
-                <span>Cancelled session</span>
+                <span>
+                  Cancelled session
+                  @if (canEdit()) {
+                    &mdash; put it back on to take the register
+                  }
+                </span>
               } @else if (isUpcoming()) {
                 <span>Session not yet started</span>
               } @else {

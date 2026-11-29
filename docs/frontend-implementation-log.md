@@ -2082,10 +2082,37 @@ The backend session read the backend's source and answered the open questions
 - **Validation:** 65 files / 340 tests pass (7 new; the two page tests fail against
   the old default). Lint 0 errors, build passes.
 
+## Putting a cancelled class back on
+
+- **What changed:** a cancelled class shows a green **Put this class back on** button on
+  the session page, next to Edit and Delete, and the same action inside the edit form's
+  status field. The register's locked message says "Cancelled session — put it back on to
+  take the register". `restoreSession()` asks through `ConfirmService` and then sends the
+  status alone. The old ghost **Undo** is now **Never mind**, and only appears where it
+  means that: a live class somebody is about to cancel.
+- **Why:** the way back existed but nobody could find it. It was a faint ghost button
+  inside the edit form, beside a solid red "Cancel this class", in a box whose words were
+  about cancelling — the identical box shown when arming a cancellation, because both
+  states were the single signal `editStatus === 'Cancelled'`. A new `wasCancelled()` tells
+  the two apart.
+- **Restores to Scheduled, not Completed,** on purpose: taking the register is what
+  completes a class, and the server only does that for a Scheduled one
+  (`AttendanceService.CompleteSessionIfScheduledAsync`). So restore → take the register →
+  the server marks it complete and advances the course.
+- **What it does not undo:** a cancellation that shifted the schedule also moved every
+  later class a week and created a replacement. The confirmation says so; restoring alone
+  leaves the duplicate.
+- **Files:** `features/sessions/session-detail/session-detail.component.{ts,html,scss}`;
+  `features/schedule/session-detail-panel/session-detail-panel.component.{ts,html}` (+ spec);
+  new `e2e/cancelled-session.spec.ts`.
+- **Validation:** 65 files / 344 tests pass (4 new); 4 e2e pass at both sizes, axe clean;
+  lint 0 errors, build passes. Screenshotted in both themes before calling it done — which
+  is how the register's locked message got its pointer.
+
 ## Running the frontend tests
 
 `npm run test:ci` (or `ng test`). Not `npx vitest` — the `@angular/build:unit-test`
 builder is what calls `TestBed.initTestEnvironment()`, so running Vitest directly
 fails every TestBed spec with "Need to call TestBed.initTestEnvironment() first".
 Together with the upper-case drive rule in AGENTS.md §6, that accounts for both
-ways the suite appears to be broken when it is not. 65 files, 340 tests pass.
+ways the suite appears to be broken when it is not. 65 files, 344 tests pass.

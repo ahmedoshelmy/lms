@@ -29,6 +29,7 @@ import { cancellationNote, isNewCancellation } from '../../../core/utils/cancell
 import { CancelSessionPayload } from '../../../core/interfaces/History';
 import { RegisterMark, buildRegisterPayload } from '../../../core/utils/attendance.utils';
 import { SessionStatus } from '../../../core/enums/SessionStatus';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { Candidate } from '../../../core/interfaces/Sales';
 import { SessionSyllabusComponent } from '../../../shared/components/session-syllabus/session-syllabus.component';
 import { CancelSessionDialogComponent } from '../../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
@@ -107,6 +108,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private confirm = inject(ConfirmService);
 
   session = signal<ScheduleSession | null>(null);
   records = signal<StudentAttendanceRecord[]>([]);
@@ -735,6 +737,58 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       },
       error: () => this.saving.set(false),
     });
+  }
+
+  /**
+   * Puts a cancelled class back on, for one that went ahead after all.
+   *
+   * Its own button rather than a status box. The box only existed inside the
+   * edit form, and for a class that was already cancelled it read as "cancel
+   * this class" with a faint "Undo" beside it -- the same thing it says when
+   * somebody is about to cancel a live class, so the one state nobody could
+   * find was the one they wanted.
+   *
+   * Sends the status and nothing else: the class is going ahead as it stood,
+   * and any other change is a separate edit.
+   *
+   * Scheduled, not Completed, on purpose. Taking the register is what
+   * completes a class, and the server only does that for one that is
+   * Scheduled (AttendanceService.CompleteSessionIfScheduledAsync).
+   */
+  async restoreSession(): Promise<void> {
+    const s = this.session();
+    if (!s || !this.isCancelled() || this.saving()) return;
+
+    const confirmed = await this.confirm.ask({
+      header: 'Put this class back on?',
+      message:
+        'It goes back to scheduled, the register opens, and everyone on it is told ' +
+        'it is going ahead after all. If cancelling it also moved the rest of the ' +
+        'course back a week, that stays moved.',
+      acceptLabel: 'Put it back on',
+      rejectLabel: 'Leave it cancelled',
+    });
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.lms
+      .updateSession(s.id, {
+        topic: s.topic || '',
+        instructorId: s.instructorId || 0,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        location: s.location || '',
+        status: SessionStatus.Scheduled,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.notify.showSuccess('The class is back on. Everyone on it has been told.');
+          this.session.set({ ...s, ...updated, status: 'Scheduled' });
+          this.editStatus.set('Scheduled');
+        },
+        error: () => this.saving.set(false),
+      });
   }
 
   confirmDeleteSession(): void {

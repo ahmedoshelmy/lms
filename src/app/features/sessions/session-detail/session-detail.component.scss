@@ -1363,3 +1363,92 @@
 .status-btn__label {
   display: none;
 }
+
+/* ── Putting a cancelled class back on ─────────────────────── */
+
+/*
+ * Green rather than red, and a solid button rather than a ghost one. The way
+ * back used to be a faint "Undo" sitting next to a big red "Cancel this
+ * class", which read as the thing it was next to.
+ */
+.restore-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--color-success-solid);
+  color: white;
+  border: 1px solid var(--color-success-solid);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  &:hover {
+    background: var(--color-success-hover);
+    border-color: var(--color-success-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  i {
+    font-size: 11px;
+  }
+}
+
+.restore-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--color-success-background);
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+.restore-box__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  margin: 0;
+  i {
+    font-size: 11px;
+    margin-top: 2px;
+    color: var(--color-danger);
+    flex-shrink: 0;
+  }
+}
+
+.restore-box__btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--color-success-solid);
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  &:hover {
+    background: var(--color-success-hover);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  i {
+    font-size: 11px;
+  }
+}

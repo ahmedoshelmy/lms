@@ -21,6 +21,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { Role, parseRole } from '../../../core/interfaces/Role';
 import { User } from '../../../core/interfaces/User';
 import { SessionStatus } from '../../../core/enums/SessionStatus';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { CancelSessionDialogComponent } from '../../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
 import { CancelSessionPayload } from '../../../core/interfaces/History';
@@ -58,6 +59,7 @@ export class SessionDetailPanelComponent {
   private lms = inject(LmsService);
   private auth = inject(AuthService);
   private notify = inject(NotificationService);
+  private confirm = inject(ConfirmService);
 
   session = input<ScheduleSession | null>(null);
   closed = output<void>();
@@ -82,6 +84,17 @@ export class SessionDetailPanelComponent {
 
   /** True when the pending status is Cancelled */
   readonly isCancelled = computed(() => (this.editStatus() ?? '').toLowerCase().includes('cancel'));
+
+  /**
+   * True when the class is already cancelled, as against about to be.
+   *
+   * The two used to look the same in the status field -- a red "Cancel this
+   * class" with a faint "Undo" beside it -- so the way back was the one thing
+   * nobody could find.
+   */
+  readonly wasCancelled = computed(() =>
+    ((this.session()?.status ?? '') as string).toLowerCase().includes('cancel')
+  );
 
   /**
    * Why this class was called off, where it was. Read off the class rather
@@ -193,6 +206,49 @@ export class SessionDetailPanelComponent {
     } else {
       this.editStatus.set('Cancelled');
     }
+  }
+
+  /**
+   * Puts a cancelled class back on, for one that went ahead after all.
+   *
+   * Sends the status and nothing else: the class is going ahead as it stood.
+   * Scheduled, not Completed -- taking the register is what completes a class,
+   * and the server only does that for one that is Scheduled.
+   */
+  async restoreSession(): Promise<void> {
+    const s = this.session();
+    if (!s || !this.wasCancelled() || this.saving()) return;
+
+    const confirmed = await this.confirm.ask({
+      header: 'Put this class back on?',
+      message:
+        'It goes back to scheduled, the register opens, and everyone on it is told ' +
+        'it is going ahead after all. If cancelling it also moved the rest of the ' +
+        'course back a week, that stays moved.',
+      acceptLabel: 'Put it back on',
+      rejectLabel: 'Leave it cancelled',
+    });
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.lms
+      .updateSession(s.id, {
+        topic: s.topic || '',
+        instructorId: s.instructorId || 0,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        location: s.location || '',
+        status: SessionStatus.Scheduled,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.notify.showSuccess('The class is back on. Everyone on it has been told.');
+          this.editStatus.set('Scheduled');
+          this.sessionUpdated.emit({ ...s, ...updated, status: 'Scheduled' });
+        },
+        error: () => this.saving.set(false),
+      });
   }
 
   onVisibleChange(visible: boolean): void {

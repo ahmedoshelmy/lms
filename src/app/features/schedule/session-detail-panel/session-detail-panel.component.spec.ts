@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { AuthService } from '../../../core/services/auth.service';
 import { LmsService } from '../../../core/services/lms.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailPanelComponent } from './session-detail-panel.component';
 
@@ -91,5 +92,103 @@ describe('SessionDetailPanelComponent saving', () => {
     expect(lms.updateSession).not.toHaveBeenCalled();
     expect(panel.showCancelDialog()).toBe(true);
     expect(emitted).toEqual([]);
+  });
+});
+
+/**
+ * A class called off that went ahead after all.
+ *
+ * The way back used to be a ghost "Undo" button beside a solid red "Cancel
+ * this class", in a box whose words were about cancelling -- the same box
+ * shown when somebody is about to cancel a live class. These pin down that
+ * the two states are now told apart, and that the way back sends the status
+ * the register needs.
+ */
+describe('putting a cancelled class back on', () => {
+  const CANCELLED = { ...SESSION, status: 'Cancelled' } as ScheduleSession;
+
+  let lms: { updateSession: ReturnType<typeof vi.fn>; getInstructors: () => unknown };
+  let notify: { showSuccess: ReturnType<typeof vi.fn>; showError: ReturnType<typeof vi.fn> };
+  let answer: boolean;
+  let asked: number;
+
+  beforeEach(() => {
+    lms = { updateSession: vi.fn().mockReturnValue(of(CANCELLED)), getInstructors: () => of([]) };
+    notify = { showSuccess: vi.fn(), showError: vi.fn() };
+    answer = true;
+    asked = 0;
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LmsService, useValue: lms },
+        { provide: NotificationService, useValue: notify },
+        {
+          provide: AuthService,
+          useValue: { hasRole: () => true, getUserId: () => 1, canAccess: () => true },
+        },
+        {
+          provide: ConfirmService,
+          useValue: {
+            ask: () => {
+              asked++;
+              return Promise.resolve(answer);
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  function panelFor(session: ScheduleSession) {
+    const fixture = TestBed.createComponent(SessionDetailPanelComponent);
+    fixture.componentRef.setInput('session', session);
+    const panel = fixture.componentInstance;
+    const emitted: ScheduleSession[] = [];
+    panel.sessionUpdated.subscribe((s) => emitted.push(s));
+    return { panel, emitted };
+  }
+
+  it('tells a cancelled class apart from one about to be cancelled', () => {
+    // Same field, same signal before: editStatus said "Cancelled" either way.
+    const live = panelFor(SESSION).panel;
+    live.toggleCancelStatus();
+    expect(live.isCancelled()).toBe(true);
+    expect(live.wasCancelled()).toBe(false);
+
+    expect(panelFor(CANCELLED).panel.wasCancelled()).toBe(true);
+  });
+
+  it('sends Scheduled, so taking the register is what completes the class', async () => {
+    // SessionStatus.Scheduled. The server only moves a Scheduled class to
+    // Completed when the register is taken, so restoring to Completed here
+    // would leave the register shut and the course progress untouched.
+    const { panel, emitted } = panelFor(CANCELLED);
+
+    await panel.restoreSession();
+
+    expect(lms.updateSession).toHaveBeenCalledWith(7, expect.objectContaining({ status: 1 }));
+    expect(emitted.map((s) => s.status)).toEqual(['Scheduled']);
+    expect(notify.showSuccess).toHaveBeenCalled();
+  });
+
+  it('asks first, and does nothing if the answer is no', async () => {
+    answer = false;
+    const { panel, emitted } = panelFor(CANCELLED);
+
+    await panel.restoreSession();
+
+    expect(asked).toBe(1);
+    expect(lms.updateSession).not.toHaveBeenCalled();
+    expect(emitted).toEqual([]);
+  });
+
+  it('will not put back a class that was never cancelled', async () => {
+    const { panel } = panelFor(SESSION);
+
+    await panel.restoreSession();
+
+    expect(asked).toBe(0);
+    expect(lms.updateSession).not.toHaveBeenCalled();
   });
 });
