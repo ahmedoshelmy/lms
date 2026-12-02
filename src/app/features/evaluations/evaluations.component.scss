@@ -267,6 +267,14 @@
     color: var(--color-success-foreground);
     border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
   }
+
+  /* Answered, but not a report: quieter than the three that are stages of
+     writing one, so a month of reports does not read as a month of trouble. */
+  &--excused {
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+    border-color: var(--color-border);
+  }
 }
 
 .btn {
@@ -392,6 +400,30 @@
     color: var(--color-warning-foreground);
     border-color: color-mix(in srgb, var(--color-warning) 30%, transparent);
   }
+
+  &--excused {
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+  }
+}
+
+/* The reason a child is not getting a report, under the chip that says so.
+   On the row because reading it is the only reason operations would open an
+   excused report at all. */
+.row__reason {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  font-style: italic;
+  max-width: 34ch;
+}
+
+.row__reason-when {
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--color-text-muted);
 }
 
 /* A child who left part-way through is still owed the month, so the date is

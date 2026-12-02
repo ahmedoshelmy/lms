@@ -2109,6 +2109,34 @@ The backend session read the backend's source and answered the open questions
   lint 0 errors, build passes. Screenshotted in both themes before calling it done — which
   is how the register's locked message got its pointer.
 
+## A reason instead of a report
+
+- **What changed:** an instructor can say there is not going to be a report for a child and
+  why — **No report** on the month's list, **No report needed** on the report itself, both
+  through `ConfirmService.askText()` so the reason is required. The row then reads **No
+  report needed** with the reason quoted under it, and the month counts as answered: the
+  KPI's report figures treat anything that is not a draft as handed in, so nobody is chased
+  for a report that should not exist. Operations sees the reason on the row and can throw it
+  out with **Ask for it** / **Ask for it after all**, which puts the child back as a draft
+  and notifies the instructor.
+- **Why:** a child who stopped coming in week one has nothing to report on, and the choice
+  was between fourteen invented scores and a hole in the month that somebody chases every
+  week. A sentence is the honest answer, and it is the one operations actually wants.
+- **How it comes off:** writing the report is the only control needed —
+  `MonthlyEvaluationService.SaveAsync` clears the reason when it saves over an excused
+  month. `ClearExcuse` also clears `SubmittedAt`, which stood in for a hand-in date;
+  leaving it would have the month's figures still counting a dismissed reason as answered.
+- **Not released, and not drawn:** an excused month refuses `release` (there is no report to
+  send) and is left out of "save all as PDF", because its page would be blanks.
+- **Backend:** `EvaluationStatus.Excused = 4`; `MonthlyEvaluation.ExcuseReason/ExcusedAt/
+ExcusedBy`; `POST /evaluations/excuse` (instructor or admin) and
+  `POST /evaluations/{id}/dismiss-excuse` (admin); migration `AddEvaluationExcuse`.
+  8 new service tests, 487 pass.
+- **Files:** `core/interfaces/MonthlyEvaluation.ts`, `core/services/lms.service.ts`,
+  `features/evaluations/evaluations.component.{ts,html,scss}` (+ spec),
+  `features/evaluations/evaluation-detail/evaluation-detail.component.{ts,html,scss}` (+ spec).
+- **Validation:** 65 files / 358 tests pass (14 new); lint 0 errors, build passes.
+
 ## Running the frontend tests
 
 `npm run test:ci` (or `ng test`). Not `npx vitest` — the `@angular/build:unit-test`

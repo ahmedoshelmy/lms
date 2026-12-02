@@ -47,7 +47,7 @@
 
         <div class="head__right">
           <span class="chip" [class]="'chip--' + report.status.toLowerCase()">
-            {{ report.status }}
+            {{ excused() ? 'No report needed' : report.status }}
           </span>
           @if (report.releasedAt) {
             <span class="head__note">
@@ -62,6 +62,42 @@
       <p class="banner">
         This report has gone to the parents. Operations can withdraw it if something needs changing.
       </p>
+    }
+
+    @if (excused()) {
+      <!-- Answered without a report. The page stays editable, because writing
+           it is how the reason comes off -- there is no second control. -->
+      <div class="excuse">
+        <p class="excuse__reason">
+          <i class="pi pi-comment" aria-hidden="true"></i>
+          &ldquo;{{ report.excuseReason }}&rdquo;
+        </p>
+        <p class="excuse__note">
+          No report is going to be written for {{ printedName() }} this month, and this month counts
+          as answered.
+          @if (report.excusedByName) {
+            {{ report.excusedByName }} said so
+          } @else {
+            Said
+          }
+          @if (report.excusedAt) {
+            on {{ report.excusedAt | date: 'd MMMM' }}.
+          } @else {
+            for this month.
+          }
+          Writing the report takes the reason off.
+        </p>
+        @if (isAdmin()) {
+          <button
+            type="button"
+            class="btn btn--ghost"
+            (click)="dismissExcuse()"
+            [disabled]="saving()"
+          >
+            Ask for it after all
+          </button>
+        }
+      </div>
     }
 
     <!-- ── The month as the registers have it ─────────────────────────────── -->
@@ -380,6 +416,18 @@
         </button>
         @if (unsaved()) {
           <span class="actions__hint">The PDF includes what is on screen now.</span>
+        }
+
+        @if (!locked() && !excused()) {
+          <button
+            type="button"
+            class="btn btn--ghost"
+            (click)="excuse()"
+            [disabled]="saving()"
+            title="Say why this child is not getting a report this month"
+          >
+            No report needed
+          </button>
         }
 
         @if (!locked()) {

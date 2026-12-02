@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Role } from '../../core/interfaces/Role';
 import { MonthlyEvaluationSummary } from '../../core/interfaces/MonthlyEvaluation';
@@ -20,7 +21,7 @@ import { latestRequest } from '../../core/utils/latest-request';
 import { reportingMonth } from '../../core/utils/date.utils';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 
-type StatusFilter = 'All' | 'NotStarted' | 'Draft' | 'Submitted' | 'Released';
+type StatusFilter = 'All' | 'NotStarted' | 'Draft' | 'Submitted' | 'Released' | 'Excused';
 
 /**
  * The month's reports, one per child per group.
@@ -43,6 +44,7 @@ export class EvaluationsComponent implements OnInit {
   protected readonly loadFailed = signal(false);
   private auth = inject(AuthService);
   private notify = inject(NotificationService);
+  private confirm = inject(ConfirmService);
   private router = inject(Router);
   private pdf = inject(MonthlyReportPdfService);
 
@@ -84,6 +86,9 @@ export class EvaluationsComponent implements OnInit {
 
   /** Which row is fetching its report to save, keyed by child and group. */
   protected saving = signal<string | null>(null);
+
+  /** Which row is having a reason recorded, keyed the same way. */
+  protected excusing = signal<string | null>(null);
 
   /** How far a "save them all" run has got, so a long one shows progress. */
   protected bulk = signal<{ done: number; total: number } | null>(null);
@@ -217,13 +222,21 @@ export class EvaluationsComponent implements OnInit {
         released: students.filter((s) => s.status === 'Released').length,
         waiting: students.filter((s) => s.status === 'Submitted').length,
         missing: students.filter((s) => s.status === 'NotStarted').length,
+        excused: students.filter((s) => s.status === 'Excused').length,
         saveable: students.filter((s) => s.id).length,
       }))
       .sort((a, b) => a.groupName.localeCompare(b.groupName));
   });
 
-  /** Every report in the month that has been written at all. */
-  protected readonly saveable = computed(() => this.filtered().filter((row) => row.id));
+  /**
+   * Every report in the month that has been written at all.
+   *
+   * An excused month has a row and an id but nothing to draw, so it is left
+   * out rather than saved as a page of blanks.
+   */
+  protected readonly saveable = computed(() =>
+    this.filtered().filter((row) => row.id && row.status !== 'Excused')
+  );
 
   protected readonly counts = computed(() => {
     const rows = this.rows();
@@ -233,6 +246,7 @@ export class EvaluationsComponent implements OnInit {
       draft: rows.filter((r) => r.status === 'Draft').length,
       submitted: rows.filter((r) => r.status === 'Submitted').length,
       released: rows.filter((r) => r.status === 'Released').length,
+      excused: rows.filter((r) => r.status === 'Excused').length,
     };
   });
 
@@ -408,6 +422,89 @@ export class EvaluationsComponent implements OnInit {
   }
 
   protected statusLabel(status: MonthlyEvaluationSummary['status']): string {
-    return status === 'NotStarted' ? 'Not started' : status;
+    if (status === 'NotStarted') return 'Not started';
+    // "Excused" is the word in the database, not a word anybody at the school
+    // uses about a child.
+    if (status === 'Excused') return 'No report needed';
+    return status;
+  }
+
+  /**
+   * The instructor saying there is not going to be a report for this child,
+   * and why.
+   *
+   * Asked for here rather than only on the report itself, because the month's
+   * list is where somebody works through fifteen children and three of them
+   * stopped coming -- opening each one to write a sentence is the work this
+   * saves.
+   */
+  protected async excuse(row: MonthlyEvaluationSummary, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (this.excusing() === this.rowKey(row)) return;
+
+    const reason = await this.confirm.askText({
+      header: `No report for ${row.studentName}?`,
+      message:
+        'Say why, in your own words. It counts as this month answered, and ' +
+        'operations can see the reason and ask for the report anyway.',
+      acceptLabel: 'Save the reason',
+      rejectLabel: 'Never mind',
+      input: {
+        label: 'Why there is not going to be a report',
+        placeholder: 'He stopped coming after the first class.',
+        required: true,
+      },
+    });
+    if (!reason) return;
+
+    this.excusing.set(this.rowKey(row));
+    this.lms
+      .excuseEvaluation({
+        studentId: row.studentId,
+        groupId: row.groupId,
+        month: `${this.month()}-01`,
+        reason,
+      })
+      .subscribe({
+        next: () => {
+          this.notify.showSuccess(`Noted. ${row.studentName} is answered for this month.`);
+          this.excusing.set(null);
+          this.load();
+        },
+        error: () => this.excusing.set(null),
+      });
+  }
+
+  /**
+   * Operations throwing out a reason, so the report is owed after all.
+   *
+   * Asked first, because the instructor has already said their piece and is
+   * about to be told to write it anyway.
+   */
+  protected async dismissExcuse(row: MonthlyEvaluationSummary, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (!row.id || this.isReleasing(row.id)) return;
+
+    const confirmed = await this.confirm.ask({
+      header: 'Ask for this report after all?',
+      message:
+        `${row.instructorName} said: "${row.excuseReason}" ` +
+        `Dismissing it puts ${row.studentName} back on their list for the month, ` +
+        'and they are told it is wanted.',
+      acceptLabel: 'Ask for it',
+      rejectLabel: 'Leave the reason',
+    });
+    if (!confirmed) return;
+
+    const id = row.id;
+    this.setReleasing(id, true);
+    this.lms.dismissEvaluationExcuse(id).subscribe({
+      next: () => {
+        this.notify.showSuccess(`${row.studentName} is back on ${row.instructorName}'s list.`);
+        this.setReleasing(id, false);
+        this.load();
+      },
+      error: () => this.setReleasing(id, false),
+    });
   }
 }

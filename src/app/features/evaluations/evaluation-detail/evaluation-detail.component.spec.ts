@@ -12,6 +12,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { LmsService } from '../../../core/services/lms.service';
 import { MonthlyReportPdfService } from '../../../core/services/monthly-report-pdf.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { EvaluationDetailComponent } from './evaluation-detail.component';
 
 const METRICS: EvaluationMetric[] = EVALUATION_SECTIONS.flatMap((s) =>
@@ -70,15 +71,34 @@ interface Page {
   overview: { set(v: string): void };
   save(submit: boolean): void;
   release(): void;
+  excuse(): Promise<void>;
+  dismissExcuse(): Promise<void>;
   hasUnsavedChanges(): boolean;
 }
 
-function render(opts: { load?: () => unknown; role?: Role; saved?: MonthlyEvaluation } = {}) {
+function render(
+  opts: {
+    load?: () => unknown;
+    role?: Role;
+    saved?: MonthlyEvaluation;
+    /** What the shared dialog answers: typed text, or null for backing out. */
+    answer?: string | null;
+  } = {}
+) {
   const role = opts.role ?? Role.Instructor;
   const lms = {
     getEvaluation: vi.fn(opts.load ?? (() => of(report()))),
     saveEvaluation: vi.fn<(payload: unknown) => unknown>(() => of(opts.saved ?? report())),
     releaseEvaluation: vi.fn(() => of(report({ status: 'Released' }))),
+    excuseEvaluation: vi.fn<(payload: unknown) => unknown>(() =>
+      of(report({ status: 'Excused', excuseReason: 'He stopped coming.' }))
+    ),
+    dismissEvaluationExcuse: vi.fn(() => of(report({ status: 'Draft' }))),
+  };
+  const answer = opts.answer === undefined ? 'He stopped coming.' : opts.answer;
+  const confirm = {
+    ask: vi.fn(() => Promise.resolve(answer !== null)),
+    askText: vi.fn(() => Promise.resolve(answer)),
   };
   const notify = { showSuccess: vi.fn(), showWarn: vi.fn() };
   TestBed.configureTestingModule({
@@ -97,6 +117,7 @@ function render(opts: { load?: () => unknown; role?: Role; saved?: MonthlyEvalua
       { provide: NotificationService, useValue: notify },
       { provide: MonthlyReportPdfService, useValue: { save: vi.fn() } },
       { provide: AuthService, useValue: { hasRole: (r: Role) => r === role } },
+      { provide: ConfirmService, useValue: confirm },
     ],
   });
   const fixture = TestBed.createComponent(EvaluationDetailComponent);
@@ -107,6 +128,7 @@ function render(opts: { load?: () => unknown; role?: Role; saved?: MonthlyEvalua
     page: fixture.componentInstance as unknown as Page,
     lms,
     notify,
+    confirm,
   };
 }
 
@@ -184,5 +206,89 @@ describe('Writing a monthly report', () => {
     page.setStars('Communication', 5);
 
     expect(page.hasUnsavedChanges()).toBe(true);
+  });
+});
+
+describe('A child there is no report to write for', () => {
+  it('sends the reason the instructor typed', async () => {
+    const { page, lms, confirm } = render();
+
+    await page.excuse();
+
+    expect(confirm.askText).toHaveBeenCalled();
+    expect(lms.excuseEvaluation).toHaveBeenCalledWith({
+      studentId: 21,
+      groupId: 3,
+      month: '2026-10-01',
+      reason: 'He stopped coming.',
+    });
+  });
+
+  it('does nothing where the instructor backed out of the dialog', async () => {
+    const { page, lms } = render({ answer: null });
+
+    await page.excuse();
+
+    expect(lms.excuseEvaluation).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason, and says the month is answered', () => {
+    const { el } = render({
+      load: () => of(report({ status: 'Excused', excuseReason: 'He stopped coming.' })),
+    });
+
+    const banner = el.querySelector('.excuse')!.textContent!;
+    expect(banner).toContain('He stopped coming.');
+    expect(banner).toContain('answered');
+  });
+
+  it('lets operations ask for it after all', () => {
+    const { el } = render({
+      load: () => of(report({ status: 'Excused', excuseReason: 'He stopped coming.' })),
+      role: Role.Admin,
+    });
+
+    expect(el.querySelector('.excuse button')).not.toBeNull();
+  });
+
+  it('does not offer the instructor a way to overrule their own reason', () => {
+    const { el } = render({
+      load: () => of(report({ status: 'Excused', excuseReason: 'He stopped coming.' })),
+    });
+
+    expect(el.querySelector('.excuse button')).toBeNull();
+  });
+
+  it('asks before throwing a reason out', async () => {
+    const { page, lms, confirm } = render({
+      load: () => of(report({ status: 'Excused', excuseReason: 'He stopped coming.' })),
+      role: Role.Admin,
+      answer: null,
+    });
+
+    await page.dismissExcuse();
+
+    expect(confirm.ask).toHaveBeenCalled();
+    expect(lms.dismissEvaluationExcuse).not.toHaveBeenCalled();
+  });
+
+  it('puts the report back on the instructor once operations asks for it', async () => {
+    const { page, lms } = render({
+      load: () => of(report({ status: 'Excused', excuseReason: 'He stopped coming.' })),
+      role: Role.Admin,
+    });
+
+    await page.dismissExcuse();
+
+    expect(lms.dismissEvaluationExcuse).toHaveBeenCalledWith(40);
+  });
+
+  it('offers no "no report needed" button once a reason is given', () => {
+    const { el } = render({
+      load: () => of(report({ status: 'Excused', excuseReason: 'He stopped coming.' })),
+    });
+
+    const labels = [...el.querySelectorAll('footer button')].map((b) => b.textContent!.trim());
+    expect(labels).not.toContain('No report needed');
   });
 });

@@ -54,9 +54,22 @@ export interface MonthlyEvaluation {
   submittedAt?: string | null;
   releasedAt?: string | null;
   releasedByName?: string | null;
+
+  /** Why there is not going to be a report, where the instructor has said so. */
+  excuseReason?: string | null;
+  excusedAt?: string | null;
+  excusedByName?: string | null;
 }
 
-export type EvaluationStatus = 'Draft' | 'Submitted' | 'Released';
+/**
+ * Where a report has got to.
+ *
+ * `Excused` is the one that is not a stage of writing: the instructor has said
+ * there is not going to be a report and why, which counts as the month
+ * answered. Operations can throw the reason out, and the child comes back as a
+ * draft.
+ */
+export type EvaluationStatus = 'Draft' | 'Submitted' | 'Released' | 'Excused';
 
 /** The same fourteen the report prints, in the order it prints them. */
 export type EvaluationMetric =
@@ -127,6 +140,14 @@ export interface SaveMonthlyEvaluation {
   submit: boolean;
 }
 
+/** An instructor saying there is not going to be a report, and why. */
+export interface ExcuseEvaluation {
+  studentId: number;
+  groupId: number;
+  month: string;
+  reason: string;
+}
+
 /** A row in the month's list. */
 export interface MonthlyEvaluationSummary {
   id?: number | null;
@@ -149,6 +170,14 @@ export interface MonthlyEvaluationSummary {
    * question a name nobody expected on the list raises.
    */
   leftAt?: string | null;
+
+  /**
+   * Why there is not going to be a report, where the instructor has said so.
+   * Carried on the row because the only reason to open an excused report is to
+   * read the reason and decide whether it stands.
+   */
+  excuseReason?: string | null;
+  excusedAt?: string | null;
 
   /**
    * How many of the month's classes this child appears in a register for.

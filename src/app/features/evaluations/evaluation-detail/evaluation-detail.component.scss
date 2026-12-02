@@ -171,6 +171,50 @@
     color: var(--color-success-foreground);
     border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
   }
+
+  /* Answered, but not a report: quieter than the three stages of writing one. */
+  &--excused {
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+    border-color: var(--color-border);
+  }
+}
+
+/* ── No report, and why ────────────────────────────────────────────────────
+   Where a child has nothing to report on, the honest answer is a sentence
+   rather than fourteen invented scores. It sits above the month so nobody
+   starts filling the page in without seeing it. */
+.excuse {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+}
+
+.excuse__reason {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+
+  i {
+    margin-right: 8px;
+    font-style: normal;
+    color: var(--color-text-muted);
+  }
+}
+
+.excuse__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 
 /* ── Cards ────────────────────────────────────────────────────────────────── */

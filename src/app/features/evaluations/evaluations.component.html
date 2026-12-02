@@ -76,6 +76,7 @@
         { key: 'Draft', label: 'In progress', value: counts().draft },
         { key: 'Submitted', label: 'Waiting on operations', value: counts().submitted },
         { key: 'Released', label: 'Released', value: counts().released },
+        { key: 'Excused', label: 'No report needed', value: counts().excused },
       ];
       track tally.key
     ) {
@@ -140,6 +141,13 @@
               @if (group.released > 0) {
                 <span class="pill pill--released">{{ group.released }} released</span>
               }
+              @if (group.excused > 0) {
+                <span
+                  class="pill pill--excused"
+                  title="The instructor has said why these children are not getting a report."
+                  >{{ group.excused }} not needed</span
+                >
+              }
             </span>
           </button>
 
@@ -186,7 +194,7 @@
                       </td>
                       <td class="num">{{ row.classesHeld }}</td>
                       <td class="num">
-                        @if (row.status === 'NotStarted') {
+                        @if (row.status === 'NotStarted' || row.status === 'Excused') {
                           <span class="muted">—</span>
                         } @else {
                           {{ row.attendanceRate }}%
@@ -196,10 +204,20 @@
                         <span class="chip" [class]="'chip--' + row.status.toLowerCase()">
                           {{ statusLabel(row.status) }}
                         </span>
+                        @if (row.excuseReason) {
+                          <p class="row__reason">
+                            &ldquo;{{ row.excuseReason }}&rdquo;
+                            @if (row.excusedAt) {
+                              <span class="row__reason-when"
+                                >&mdash; {{ row.excusedAt | date: 'd MMM' }}</span
+                              >
+                            }
+                          </p>
+                        }
                       </td>
                       <td class="actions">
                         <div class="actions__row">
-                          @if (row.id) {
+                          @if (row.id && row.status !== 'Excused') {
                             <button
                               type="button"
                               class="btn btn--ghost"
@@ -213,6 +231,31 @@
                                 <i class="pi pi-download"></i>
                               }
                               PDF
+                            </button>
+                          }
+
+                          @if (row.status === 'NotStarted' || row.status === 'Draft') {
+                            <button
+                              type="button"
+                              class="btn btn--ghost"
+                              [disabled]="excusing() === rowKey(row)"
+                              (click)="excuse(row, $event)"
+                              title="Say why this child is not getting a report this month"
+                            >
+                              @if (excusing() === rowKey(row)) {
+                                <i class="pi pi-spinner pi-spin"></i>
+                              }
+                              No report
+                            </button>
+                          } @else if (isAdmin() && row.status === 'Excused') {
+                            <button
+                              type="button"
+                              class="btn btn--ghost"
+                              [disabled]="isReleasing(row.id)"
+                              (click)="dismissExcuse(row, $event)"
+                              title="Throw out the reason and ask for the report after all"
+                            >
+                              Ask for it
                             </button>
                           }
 

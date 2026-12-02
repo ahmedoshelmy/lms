@@ -34,6 +34,7 @@ import {
 import { UpdateCurrentSessionNumberDto } from '../interfaces/GroupCourse';
 import { DashboardOverview } from '../interfaces/DashboardOverview';
 import {
+  ExcuseEvaluation,
   MonthlyEvaluation,
   MonthlyEvaluationSummary,
   SaveMonthlyEvaluation,
@@ -290,6 +291,19 @@ export class LmsService {
 
   withdrawEvaluation(id: number): Observable<MonthlyEvaluation> {
     return this.http.post<MonthlyEvaluation>(`${this.getApiUrl()}/evaluations/${id}/withdraw`, {});
+  }
+
+  /** Says there is not going to be a report for this child, and why. */
+  excuseEvaluation(payload: ExcuseEvaluation): Observable<MonthlyEvaluation> {
+    return this.http.post<MonthlyEvaluation>(`${this.getApiUrl()}/evaluations/excuse`, payload);
+  }
+
+  /** Throws the reason out, so the report is owed after all. */
+  dismissEvaluationExcuse(id: number): Observable<MonthlyEvaluation> {
+    return this.http.post<MonthlyEvaluation>(
+      `${this.getApiUrl()}/evaluations/${id}/dismiss-excuse`,
+      {}
+    );
   }
 
   /**

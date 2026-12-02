@@ -7,10 +7,12 @@ import {
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Role } from '../../../core/interfaces/Role';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
@@ -38,7 +40,7 @@ import { reportingMonth } from '../../../core/utils/date.utils';
   selector: 'app-evaluation-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, RouterModule, LoadErrorComponent],
+  imports: [DatePipe, FormsModule, RouterModule, LoadErrorComponent],
   templateUrl: './evaluation-detail.component.html',
   styleUrl: './evaluation-detail.component.scss',
 })
@@ -46,6 +48,7 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
   private lms = inject(LmsService);
   private auth = inject(AuthService);
   private notify = inject(NotificationService);
+  private confirm = inject(ConfirmService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private pdf = inject(MonthlyReportPdfService);
@@ -92,6 +95,12 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
         })
       : '';
   });
+
+  /**
+   * Whether the instructor has said there is not going to be a report, and
+   * why. The page stays editable: writing it is how the reason comes off.
+   */
+  protected readonly excused = computed(() => this.report()?.status === 'Excused');
 
   /** A released report is a parent's copy; only operations may reopen it. */
   protected readonly locked = computed(
@@ -418,6 +427,77 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
         this.apply(saved);
         this.saving.set(false);
         this.notify.showSuccess('Released. This is the copy the parents get.');
+      },
+      error: () => this.saving.set(false),
+    });
+  }
+
+  /**
+   * Says there is not going to be a report for this child, and why.
+   *
+   * Kept apart from saving: a reason is not a draft, and a report of fourteen
+   * invented scores for a child who stopped coming is worse than a sentence
+   * saying so.
+   */
+  protected async excuse(): Promise<void> {
+    const report = this.report();
+    if (!report || this.saving()) return;
+
+    const reason = await this.confirm.askText({
+      header: `No report for ${this.printedName()}?`,
+      message:
+        'Say why, in your own words. It counts as this month answered, and ' +
+        'operations can see the reason and ask for the report anyway.',
+      acceptLabel: 'Save the reason',
+      rejectLabel: 'Never mind',
+      input: {
+        label: 'Why there is not going to be a report',
+        placeholder: 'He stopped coming after the first class.',
+        required: true,
+      },
+    });
+    if (!reason) return;
+
+    this.saving.set(true);
+    this.lms
+      .excuseEvaluation({
+        studentId: report.studentId,
+        groupId: report.groupId,
+        month: report.month,
+        reason,
+      })
+      .subscribe({
+        next: (saved) => {
+          this.apply(saved);
+          this.saving.set(false);
+          this.notify.showSuccess('Noted. This month is answered for this child.');
+        },
+        error: () => this.saving.set(false),
+      });
+  }
+
+  /** Operations throwing the reason out, so the report is owed after all. */
+  protected async dismissExcuse(): Promise<void> {
+    const report = this.report();
+    if (!report?.id || this.saving()) return;
+
+    const confirmed = await this.confirm.ask({
+      header: 'Ask for this report after all?',
+      message:
+        `${report.instructorName} said: "${report.excuseReason}" ` +
+        'Dismissing it puts the child back on their list for the month, and ' +
+        'they are told it is wanted.',
+      acceptLabel: 'Ask for it',
+      rejectLabel: 'Leave the reason',
+    });
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.lms.dismissEvaluationExcuse(report.id).subscribe({
+      next: (saved) => {
+        this.apply(saved);
+        this.saving.set(false);
+        this.notify.showSuccess('The instructor has been asked to write it.');
       },
       error: () => this.saving.set(false),
     });
