@@ -77,7 +77,22 @@
 
 .grid {
   width: 100%;
+
+  /* Fixed, with a width on the name column only: every column without one
+     then takes an equal share of what is left, which is what makes the seven
+     days line up. Left to itself the browser sizes each column to its own
+     widest word, so WEDNESDAY came out wide, SUNDAY narrow, and the ticks sat
+     under nothing in particular. */
+  table-layout: fixed;
+
+  /* Below this the days stop being readable, so the wrapper scrolls instead
+     of crushing them. */
+  min-width: 620px;
   border-collapse: collapse;
+}
+
+.grid__col-who {
+  width: 230px;
 }
 
 .grid th,
@@ -92,9 +107,15 @@
   border-bottom: none;
 }
 
-.grid__who {
+/* Scoped through .grid, because `.grid th` is one class plus one element and
+   would otherwise win: every name sat centred in its column. */
+.grid .grid__who {
   text-align: left;
-  white-space: nowrap;
+
+  /* Not nowrap: the column has a fixed width now, and a long name should wrap
+     inside it rather than push the ticks sideways. */
+  overflow-wrap: anywhere;
+  line-height: 1.35;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--color-text-primary);
@@ -114,10 +135,6 @@
 
 .grid__day-short {
   display: none;
-}
-
-.grid__cell {
-  width: 64px;
 }
 
 /* A plain checkbox, drawn so a ticked day reads at a glance across a row. */
@@ -224,7 +241,16 @@
     display: inline;
   }
 
-  .grid__cell {
-    width: auto;
+  .grid {
+    min-width: 420px;
+  }
+
+  .grid__col-who {
+    width: 130px;
+  }
+
+  .grid th,
+  .grid td {
+    padding: 10px 6px;
   }
 }

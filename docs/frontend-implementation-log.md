@@ -2137,6 +2137,30 @@ ExcusedBy`; `POST /evaluations/excuse` (instructor or admin) and
   `features/evaluations/evaluation-detail/evaluation-detail.component.{ts,html,scss}` (+ spec).
 - **Validation:** 65 files / 358 tests pass (14 new); lint 0 errors, build passes.
 
+## The rota reads straight, and a class can be called off from a phone
+
+- **What changed:** two unrelated things on operations' own screens.
+  - The rota grid takes a `<colgroup>` and `table-layout: fixed`, with a width on the
+    name column only, so the seven days share what is left in equal columns. The name
+    column's `text-align: left` is now written `.grid .grid__who`.
+  - A mobile schedule card shows a cancel icon for an admin. It raises
+    `cancelRequested`; the schedule page opens the same `app-cancel-session-dialog` the
+    class's own page uses, and reloads the week on success.
+- **Why:** the rota's columns were sized by their own longest word -- WEDNESDAY wide,
+  SUNDAY narrow -- so the ticks sat under nothing in particular, and every name was
+  centred: `.grid th` is one class plus one element, which beat `.grid__who` on
+  specificity. The cancel icon is for the morning phone call, where four taps into a
+  class's page is three too many.
+- **Not a shortcut past the question:** the icon opens the shared dialog, so the cause
+  and the reason are still asked for, and whether the rest of the course moves back a
+  week is still a choice. A cancelled or already-taught class has no icon, and the
+  server refuses anybody but an admin regardless of what the screen offers.
+- **Files:** `features/operations/operations-rota/operations-rota.component.{html,scss}`;
+  `features/schedule/weekly-schedule/weekly-schedule.component.{ts,html}` (+ spec);
+  `features/schedule/schedule.component.{ts,html}`.
+- **Validation:** 65 files / 363 tests pass (5 new); format and lint clean (0 errors),
+  production build passes.
+
 ## Running the frontend tests
 
 `npm run test:ci` (or `ng test`). Not `npx vitest` — the `@angular/build:unit-test`

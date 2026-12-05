@@ -340,87 +340,113 @@
 
         <div class="flex flex-col gap-3">
           @for (session of col.sessions; track session.id) {
-            <a
-              [routerLink]="['/sessions', session.id]"
-              class="p-3.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-secondary)] hover:shadow-md transition-all duration-200 cursor-pointer relative group/session flex flex-col justify-between"
-              [style.border-left-color]="getLeftAccentColor(session)"
-              [style.border-left-width]="'4px'"
-            >
-              @if (isConflict(session)) {
-                <div
-                  class="absolute right-2 top-2 text-error-foreground font-bold text-xs"
-                  title="Scheduling conflict detected"
-                >
-                  <i class="pi pi-exclamation-circle"></i>
-                </div>
-              }
-
-              <div>
-                <div class="flex items-center justify-between gap-1 mb-1.5">
+            <!-- The link wrapped rather than the button nested: a button inside
+                 an anchor is invalid, and the whole card has to stay tappable. -->
+            <div class="relative flex">
+              <a
+                [routerLink]="['/sessions', session.id]"
+                class="flex-1 min-w-0 p-3.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-secondary)] hover:shadow-md transition-all duration-200 cursor-pointer relative group/session flex flex-col justify-between"
+                [style.border-left-color]="getLeftAccentColor(session)"
+                [style.border-left-width]="'4px'"
+              >
+                @if (isConflict(session)) {
                   <div
-                    class="flex items-center gap-1 text-[11px] font-black text-[var(--color-text-primary)]"
+                    class="absolute right-2 top-2 text-error-foreground font-bold text-xs"
+                    title="Scheduling conflict detected"
                   >
-                    <i class="pi pi-clock text-[10px] text-[var(--color-secondary)]"></i>
-                    <span>{{ formatTime(session.startsAt) }}</span>
-                  </div>
-
-                  @let mseq = getSessionSequence(session);
-                  @if (mseq) {
-                    <span
-                      class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-[var(--color-background-alt)] text-[var(--color-text-secondary)] whitespace-nowrap"
-                      [title]="getSessionSequenceLabel(session)"
-                    >
-                      {{ mseq }}
-                    </span>
-                  }
-                </div>
-
-                <h4
-                  class="text-xs font-black text-[var(--color-text-primary)] leading-tight group-hover/session:text-[var(--color-secondary)] transition-colors truncate"
-                >
-                  {{ getSessionDisplayTopic(session) }}
-                </h4>
-
-                <div
-                  class="flex items-center gap-1.5 mt-1 text-[10px] font-bold text-[var(--color-text-muted)]"
-                >
-                  <span class="text-[var(--color-secondary)] font-extrabold">{{
-                    session.groupName
-                  }}</span>
-                  @if (session.location) {
-                    <span>•</span>
-                    <span>{{ session.location }}</span>
-                  }
-                </div>
-
-                @if (showsInstructorName() && session.instructorName) {
-                  <div
-                    class="flex items-center gap-1.5 mt-1 text-[10px] font-bold text-[var(--color-text-secondary)]"
-                  >
-                    <i class="pi pi-user text-[9px] text-[var(--color-secondary)]"></i>
-                    <span class="truncate">{{ session.instructorName }}</span>
+                    <i class="pi pi-exclamation-circle"></i>
                   </div>
                 }
-              </div>
 
-              <div
-                class="mt-2.5 pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-1"
-              >
-                @let att = getAttendanceBadge(session);
-                <span
-                  class="min-w-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 border"
-                  [ngClass]="att.css"
-                  [title]="att.label"
+                <div>
+                  <div class="flex items-center justify-between gap-1 mb-1.5">
+                    <div
+                      class="flex items-center gap-1 text-[11px] font-black text-[var(--color-text-primary)]"
+                    >
+                      <i class="pi pi-clock text-[10px] text-[var(--color-secondary)]"></i>
+                      <span>{{ formatTime(session.startsAt) }}</span>
+                    </div>
+
+                    @let mseq = getSessionSequence(session);
+                    @if (mseq) {
+                      <span
+                        class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-[var(--color-background-alt)] text-[var(--color-text-secondary)] whitespace-nowrap"
+                        [title]="getSessionSequenceLabel(session)"
+                      >
+                        {{ mseq }}
+                      </span>
+                    }
+                  </div>
+
+                  <h4
+                    class="text-xs font-black text-[var(--color-text-primary)] leading-tight group-hover/session:text-[var(--color-secondary)] transition-colors truncate"
+                  >
+                    {{ getSessionDisplayTopic(session) }}
+                  </h4>
+
+                  <div
+                    class="flex items-center gap-1.5 mt-1 text-[10px] font-bold text-[var(--color-text-muted)]"
+                  >
+                    <span class="text-[var(--color-secondary)] font-extrabold">{{
+                      session.groupName
+                    }}</span>
+                    @if (session.location) {
+                      <span>•</span>
+                      <span>{{ session.location }}</span>
+                    }
+                  </div>
+
+                  @if (showsInstructorName() && session.instructorName) {
+                    <div
+                      class="flex items-center gap-1.5 mt-1 text-[10px] font-bold text-[var(--color-text-secondary)]"
+                    >
+                      <i class="pi pi-user text-[9px] text-[var(--color-secondary)]"></i>
+                      <span class="truncate">{{ session.instructorName }}</span>
+                    </div>
+                  }
+                </div>
+
+                <div
+                  class="mt-2.5 pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-1"
                 >
-                  <i [ngClass]="'pi ' + att.icon" class="text-[9px] shrink-0"></i>
-                  <span class="truncate">{{ att.label }}</span>
-                </span>
+                  @let att = getAttendanceBadge(session);
+                  <span
+                    class="min-w-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 border"
+                    [ngClass]="att.css"
+                    [title]="att.label"
+                  >
+                    <i [ngClass]="'pi ' + att.icon" class="text-[9px] shrink-0"></i>
+                    <span class="truncate">{{ att.label }}</span>
+                  </span>
 
-                <i
-                  class="pi pi-arrow-right text-xs text-[var(--color-secondary)] shrink-0 opacity-0 group-hover/session:opacity-100 group-focus-visible/session:opacity-100 pointer-coarse:opacity-100 transition-opacity"
-                ></i>
-              </div>
-            </a>
+                  @if (cancellable(session)) {
+                    <!-- Spacer: the button below sits over this corner. -->
+                    <span class="w-9 shrink-0" aria-hidden="true"></span>
+                  } @else {
+                    <i
+                      class="pi pi-arrow-right text-xs text-[var(--color-secondary)] shrink-0 opacity-0 group-hover/session:opacity-100 group-focus-visible/session:opacity-100 pointer-coarse:opacity-100 transition-opacity"
+                    ></i>
+                  }
+                </div>
+              </a>
+
+              @if (cancellable(session)) {
+                <button
+                  type="button"
+                  (click)="requestCancel(session, $event)"
+                  class="absolute bottom-2 right-2 w-9 h-9 inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-error-foreground)] active:bg-[var(--color-background-alt)] transition-colors"
+                  [attr.aria-label]="
+                    'Cancel ' +
+                    (session.groupName || getSessionDisplayTopic(session)) +
+                    ' at ' +
+                    formatTime(session.startsAt)
+                  "
+                  title="Cancel this class"
+                >
+                  <i class="pi pi-ban text-sm" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
           } @empty {
             <div class="text-center py-4 text-[var(--color-text-muted)] text-xs font-semibold">
               No sessions scheduled for this day.

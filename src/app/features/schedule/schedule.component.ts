@@ -34,6 +34,8 @@ import { CreateStandaloneSessionDialogComponent } from './components/create-stan
 import { toIsoDate } from '../../core/utils/date.utils';
 import { latestRequest } from '../../core/utils/latest-request';
 import { startOfSchoolWeek } from '../../core/utils/week.utils';
+import { CancelSessionDialogComponent } from '../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
+import { CancelSessionPayload } from '../../core/interfaces/History';
 
 export type ExtendedViewMode =
   | 'weekly'
@@ -63,6 +65,7 @@ export type ExtendedViewMode =
     InstructorAvailabilityMatrixComponent,
     ScheduleAnalyticsComponent,
     CreateStandaloneSessionDialogComponent,
+    CancelSessionDialogComponent,
   ],
   templateUrl: './schedule.component.html',
   styleUrl: './schedule.component.scss',
@@ -361,6 +364,73 @@ export class ScheduleComponent implements OnInit {
    */
   get isStaff(): boolean {
     return this.isAdmin || this.isInstructor || this.isSales;
+  }
+
+  // ── Calling a class off from the week itself ─────────────────────────────
+  //
+  // The phone is where operations actually does this: somebody rings at eight
+  // in the morning and the answer should not be four taps into a class's own
+  // page. The dialog is the shared one, so the cause is asked for here exactly
+  // as it is everywhere else -- the icon saves the journey, not the question.
+
+  /** The class about to be called off, or null when nothing is. */
+  readonly cancelTarget = signal<ScheduleSession | null>(null);
+
+  /** Open state of the cancellation dialog. */
+  readonly showCancelDialog = signal(false);
+
+  /** True while the cancellation is in flight. */
+  readonly cancelling = signal(false);
+
+  /** Names the class in the dialog, so nobody calls off the wrong one. */
+  readonly cancelLabel = computed(() => {
+    const session = this.cancelTarget();
+    if (!session) {
+      return 'this class';
+    }
+
+    const when = session.startsAt
+      ? new Date(session.startsAt).toLocaleDateString('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        })
+      : '';
+
+    return `${session.groupName ?? 'This class'} on ${when}`.trim();
+  });
+
+  askToCancel(session: ScheduleSession): void {
+    this.cancelTarget.set(session);
+    this.showCancelDialog.set(true);
+  }
+
+  confirmCancel(payload: CancelSessionPayload): void {
+    const session = this.cancelTarget();
+    if (!session || this.cancelling()) {
+      return;
+    }
+
+    this.cancelling.set(true);
+    this.lmsService.cancelAndShiftSession(session.id, payload).subscribe({
+      next: () => {
+        this.cancelling.set(false);
+        this.showCancelDialog.set(false);
+        this.cancelTarget.set(null);
+        this.notify.showSuccess(
+          payload.shiftUpcomingSchedule
+            ? 'Class cancelled, and the rest of the course moved back a week.'
+            : 'Class cancelled.'
+        );
+
+        // Read back rather than patched in place: cancelling can move every
+        // later class of the group, and the week on screen would be a week old.
+        this.loadSchedule();
+      },
+
+      // No toast here. The error interceptor has already shown one.
+      error: () => this.cancelling.set(false),
+    });
   }
 
   get totalSessionsThisWeek(): number {

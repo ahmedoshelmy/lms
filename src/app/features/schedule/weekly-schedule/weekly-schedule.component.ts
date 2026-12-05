@@ -1,4 +1,12 @@
-import { inject, Component, input, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  inject,
+  Component,
+  input,
+  output,
+  computed,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import {
@@ -149,6 +157,44 @@ export class WeeklyScheduleComponent {
    * than one of them — an instructor looking at their own week already knows.
    */
   showsInstructorName = input<boolean>(false);
+
+  /**
+   * Whether a card offers to call the class off. Only operations may, and the
+   * server enforces it; this is what keeps the button off everybody else's
+   * screen rather than letting them press it and be refused.
+   */
+  canCancel = input<boolean>(false);
+
+  /**
+   * A class somebody wants called off. Raised rather than handled here: the
+   * dialog that asks why, and the reload that follows, belong to the page that
+   * owns the week.
+   */
+  cancelRequested = output<ScheduleSession>();
+
+  /**
+   * Whether this class can still be called off. A cancelled one has nothing to
+   * cancel -- the server refuses it -- and a class that has already been taught
+   * is a register to correct, not a cancellation.
+   */
+  protected cancellable(session: ScheduleSession): boolean {
+    if (!this.canCancel()) {
+      return false;
+    }
+
+    const status = (session.status ?? '').toLowerCase();
+    return !status.includes('cancel') && !status.includes('complet');
+  }
+
+  /**
+   * The card is a link to the class. Pressing the button inside it must not
+   * also follow that link, hence both calls.
+   */
+  protected requestCancel(session: ScheduleSession, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelRequested.emit(session);
+  }
 
   readonly categories = CATEGORIES;
   activeCategory = signal<string>('all');

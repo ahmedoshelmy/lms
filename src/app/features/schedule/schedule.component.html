@@ -417,6 +417,8 @@
         [statusFilter]="statusFilter()"
         [densityMode]="densityMode()"
         [showsInstructorName]="viewsAllInstructors"
+        [canCancel]="isAdmin"
+        (cancelRequested)="askToCancel($event)"
       />
     } @else if (viewMode() === 'daily-schedule' && isStaff) {
       <app-daily-schedule-matrix
@@ -678,3 +680,13 @@
     </div>
   </ng-template>
 </p-dialog>
+
+<!-- Calling a class off from the week, which on a phone is where operations
+     does it. The same dialog the class's own page uses, so the cause is asked
+     for either way. -->
+<app-cancel-session-dialog
+  [(visible)]="showCancelDialog"
+  [sessionLabel]="cancelLabel()"
+  [saving]="cancelling()"
+  (confirmed)="confirmCancel($event)"
+/>
