@@ -55,14 +55,6 @@
 
     <div class="grid-wrap">
       <table class="grid">
-        <!-- Fixed widths, so the seven days share what the names leave rather
-             than each column measuring its own longest word. -->
-        <colgroup>
-          <col class="grid__col-who" />
-          @for (day of week; track day) {
-            <col class="grid__col-day" />
-          }
-        </colgroup>
         <thead>
           <tr>
             <th class="grid__who">Admin</th>

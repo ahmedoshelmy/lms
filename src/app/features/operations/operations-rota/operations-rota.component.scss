@@ -78,21 +78,21 @@
 .grid {
   width: 100%;
 
-  /* Fixed, with a width on the name column only: every column without one
-     then takes an equal share of what is left, which is what makes the seven
-     days line up. Left to itself the browser sizes each column to its own
-     widest word, so WEDNESDAY came out wide, SUNDAY narrow, and the ticks sat
-     under nothing in particular. */
+  /* Fixed, with a width on the name cells only: every other column then takes
+     an equal share of what is left, which is what makes the seven days line
+     up. Left to itself the browser sizes each column to its own widest word,
+     so WEDNESDAY came out wide, SUNDAY narrow, and the ticks sat under nothing
+     in particular.
+
+     The width is carried by the cells rather than by a <colgroup>, because
+     only four properties apply to a <col> and a column defined in two places
+     is a column that can disagree with itself. */
   table-layout: fixed;
 
   /* Below this the days stop being readable, so the wrapper scrolls instead
      of crushing them. */
   min-width: 620px;
   border-collapse: collapse;
-}
-
-.grid__col-who {
-  width: 230px;
 }
 
 .grid th,
@@ -110,6 +110,9 @@
 /* Scoped through .grid, because `.grid th` is one class plus one element and
    would otherwise win: every name sat centred in its column. */
 .grid .grid__who {
+  /* Sets the first column for the whole table: under `table-layout: fixed`
+     the widths come from the first row, and the header's name cell is it. */
+  width: 230px;
   text-align: left;
 
   /* Not nowrap: the column has a fixed width now, and a long name should wrap
@@ -245,7 +248,7 @@
     min-width: 420px;
   }
 
-  .grid__col-who {
+  .grid .grid__who {
     width: 130px;
   }
 

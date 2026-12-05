@@ -49,6 +49,18 @@ describe('the rota grid', () => {
     expect(bodyRows).toEqual([8, 8]);
   });
 
+  it('carries the first column width on the cells, not on a colgroup', async () => {
+    const fixture = await render();
+    const table = (fixture.nativeElement as HTMLElement).querySelector('table.grid')!;
+
+    // Only four properties apply to a <col>, and a column defined both there
+    // and on the cells is a column that can disagree with itself. The width
+    // lives in one place: the header's name cell, which is what
+    // `table-layout: fixed` reads.
+    expect(table.querySelector('colgroup')).toBeNull();
+    expect(table.querySelector('thead th.grid__who')).not.toBeNull();
+  });
+
   it('names the admins down the first column', async () => {
     const fixture = await render();
     const names = [
