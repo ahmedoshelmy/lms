@@ -1,0 +1,42 @@
+// The control that takes a child off the group's roll, kept apart from
+// session-detail.component.scss, which is already at its style budget.
+//
+// Phone placement lives in session-register.phone.scss with the rest of the
+// card layout, because it is the card's grid that decides where it sits.
+
+/* Taking a child off the group: quiet until pointed at, because it sits in
+   every row of a register that gets used every day. */
+.roster-th--remove,
+.roster-td--remove {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: var(--color-error-foreground);
+    border-color: var(--color-error);
+    background: var(--color-error-background);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}

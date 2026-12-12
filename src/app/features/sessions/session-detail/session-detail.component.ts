@@ -97,7 +97,11 @@ function normalizeAttendanceStatus(raw: any): StudentStatus {
     CancelSessionDialogComponent,
   ],
   templateUrl: './session-detail.component.html',
-  styleUrls: ['./session-detail.component.scss', './session-register.phone.scss'],
+  styleUrls: [
+    './session-detail.component.scss',
+    './session-register.phone.scss',
+    './session-register.remove.scss',
+  ],
 })
 export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   /** Times read as 16:30 or 4:30 pm, whichever the reader chose. */
@@ -259,6 +263,62 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       return matchesSearch && matchesStatus;
     });
   });
+
+  /**
+   * Whether this page may take a child off the group's roll. Admin only, as the
+   * server is (`GroupsController.RemoveStudentFromGroup`), and only where the
+   * class belongs to a group at all -- a trial or a makeup hangs its students
+   * off the session itself, so there is no membership to end.
+   *
+   * Deliberately not tied to `isAttendanceDisabled`: a child who has stopped
+   * coming is usually noticed on a class that is already over.
+   */
+  readonly canRemoveStudents = computed(() => this.canEdit() && !!this.session()?.groupId);
+
+  /** The child being taken off, so only their own button spins. */
+  readonly removingStudentId = signal<number | null>(null);
+
+  /**
+   * Takes a child off the group from today.
+   *
+   * The server ends the membership rather than deleting it
+   * (`GroupStudent.LeftAt`), so attendance already marked, reports and
+   * certificates all stay as they are and only later registers lose them.
+   * The wording says so, because "remove" reads like a deletion.
+   *
+   * The row is dropped here rather than by reloading the page: an operator
+   * part-way through a register would otherwise lose every mark they had typed
+   * for everybody else.
+   */
+  async removeStudentFromGroup(record: StudentAttendanceRecord): Promise<void> {
+    const session = this.session();
+    const groupId = session?.groupId;
+    if (!groupId || !this.canRemoveStudents() || this.removingStudentId() !== null) return;
+
+    const confirmed = await this.confirm.ask({
+      header: `Take ${record.studentName} off ${session?.groupName || 'this group'}?`,
+      message:
+        'They come off the roll from today, so this class and every later one stops ' +
+        'expecting them. Attendance already marked, their reports and their certificate ' +
+        'stay exactly as they are -- nothing already recorded is deleted. They can be ' +
+        'added back from the group page.',
+      acceptLabel: 'Take them off',
+      rejectLabel: 'Keep them on',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    this.removingStudentId.set(record.studentId);
+    this.lms.removeStudentFromGroup(groupId, record.studentId).subscribe({
+      next: () => {
+        this.removingStudentId.set(null);
+        this.records.update((rs) => rs.filter((r) => r.studentId !== record.studentId));
+        this.notify.showSuccess(`${record.studentName} is off the roll from today.`);
+      },
+      // The error interceptor has already said so.
+      error: () => this.removingStudentId.set(null),
+    });
+  }
 
   /**
    * Candidates sitting in on this class before deciding whether to join. Empty

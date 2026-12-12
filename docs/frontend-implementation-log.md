@@ -2168,3 +2168,33 @@ builder is what calls `TestBed.initTestEnvironment()`, so running Vitest directl
 fails every TestBed spec with "Need to call TestBed.initTestEnvironment() first".
 Together with the upper-case drive rule in AGENTS.md §6, that accounts for both
 ways the suite appears to be broken when it is not. 65 files, 344 tests pass.
+
+## A child can be taken off the group from the session page
+
+- **What changed:** the register on a session page carries a "Remove" control per child for
+  operations, which asks first and then ends the group membership
+  (`LmsService.removeStudentFromGroup`, already in the service). The row is dropped from
+  `records()` rather than by reloading the page.
+- **Why:** asked for directly. A child who has stopped coming is noticed while the register is
+  being taken, and until now that meant leaving the session page, finding the group and doing
+  it there.
+- **Files:** `features/sessions/session-detail/session-detail.component.{ts,html}`;
+  new `session-register.remove.scss`; `session-register.phone.scss` (a `remove` grid area at
+  the foot of the phone card); new `session-remove-student.spec.ts`.
+- **Decisions:**
+  - **Not reloading after the removal.** An operator part-way through a register would
+    otherwise lose every mark typed for everybody else. Removing the one row keeps the rest,
+    and `isDirty` is deliberately left alone so the page still reads as unsaved.
+  - **Not gated on `isAttendanceDisabled`.** Admin plus a group is the whole condition: the
+    class is usually already over by the time anyone notices. A class with no group (a trial
+    or a makeup) hangs its students off the session itself, so there is no membership to end
+    and the column is absent.
+  - **Wording says what the server does.** `GroupStudent.LeftAt` is set rather than the row
+    deleted, so attendance, reports and certificates survive; "remove" reads like a deletion,
+    so the confirmation says plainly that nothing recorded is lost.
+  - **Styles in their own sheet.** `session-detail.component.scss` was already 571 bytes over
+    the 24 kB component-style budget before this change; adding to it made that worse, so the
+    new rules sit beside it as `session-register.phone.scss` already does. The overage is back
+    to exactly where it was.
+- **Validation:** 67 files / 372 tests pass (6 new); format and lint clean (0 errors);
+  production build passes, initial bundle 598.63 kB.

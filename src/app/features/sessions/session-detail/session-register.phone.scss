@@ -40,7 +40,8 @@
       grid-template-areas:
         'student status'
         'marks marks'
-        'actions actions';
+        'actions actions'
+        'remove remove';
       align-items: center;
       gap: 10px 12px;
       padding: 12px;
@@ -96,6 +97,13 @@
 
     .roster-td--actions {
       grid-area: actions;
+    }
+
+    /* Its own line at the foot of the card, and small: it is the one thing here
+       that should never be hit by a thumb aiming at Present. */
+    .roster-td--remove {
+      grid-area: remove;
+      justify-self: end;
     }
 
     .student-email {
