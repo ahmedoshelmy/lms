@@ -2202,7 +2202,7 @@ ways the suite appears to be broken when it is not. 65 files, 344 tests pass.
 ## A paused group's classes read as "On hold", not "Cancelled"
 
 - **What changed:** `isOnHold` in `core/utils/cancellation.utils.ts` is the one rule: a class is
-  on hold when it is cancelled *and* its group's status is `Stopped`. The week's card shows
+  on hold when it is cancelled _and_ its group's status is `Stopped`. The week's card shows
   "On hold" with a pause icon on a muted pill and a grey left accent instead of the red
   "Cancelled"; the panel and the session page head their note "Off because the group is on
   hold". The recorded reason stays on show in every case. Needs `groupStatus` on the session
@@ -2231,3 +2231,19 @@ ways the suite appears to be broken when it is not. 65 files, 344 tests pass.
 - **Remaining:** schedule analytics still counts a paused group's classes as cancellations,
   which flatters nothing but distorts the figure. Left alone: whether a pause counts as a
   cancellation in the statistics is a decision, not a bug.
+
+## 12 December 2026 — a hold stops filling the timetable with cancellations
+
+- **What changed (backend-led):** putting a group on hold used to cancel every class ahead of
+  it. It now deletes the ones nothing has happened to and cancels only those that carry a
+  register, an instructor's claim, an evaluation or a trial booking. Resuming regenerates the
+  course from its progress, so the deleted weeks come back. Frontend change is one word: the
+  stopped-group toast says classes were "taken off the timetable" rather than "called off",
+  since some of them no longer exist to be called off. `cancelledCount` now reports both.
+- **Why:** a group held for two months grew eight cancelled classes nobody cancelled, and
+  resuming laid the course out again on top of them. That is how one course came to hold three
+  rows for the same session number.
+- **Files:** `features/groups/group-detail/group-detail.component.ts`. Backend: `LMS.Core/
+SessionHold.cs` (new, + tests), `IGroupRepository`, `GroupRepository`, `GroupService`.
+- **Validation:** 67 files / 380 tests pass; format and lint clean (0 errors); production build
+  passes. Backend 502 tests pass (7 new).

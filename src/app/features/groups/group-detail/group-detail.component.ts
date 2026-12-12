@@ -1279,7 +1279,7 @@ export class GroupDetailComponent implements OnInit {
         // "0 substitutes scheduled" would read as a failure.
         this.notify.showSuccess(
           indefinite
-            ? `${groupData.name} is stopped. ${res.cancelledCount} class(es) called off — ` +
+            ? `${groupData.name} is stopped. ${res.cancelledCount} class(es) taken off the timetable — ` +
                 `set the group Running again to put it back on the schedule.`
             : `Group held successfully: ${res.cancelledCount} session(s) paused, ${res.substitutesCreated} substitute(s) scheduled, and ${res.shiftedCount} future session(s) shifted forward.`
         );
