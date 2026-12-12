@@ -2198,3 +2198,36 @@ ways the suite appears to be broken when it is not. 65 files, 344 tests pass.
     to exactly where it was.
 - **Validation:** 67 files / 372 tests pass (6 new); format and lint clean (0 errors);
   production build passes, initial bundle 598.63 kB.
+
+## A paused group's classes read as "On hold", not "Cancelled"
+
+- **What changed:** `isOnHold` in `core/utils/cancellation.utils.ts` is the one rule: a class is
+  on hold when it is cancelled *and* its group's status is `Stopped`. The week's card shows
+  "On hold" with a pause icon on a muted pill and a grey left accent instead of the red
+  "Cancelled"; the panel and the session page head their note "Off because the group is on
+  hold". The recorded reason stays on show in every case. Needs `groupStatus` on the session
+  payload (backend `c0d494f`).
+- **Why:** reported against PB-044, which is on hold with twelve weekly classes still on the
+  schedule. Putting a group on hold cancels everything it has booked, on purpose, so a term's
+  pause read as a term of cancellations.
+- **Files:** `core/utils/cancellation.utils.ts` (+ spec); `core/interfaces/ScheduleSession.ts`;
+  `features/schedule/weekly-schedule/weekly-schedule.component.ts` (+ spec);
+  `features/schedule/session-detail-panel/session-detail-panel.component.{ts,html,scss}`;
+  `features/sessions/session-detail/session-detail.component.{ts,html}`; the overflow sheet
+  `session-register.remove.scss` renamed `session-detail.extras.scss`, which now holds both it
+  and the muted note.
+- **Decisions:**
+  - **The label changes, the status does not.** The class is still `Cancelled` on the server and
+    still refuses a register. This is only what it is called.
+  - **The reason survives.** PB-044's classes say "Holiday / Vacation Break", so a class can be
+    both on a paused group and off for a holiday. The note renders even where the group is on
+    hold and no reason was recorded.
+  - **`Archived` is excluded.** An archived group is retired, not paused; "on hold" would
+    promise it was coming back.
+  - **One shared predicate**, so the card, the panel and the page cannot drift. The two
+    availability matrices already skip cancelled classes, so they needed nothing.
+- **Validation:** 67 files / 380 tests pass (8 new); format and lint clean (0 errors);
+  production build passes, initial bundle 598.69 kB.
+- **Remaining:** schedule analytics still counts a paused group's classes as cancellations,
+  which flatters nothing but distorts the figure. Left alone: whether a pause counts as a
+  cancellation in the statistics is a decision, not a bug.

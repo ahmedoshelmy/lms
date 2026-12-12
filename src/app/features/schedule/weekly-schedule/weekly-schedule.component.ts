@@ -18,6 +18,7 @@ import {
 } from '../../../core/utils/session-code.utils';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { progressPercent } from '../../../core/utils/course-progress.utils';
+import { isOnHold } from '../../../core/utils/cancellation.utils';
 import { RouterLink } from '@angular/router';
 
 export type DensityMode = 'compact' | 'comfortable' | 'timeline';
@@ -451,6 +452,17 @@ export class WeeklyScheduleComponent {
     icon: string;
   } {
     const status = (s.status || '').toLowerCase();
+    // A paused group's classes are cancelled too, and saying so on every week
+    // of a term reads as a term of cancellations. Muted, because nothing went
+    // wrong on this particular day.
+    if (isOnHold(s.status, s.groupStatus)) {
+      return {
+        label: 'Group on hold',
+        short: 'On hold',
+        css: 'bg-background-alt text-text-secondary border-border',
+        icon: 'pi-pause-circle',
+      };
+    }
     if (status.includes('cancel')) {
       return {
         label: 'Cancelled',
@@ -489,6 +501,7 @@ export class WeeklyScheduleComponent {
 
   getLeftAccentColor(s: ScheduleSession): string {
     const status = (s.status || '').toLowerCase();
+    if (isOnHold(s.status, s.groupStatus)) return 'var(--color-disabled)';
     if (status.includes('cancel')) return 'var(--color-error)';
     if (status.includes('completed')) return 'var(--color-secondary)';
     const att = this.getAttendanceBadge(s);

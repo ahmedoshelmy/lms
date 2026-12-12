@@ -147,3 +147,14 @@
   line-height: 1.5;
   color: var(--color-text-primary);
 }
+
+/* A class off only because its group is on hold: the same note, drained of
+   alarm. Nothing went wrong on this particular day. */
+.cancelled-note--hold {
+  background: var(--color-background-alt);
+  border-color: var(--color-border);
+
+  .cancelled-note__label {
+    color: var(--color-text-secondary);
+  }
+}

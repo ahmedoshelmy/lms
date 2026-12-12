@@ -45,6 +45,27 @@ function readsCancelled(status?: string | null): boolean {
 }
 
 /**
+ * Whether a class is off only because its group is on hold, rather than having
+ * been called off on its own.
+ *
+ * Putting a group on hold cancels every class it still has booked, which is
+ * deliberate -- a group that is not teaching should not look as though it is.
+ * The side effect is that a paused group lays a cancelled class on every week
+ * for months, and a term of pauses reads as a term of cancellations.
+ *
+ * So the two are told apart and shown differently. The class is still
+ * cancelled: this changes what it is called, never what it is. Any reason
+ * recorded against it stays on show, because a class can be both on a paused
+ * group and off for a holiday, and the holiday is the part worth reading.
+ *
+ * Archived is left out on purpose. An archived group is retired, not paused,
+ * and "on hold" would promise it was coming back.
+ */
+export function isOnHold(status?: string | null, groupStatus?: string | null): boolean {
+  return readsCancelled(status) && (groupStatus ?? '').toLowerCase() === 'stopped';
+}
+
+/**
  * Whether an edit would call off a class that is running.
  *
  * Only the cancel flow may do that, because only it asks why and whether to

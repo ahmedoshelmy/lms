@@ -109,3 +109,42 @@ describe('cancelling from a mobile card', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 });
+
+/**
+ * A paused group's classes are cancelled on the server too, so a term's pause
+ * used to lay a red "Cancelled" on every week of the schedule.
+ */
+describe('a class whose group is on hold', () => {
+  function card(status: string, groupStatus?: string) {
+    const fixture = TestBed.createComponent(WeeklyScheduleComponent);
+    const s = { ...session(9, 1, 'Ali'), status, groupStatus } as ScheduleSession;
+    return fixture.componentInstance['getAttendanceBadge'](s);
+  }
+
+  it('reads as on hold rather than cancelled', () => {
+    const badge = card('Cancelled', 'Stopped');
+
+    expect(badge.short).toBe('On hold');
+    expect(badge.label).toBe('Group on hold');
+    expect(badge.icon).toBe('pi-pause-circle');
+    // Muted: nothing went wrong on this particular day.
+    expect(badge.css).not.toContain('error');
+  });
+
+  it('still reads as cancelled when the group is running', () => {
+    expect(card('Cancelled', 'Running').short).toBe('Cancelled');
+  });
+
+  it('leaves the accent colour off the alarm palette', () => {
+    const fixture = TestBed.createComponent(WeeklyScheduleComponent);
+    const held = { ...session(9, 1, 'Ali'), status: 'Cancelled', groupStatus: 'Stopped' };
+    const called = { ...session(9, 1, 'Ali'), status: 'Cancelled', groupStatus: 'Running' };
+
+    expect(fixture.componentInstance.getLeftAccentColor(held as ScheduleSession)).toBe(
+      'var(--color-disabled)'
+    );
+    expect(fixture.componentInstance.getLeftAccentColor(called as ScheduleSession)).toBe(
+      'var(--color-error)'
+    );
+  });
+});

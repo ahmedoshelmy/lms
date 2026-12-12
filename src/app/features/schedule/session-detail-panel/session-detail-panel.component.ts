@@ -25,7 +25,11 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { CancelSessionDialogComponent } from '../../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
 import { CancelSessionPayload } from '../../../core/interfaces/History';
-import { cancellationNote, isNewCancellation } from '../../../core/utils/cancellation.utils';
+import {
+  cancellationNote,
+  isNewCancellation,
+  isOnHold,
+} from '../../../core/utils/cancellation.utils';
 import { fromIsoDate, toIsoDate } from '../../../core/utils/date.utils';
 import { isSameSchoolWeek } from '../../../core/utils/week.utils';
 
@@ -108,6 +112,16 @@ export class SessionDetailPanelComponent {
     }
 
     return cancellationNote(s.cancellationCause, s.cancellationReason);
+  });
+
+  /**
+   * Off only because the group is on hold, rather than called off on its own.
+   * Putting a group on hold cancels everything it still has booked, so a term
+   * of pauses otherwise reads as a term of cancellations.
+   */
+  readonly onHold = computed(() => {
+    const s = this.session();
+    return isOnHold(s?.status, s?.groupStatus);
   });
 
   /** Names the class in the cancellation dialog, so nobody cancels the wrong one. */

@@ -35,6 +35,15 @@ export interface ScheduleSession {
 
   /** Whose doing it was: Instructor, Parents or Holiday. */
   cancellationCause?: string | null;
+
+  /**
+   * The standing of the group this class belongs to -- Running, Stopped,
+   * Completed or Archived -- and absent for a standalone class with no group.
+   *
+   * Read only to tell a class called off on its own from one that is off
+   * because its group is on hold. See `isOnHold` in `core/utils/cancellation.utils`.
+   */
+  groupStatus?: string | null;
   attendances?: SessionAttendanceItem[];
 }
 

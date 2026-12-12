@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cancellationNote, isNewCancellation } from './cancellation.utils';
+import { cancellationNote, isNewCancellation, isOnHold } from './cancellation.utils';
 
 /**
  * A cancelled class carries two separate things — whose doing it was, and what
@@ -59,5 +59,29 @@ describe('isNewCancellation', () => {
     expect(isNewCancellation('Cancelled', 'Cancelled')).toBe(false);
     expect(isNewCancellation('Cancelled', 'Scheduled')).toBe(false);
     expect(isNewCancellation(undefined, 'Scheduled')).toBe(false);
+  });
+});
+
+describe('isOnHold', () => {
+  it('is true for a cancelled class whose group is on hold', () => {
+    expect(isOnHold('Cancelled', 'Stopped')).toBe(true);
+  });
+
+  it('is false for a class called off while its group runs on', () => {
+    expect(isOnHold('Cancelled', 'Running')).toBe(false);
+  });
+
+  it('is false for a class that is not cancelled, whatever the group is doing', () => {
+    expect(isOnHold('Scheduled', 'Stopped')).toBe(false);
+    expect(isOnHold('Completed', 'Stopped')).toBe(false);
+  });
+
+  it('is false for an archived group, which is retired rather than paused', () => {
+    expect(isOnHold('Cancelled', 'Archived')).toBe(false);
+  });
+
+  it('is false for a standalone class, which has no group at all', () => {
+    expect(isOnHold('Cancelled', null)).toBe(false);
+    expect(isOnHold('Cancelled', undefined)).toBe(false);
   });
 });

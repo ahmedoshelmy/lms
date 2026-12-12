@@ -25,7 +25,11 @@ import {
   UpdateSessionPayload,
 } from '../../../core/interfaces/ScheduleSession';
 import { getSessionCode, getSessionDisplayTopic } from '../../../core/utils/session-code.utils';
-import { cancellationNote, isNewCancellation } from '../../../core/utils/cancellation.utils';
+import {
+  cancellationNote,
+  isNewCancellation,
+  isOnHold,
+} from '../../../core/utils/cancellation.utils';
 import { CancelSessionPayload } from '../../../core/interfaces/History';
 import { RegisterMark, buildRegisterPayload } from '../../../core/utils/attendance.utils';
 import { SessionStatus } from '../../../core/enums/SessionStatus';
@@ -100,7 +104,7 @@ function normalizeAttendanceStatus(raw: any): StudentStatus {
   styleUrls: [
     './session-detail.component.scss',
     './session-register.phone.scss',
-    './session-register.remove.scss',
+    './session-detail.extras.scss',
   ],
 })
 export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
@@ -193,6 +197,16 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     return this.isCancelled() && s
       ? cancellationNote(s.cancellationCause, s.cancellationReason)
       : null;
+  });
+
+  /**
+   * Off only because the group is on hold, rather than called off on its own.
+   * Putting a group on hold cancels everything it still has booked, so a term
+   * of pauses otherwise reads as a term of cancellations.
+   */
+  readonly onHold = computed(() => {
+    const s = this.session();
+    return isOnHold(s?.status, s?.groupStatus);
   });
 
   readonly isUpcoming = computed(() => {

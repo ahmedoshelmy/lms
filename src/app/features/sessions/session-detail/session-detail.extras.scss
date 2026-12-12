@@ -1,5 +1,6 @@
-// The control that takes a child off the group's roll, kept apart from
-// session-detail.component.scss, which is already at its style budget.
+// Overflow sheet for this page: session-detail.component.scss is already past
+// the 24 kB component-style budget, so anything new lives here until that file
+// is broken up (F-09).
 //
 // Phone placement lives in session-register.phone.scss with the rest of the
 // card layout, because it is the card's grid that decides where it sits.
@@ -38,5 +39,16 @@
   &:disabled {
     opacity: 0.55;
     cursor: default;
+  }
+}
+
+/* A class off only because its group is on hold: the same note, drained of
+   alarm. Nothing went wrong on this particular day. */
+.cancelled-note--hold {
+  background: var(--color-background-alt);
+  border-color: var(--color-border);
+
+  .cancelled-note__label {
+    color: var(--color-text-secondary);
   }
 }
