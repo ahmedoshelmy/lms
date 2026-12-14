@@ -60,6 +60,8 @@ function render(opts: { role?: Role; groupId?: number | undefined; agree?: boole
           getSessionTrials: () => of([]),
           getSessionSyllabus: () => of(null),
           getInstructors: () => of([]),
+          // A class with no group lets operations change its roll here.
+          getStudents: () => of([]),
           saveBulkAttendance: vi.fn(() => of({})),
           removeStudentFromGroup,
         },

@@ -553,13 +553,56 @@
           </div>
         }
 
+        <!-- A class with no group keeps its own roll, so it is changed here. -->
+        @if (canEditRoll()) {
+          <div class="roll-bar">
+            <label class="roll-bar__label" for="roll-add">Add a student to this class</label>
+            <div class="roll-bar__controls">
+              <p-select
+                inputId="roll-add"
+                [options]="addableStudents()"
+                [ngModel]="studentToAdd()"
+                (ngModelChange)="studentToAdd.set($event)"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,email"
+                placeholder="Choose a student"
+                [showClear]="true"
+                appendTo="body"
+                styleClass="roll-bar__select"
+              ></p-select>
+              <button
+                type="button"
+                class="roll-bar__add"
+                (click)="addStudentToSession()"
+                [disabled]="!studentToAdd() || addingStudent()"
+              >
+                @if (addingStudent()) {
+                  <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+                } @else {
+                  <i class="pi pi-user-plus" aria-hidden="true"></i>
+                }
+                <span>Add</span>
+              </button>
+            </div>
+            <p class="roll-bar__note">
+              They go on unmarked. Nobody is recorded as having come until the register is taken.
+            </p>
+          </div>
+        }
+
         <!-- Roster Table -->
         @if (filteredRecords().length === 0) {
           <div class="empty-roster">
             <i class="pi pi-users text-4xl mb-3 opacity-30 text-[var(--color-secondary)]"></i>
             <p class="font-bold text-[var(--color-text-primary)]">No students in this session</p>
             <p class="text-xs text-[var(--color-text-muted)] mt-1">
-              This session has no enrolled students yet.
+              @if (canEditRoll()) {
+                Nobody is on this class yet. Add them above.
+              } @else {
+                This session has no enrolled students yet.
+              }
             </p>
           </div>
         } @else {
@@ -579,6 +622,9 @@
                   }
                   @if (canRemoveStudents()) {
                     <th class="roster-th roster-th--remove">Group</th>
+                  }
+                  @if (canEditRoll()) {
+                    <th class="roster-th roster-th--remove">Class</th>
                   }
                 </tr>
               </thead>
@@ -742,6 +788,25 @@
                           [attr.aria-label]="'Take ' + rec.studentName + ' off the group'"
                         >
                           @if (removingStudentId() === rec.studentId) {
+                            <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+                          } @else {
+                            <i class="pi pi-user-minus" aria-hidden="true"></i>
+                          }
+                          <span class="remove-btn__label">Remove</span>
+                        </button>
+                      </td>
+                    }
+                    @if (canEditRoll()) {
+                      <td class="roster-td roster-td--remove" data-label="Class">
+                        <button
+                          type="button"
+                          class="remove-btn"
+                          (click)="removeStudentFromSession(rec)"
+                          [disabled]="removingFromRoll() !== null"
+                          title="Take this student off this class"
+                          [attr.aria-label]="'Take ' + rec.studentName + ' off this class'"
+                        >
+                          @if (removingFromRoll() === rec.studentId) {
                             <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
                           } @else {
                             <i class="pi pi-user-minus" aria-hidden="true"></i>

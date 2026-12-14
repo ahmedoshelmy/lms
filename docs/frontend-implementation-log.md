@@ -2247,3 +2247,31 @@ ways the suite appears to be broken when it is not. 65 files, 344 tests pass.
 SessionHold.cs` (new, + tests), `IGroupRepository`, `GroupRepository`, `GroupService`.
 - **Validation:** 67 files / 380 tests pass; format and lint clean (0 errors); production build
   passes. Backend 502 tests pass (7 new).
+
+## 14 December 2026 — a class with no group can change who is on it
+
+- **What changed:** a trial, recap or make-up has no group to read a roll from, so its
+  attendance rows _are_ the roll. Operations can now add and remove children on the session
+  page after the class is created. A child added sits at the new `Pending` status — on the
+  roll, unmarked — and can be taken off again freely; once somebody has marked them the
+  removal is refused, in the page and again on the server.
+- **Why:** the roll was fixed at creation. The only way to add somebody afterwards was to mark
+  them present, which recorded a class still days away as already attended by everyone on it.
+- **Files:** `core/services/lms.service.ts` (two calls);
+  `features/sessions/session-detail/session-detail.component.{ts,html}`;
+  `session-detail.extras.scss` (the roll bar); new `session-standalone-roll.spec.ts` (10 tests);
+  `getStudents` stubbed in the three existing session-detail specs. Backend: `AttendanceStatus.
+Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
+  `Schedule/sessions/{id}/students`.
+- **Decisions:**
+  - **Pending is a place on the roll, not a mark.** Everything asking whether a register has
+    been taken ignores it, so a trial whose children are all pending is still chased — and such
+    a class now reports a roll size, where it used to report zero and was never asked about.
+  - **A marked child stays.** The mark is the only record of whether a child was in a room on a
+    day. The page says so without a round trip; the server refuses it too.
+  - **A class belonging to a group refuses both.** Its roll is the group's, and adding here
+    would put a child in one class and not the next.
+  - **Typed marks survive an add.** The roster merges rather than rebuilds, so adding a child
+    to a half-taken register does not drop what was typed.
+- **Validation:** 68 files / 390 tests pass (10 new); format and lint clean (0 errors);
+  production build passes. Backend 515 tests pass (13 new).

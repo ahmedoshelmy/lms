@@ -335,6 +335,121 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   /**
+   * A class with no group behind it -- a trial, a recap, a make-up -- keeps its
+   * own roll: who is on it is simply who has a row. A class that belongs to a
+   * group reads its roll off the group, so it is changed there instead.
+   */
+  readonly keepsOwnRoll = computed(() => {
+    const session = this.session();
+    return !!session && !session.groupId;
+  });
+
+  /** Operations may put children on such a class and take them off again. */
+  readonly canEditRoll = computed(() => this.canEdit() && this.keepsOwnRoll());
+
+  /** Every child on the books, for the picker. Loaded once, when first needed. */
+  readonly allStudents = signal<User[]>([]);
+  readonly studentToAdd = signal<number | null>(null);
+  readonly addingStudent = signal(false);
+  readonly removingFromRoll = signal<number | null>(null);
+
+  /** The ones not already on this class. */
+  readonly addableStudents = computed(() => {
+    const on = new Set(this.records().map((r) => r.studentId));
+    return this.allStudents().filter((s) => !on.has(s.id));
+  });
+
+  private loadStudentsForPicker(): void {
+    if (this.allStudents().length > 0) return;
+    this.lms
+      .getStudents()
+      .pipe(catchError(() => of([] as User[])))
+      .subscribe((students) => this.allStudents.set(students));
+  }
+
+  addStudentToSession(): void {
+    const sessionId = this.session()?.id;
+    const studentId = this.studentToAdd();
+    if (!sessionId || !studentId || this.addingStudent()) return;
+
+    this.addingStudent.set(true);
+    this.lms.addSessionStudents(sessionId, [studentId]).subscribe({
+      next: (detail) => {
+        this.addingStudent.set(false);
+        this.studentToAdd.set(null);
+        const added = this.allStudents().find((s) => s.id === studentId);
+        this.mergeRoll(detail);
+        this.notify.showSuccess(
+          `${added?.name || 'They'} are on this class, and nobody has marked them yet.`
+        );
+      },
+      // The error interceptor has already said so.
+      error: () => this.addingStudent.set(false),
+    });
+  }
+
+  async removeStudentFromSession(record: StudentAttendanceRecord): Promise<void> {
+    const sessionId = this.session()?.id;
+    if (!sessionId || !this.canEditRoll() || this.removingFromRoll() !== null) return;
+
+    // The server refuses a marked child outright. Saying so here means the
+    // person is not sent to a refusal they could have been told about.
+    if (record.status !== 'Pending') {
+      this.notify.showError(
+        `${record.studentName} has been marked for this class, and that record is kept ` +
+          'nowhere else. Change the mark on the register if it is wrong.'
+      );
+      return;
+    }
+
+    const confirmed = await this.confirm.ask({
+      header: `Take ${record.studentName} off this class?`,
+      message:
+        'Nobody has marked them, so nothing is recorded about whether they came. ' +
+        'They can be put back on at any time.',
+      acceptLabel: 'Take them off',
+      rejectLabel: 'Keep them on',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    this.removingFromRoll.set(record.studentId);
+    this.lms.removeSessionStudent(sessionId, record.studentId).subscribe({
+      next: (detail) => {
+        this.removingFromRoll.set(null);
+        this.mergeRoll(detail);
+        this.notify.showSuccess(`${record.studentName} is off this class.`);
+      },
+      error: () => this.removingFromRoll.set(null),
+    });
+  }
+
+  /**
+   * The roll as the server now has it, with anything typed into the register
+   * and not yet saved left alone. Rebuilding wholesale would drop a half-taken
+   * register because somebody added a child to the class.
+   */
+  private mergeRoll(detail: ScheduleSession): void {
+    const kept = new Map(this.records().map((r) => [r.studentId, r]));
+
+    this.records.set(
+      (detail.attendances || []).map(
+        (a) =>
+          kept.get(a.studentId) ?? {
+            studentId: a.studentId,
+            studentName: a.studentName || `Student #${a.studentId}`,
+            studentEmail: a.studentEmail || '',
+            status: normalizeAttendanceStatus(a.status),
+            recordId: a.id,
+            isSaved: true,
+            taskDone: a.taskDone ?? null,
+            assignmentDone: a.assignmentDone ?? null,
+          }
+      )
+    );
+  }
+
+  /**
    * Candidates sitting in on this class before deciding whether to join. Empty
    * for anyone who cannot take this register: the server decides that, and a
    * refusal here just means there is nothing to show.
@@ -397,6 +512,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
             this.session.set(detail);
             this.buildRecords(detail);
             this.loadTrials(detail);
+            if (this.canEditRoll()) this.loadStudentsForPicker();
           } else {
             // A failed request was already reported by the interceptor; an
             // empty answer was not, and used to redirect without a word.

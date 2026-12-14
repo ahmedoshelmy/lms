@@ -538,6 +538,27 @@ export class LmsService {
     return this.http.get<ScheduleSession>(`${this.getApiUrl()}/Schedule/sessions/${id}`);
   }
 
+  /**
+   * Puts children on the roll of a class that has no group behind it. They sit
+   * unmarked until somebody takes the register. The class comes back whole.
+   */
+  addSessionStudents(sessionId: number, studentIds: number[]): Observable<ScheduleSession> {
+    return this.http.post<ScheduleSession>(
+      `${this.getApiUrl()}/Schedule/sessions/${sessionId}/students`,
+      { studentIds }
+    );
+  }
+
+  /**
+   * Takes a child off the roll of a class with no group. The server refuses
+   * once they have been marked, since the mark is kept nowhere else.
+   */
+  removeSessionStudent(sessionId: number, studentId: number): Observable<ScheduleSession> {
+    return this.http.delete<ScheduleSession>(
+      `${this.getApiUrl()}/Schedule/sessions/${sessionId}/students/${studentId}`
+    );
+  }
+
   deleteSession(id: number): Observable<{ message?: string } | void> {
     return this.http.delete<{ message?: string } | void>(
       `${this.getApiUrl()}/schedule/sessions/${id}`

@@ -58,6 +58,8 @@ describe('SessionDetailComponent for a student', () => {
             getSessionTrials: () => of([]),
             getSessionSyllabus: () => of(null),
             getInstructors: () => of([]),
+            // A class with no group lets operations change its roll here.
+            getStudents: () => of([]),
             deleteSession: () => of({}),
           },
         },
