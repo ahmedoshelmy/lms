@@ -2275,3 +2275,28 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
     to a half-taken register does not drop what was typed.
 - **Validation:** 68 files / 390 tests pass (10 new); format and lint clean (0 errors);
   production build passes. Backend 515 tests pass (13 new).
+
+## 15 December 2026 — The student picker fits a phone, and Remove says its own name
+
+- **What changed:** a select's list, which hangs off `<body>`, is capped at the width of the
+  screen and wraps a long option instead of widening to it. The two Remove buttons on the
+  register now read "Remove X from the group" / "…from this class" to their accessible name.
+- **Why:** reported from a phone: the list of children to add ran off the screen, so the
+  names at the end of it could not be read. The list takes its width from its own longest
+  option rather than from the field it belongs to, and a child's full name runs to four or
+  five words — at 360 px the list started 11 px off the left edge of the screen. Separately,
+  the Remove buttons shipped in `c1c4c59` and `d2783f9` carried an accessible name ("Take X
+  off the group") that did not contain their visible text ("Remove"), which is the axe rule
+  `label-content-name-mismatch` (serious). That failed five end-to-end tests on `main` —
+  CI does not run them, so it went out unnoticed.
+- **Files:** `src/styles.css` (one rule, beside the other phone-wide PrimeNG overrides);
+  `features/sessions/session-detail/session-detail.component.html` (two `aria-label`s, and
+  the two specs that assert them); `e2e/register.spec.ts` (new test).
+- **Decision:** fixed globally rather than on this one select. Every `appendTo="body"` select
+  in the app — students, groups, student detail — has the same defect for the same reason,
+  and a name long enough to trigger it is ordinary here.
+- **Validation:** the new end-to-end test fails against the old CSS (list at x = −11.2) and
+  passes with it. 77 end-to-end tests pass across desktop and phone (0 failures, down from 5);
+  68 files / 390 unit tests pass; format and lint clean (0 errors); production build passes.
+- **Remaining:** the e2e suite is not part of CI (`ci.yml` runs format, lint, unit tests and
+  the build), which is why an axe regression reached `main`. Worth adding.

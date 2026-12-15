@@ -785,7 +785,7 @@
                           (click)="removeStudentFromGroup(rec)"
                           [disabled]="removingStudentId() !== null"
                           title="Take this student off the group"
-                          [attr.aria-label]="'Take ' + rec.studentName + ' off the group'"
+                          [attr.aria-label]="'Remove ' + rec.studentName + ' from the group'"
                         >
                           @if (removingStudentId() === rec.studentId) {
                             <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
@@ -804,7 +804,7 @@
                           (click)="removeStudentFromSession(rec)"
                           [disabled]="removingFromRoll() !== null"
                           title="Take this student off this class"
-                          [attr.aria-label]="'Take ' + rec.studentName + ' off this class'"
+                          [attr.aria-label]="'Remove ' + rec.studentName + ' from this class'"
                         >
                           @if (removingFromRoll() === rec.studentId) {
                             <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>

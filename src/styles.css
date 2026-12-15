@@ -363,3 +363,21 @@ html.drawer-open {
 .p-toast .p-toast-message-warn .p-toast-detail {
   color: var(--color-warning-foreground);
 }
+
+/* A select's list hangs off <body>, so its width comes from its own longest
+   option rather than from the control it belongs to. A child's full name runs
+   to four or five words, so on a phone the list grew past the edge of the
+   screen and the names at the end of it could not be read. It stays inside
+   the screen now, and a name too long for one line wraps instead of widening
+   it. Measured on the phone sizes the end-to-end tests run. */
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-autocomplete-overlay {
+  max-width: calc(100vw - 1.5rem);
+}
+
+.p-select-overlay .p-select-option,
+.p-multiselect-overlay .p-multiselect-option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -80,7 +80,7 @@ function render(opts: { role?: Role; groupId?: number | undefined; agree?: boole
   const el = fixture.nativeElement as HTMLElement;
 
   const removeButton = (name: string) =>
-    el.querySelector<HTMLButtonElement>(`button[aria-label="Take ${name} off the group"]`);
+    el.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${name} from the group"]`);
 
   /** The confirmation and the request both settle on microtasks. */
   const settle = async () => {

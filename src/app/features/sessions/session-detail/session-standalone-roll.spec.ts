@@ -131,7 +131,7 @@ function render(
     settle,
     rollBar: () => el.querySelector('.roll-bar'),
     removeButton: (name: string) =>
-      el.querySelector<HTMLButtonElement>(`button[aria-label="Take ${name} off this class"]`),
+      el.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${name} from this class"]`),
   };
 }
 
