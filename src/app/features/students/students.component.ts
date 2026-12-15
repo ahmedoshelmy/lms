@@ -20,6 +20,7 @@ import { StudentMembership, User } from '../../core/interfaces/User';
 import { SelectModule } from 'primeng/select';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../core/utils/sort.utils';
+import { CreateStudentsComponent } from '../../shared/components/create-students/create-students.component';
 
 @Component({
   selector: 'app-students',
@@ -33,6 +34,7 @@ import { ariaSortFor } from '../../core/utils/sort.utils';
     ButtonModule,
     SelectModule,
     RouterLink,
+    CreateStudentsComponent,
   ],
   templateUrl: './students.component.html',
   styleUrl: './students.component.scss',
@@ -470,6 +472,18 @@ export class StudentsComponent implements OnInit {
     this.notify.showWarn(
       `${ok} of ${plural(total)} ${done}. Not done: ${this.names(failedIds)} -- still selected, to try again.`
     );
+  }
+
+  /** The create-many form, which is its own component. */
+  showCreateManyModal = signal<boolean>(false);
+
+  openCreateManyModal(): void {
+    this.showCreateManyModal.set(true);
+  }
+
+  onStudentsCreated(): void {
+    this.showCreateManyModal.set(false);
+    this.loadData();
   }
 
   openCreateModal(): void {

@@ -55,6 +55,23 @@ export interface StudentMembership {
   renewalHandledByName?: string | null;
 }
 
+/**
+ * One row of the create-many form. Only the name is required: a school often
+ * has the name before it has anything else, and a row may name its own group,
+ * so one intake can be split across several groups in a single pass.
+ */
+export interface NewStudentRow {
+  name: string;
+  email?: string;
+  phone?: string;
+  groupId?: number;
+}
+
+export interface StudentsCreated {
+  created: User[];
+  addedToGroups: number;
+}
+
 export interface CreateUserPayload {
   name: string;
   email?: string;

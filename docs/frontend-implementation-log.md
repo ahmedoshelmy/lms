@@ -2329,3 +2329,44 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
   with no group wrote everyone down as Present. That is fixed in backend `d961209` (children
   go on as Pending, which is not a register) but **is not deployed**: until it is, every
   standalone class in production is undeletable from the moment it is created.
+
+## 15 December 2026 — Several students at once, created and enrolled
+
+- **What changed:** two batch paths replace the one-at-a-time forms.
+  - **Adding to a group**: the group's Add Students list is now a tick list — tick several, or
+    "Tick all N" for whatever the search is showing — and sends one request to the new
+    `POST /groups/{id}/students`. It no longer goes through a whole-record user update.
+  - **Creating**: a new shared form, `shared/components/create-students`, takes a row per
+    child (name, phone, email, group), each row carrying its own group so one intake can be
+    split between two. It is on the Students page as "Add Several", and inside a group as
+    "Create New Students", where the group is fixed and the column is dropped. Only the name
+    is required.
+- **Why:** a school takes in a class, not a child. Enrolling eight children meant reopening a
+  form eight times, retyping the group each time and waiting for a page reload between them.
+  Adding to a group was worse than slow: it sent a full user update, which replaces the whole
+  record, so the phone had to be read back and resent or the family's one contact number was
+  cleared.
+- **Files:** new `shared/components/create-students/*` (+ spec, 9 tests);
+  `core/services/lms.service.ts` and `core/interfaces/User.ts` (two calls, two types);
+  `features/students/students.component.{ts,html}`;
+  `features/groups/group-detail/group-detail.component.{ts,html}` (+ its workflows spec);
+  new `e2e/create-students.spec.ts`. Backend: `LMS.Core/StudentIntake.cs` (+18 tests),
+  `POST /students/batch` and `POST /groups/{id}/students`.
+- **Decisions:**
+  - **The batch is checked whole before anything is written.** Half a class enrolled, with no
+    way to tell which half, is worse than a refusal naming the rows to fix — so one bad row
+    stops all of them, and the message says which row and what to change.
+  - **The refusal is shown beside the rows**, not only in a toast that slides away while a
+    thirty-row form is being read.
+  - **A child already on the group is not an error.** Two people picking the same child is
+    ordinary; they are left as they are and the count reported is what actually changed.
+  - **Rows are built in `ngOnInit`, not the constructor**, or the inputs are not set yet and
+    every row starts in no group even when the form was opened from inside one.
+- **Validation:** 71 files / 409 tests pass (9 new); 81 end-to-end tests pass (4 new); format
+  and lint clean (0 errors); production build passes.
+- **Also fixed, found by the new tests:** the Students toolbar did not wrap, so with a second
+  button the last one sat off the side of the screen at 1366 px; the student checkboxes had no
+  accessible name (critical, axe `label`); and a dialog's close button had none either
+  (critical, axe `button-name`) — named on the two new dialogs here. **Remaining:** the other
+  ~51 dialogs in the app still need `closeAriaLabel`. The page sweep never caught any of this
+  because it does not open dialogs and its student list is empty.

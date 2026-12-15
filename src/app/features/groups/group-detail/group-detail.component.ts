@@ -51,6 +51,7 @@ import { toIsoDate, todayIsoDate } from '../../../core/utils/date.utils';
 import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../../core/utils/sort.utils';
+import { CreateStudentsComponent } from '../../../shared/components/create-students/create-students.component';
 
 const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }> = {
   Running: { label: 'Running', css: 'status-running', icon: 'pi-play-circle' },
@@ -72,6 +73,7 @@ const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }
     DialogModule,
     SelectModule,
     CertificateDialogComponent,
+    CreateStudentsComponent,
   ],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
@@ -225,7 +227,12 @@ export class GroupDetailComponent implements OnInit {
   showAddStudentModal = signal<boolean>(false);
   allSystemStudents = signal<User[]>([]);
   addStudentSearchQuery = signal<string>('');
-  selectedStudentToAdd = signal<User | null>(null);
+  /**
+   * Who is ticked in the add-student list. Several at once: a new intake
+   * arrives as a group of children, not one at a time, and adding them one by
+   * one meant one request and one page reload each.
+   */
+  selectedStudentIdsToAdd = signal<ReadonlySet<number>>(new Set<number>());
   addingStudent = signal<boolean>(false);
 
   showEditStudentModal = signal<boolean>(false);
@@ -880,7 +887,7 @@ export class GroupDetailComponent implements OnInit {
 
   openAddStudentModal(): void {
     this.addStudentSearchQuery.set('');
-    this.selectedStudentToAdd.set(null);
+    this.selectedStudentIdsToAdd.set(new Set<number>());
     this.lmsService.getStudents().subscribe({
       next: (users) => {
         const studentsOnly = (users || []).filter(
@@ -893,38 +900,71 @@ export class GroupDetailComponent implements OnInit {
     });
   }
 
-  selectStudentToAdd(student: User): void {
-    this.selectedStudentToAdd.set(student);
+  /** Creating brand-new children straight into this group. */
+  showCreateManyModal = signal<boolean>(false);
+
+  openCreateManyModal(): void {
+    this.showCreateManyModal.set(true);
   }
 
-  confirmAddStudent(): void {
-    const student = this.selectedStudentToAdd();
+  onStudentsCreated(): void {
+    this.showCreateManyModal.set(false);
     const grp = this.group();
-    if (!student || !grp) return;
+    if (grp) this.loadGroupDetail(grp.id);
+  }
+
+  isStudentPicked(id: number): boolean {
+    return this.selectedStudentIdsToAdd().has(id);
+  }
+
+  toggleStudentToAdd(student: User): void {
+    const picked = new Set(this.selectedStudentIdsToAdd());
+    if (!picked.delete(student.id)) picked.add(student.id);
+    this.selectedStudentIdsToAdd.set(picked);
+  }
+
+  /** Ticks everyone the search is currently showing, or unticks them all. */
+  toggleAllShownStudents(): void {
+    const shown = this.filteredCandidateStudents();
+    const picked = new Set(this.selectedStudentIdsToAdd());
+    const allShown = shown.length > 0 && shown.every((st) => picked.has(st.id));
+
+    for (const st of shown) {
+      if (allShown) picked.delete(st.id);
+      else picked.add(st.id);
+    }
+
+    this.selectedStudentIdsToAdd.set(picked);
+  }
+
+  allShownStudentsPicked = computed(() => {
+    const shown = this.filteredCandidateStudents();
+    const picked = this.selectedStudentIdsToAdd();
+    return shown.length > 0 && shown.every((st) => picked.has(st.id));
+  });
+
+  confirmAddStudent(): void {
+    const ids = [...this.selectedStudentIdsToAdd()];
+    const grp = this.group();
+    if (ids.length === 0 || !grp) return;
 
     this.addingStudent.set(true);
-    this.lmsService
-      .updateUser(student.id, {
-        name: student.name,
-        email: student.email,
-        // Sent back unchanged: the server replaces the whole record, and a
-        // phone left out is cleared -- the one way to reach the family.
-        phone: student.phone || undefined,
-        role: Role.Student,
-        groupId: grp.id,
-      })
-      .subscribe({
-        next: () => {
-          this.notify.showSuccess(`Added ${student.name} to ${grp.name}`);
-          this.addingStudent.set(false);
-          this.showAddStudentModal.set(false);
-          this.selectedStudentToAdd.set(null);
-          this.loadGroupDetail(grp.id);
-        },
-        error: () => {
-          this.addingStudent.set(false);
-        },
-      });
+    this.lmsService.addStudentsToGroup(grp.id, ids).subscribe({
+      next: () => {
+        this.notify.showSuccess(
+          ids.length === 1
+            ? `Added 1 student to ${grp.name}`
+            : `Added ${ids.length} students to ${grp.name}`
+        );
+        this.addingStudent.set(false);
+        this.showAddStudentModal.set(false);
+        this.selectedStudentIdsToAdd.set(new Set<number>());
+        this.loadGroupDetail(grp.id);
+      },
+      error: () => {
+        this.addingStudent.set(false);
+      },
+    });
   }
 
   // ─── Admin Student Management Methods ─────────────────────────────────────

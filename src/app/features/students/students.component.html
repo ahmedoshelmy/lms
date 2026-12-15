@@ -37,7 +37,11 @@
     </div>
 
     <!-- Filter & Controls Toolbar -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+    <!-- Wraps: four filters and two buttons do not fit one row on a laptop,
+         and without this the last button sits off the side of the screen. -->
+    <div
+      class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto"
+    >
       <!-- Group Filter Dropdown -->
       <div class="relative w-full sm:w-48">
         <p-select
@@ -105,6 +109,16 @@
       >
         <i class="pi pi-plus text-xs"></i>
         Add Student
+      </button>
+
+      <!-- A whole intake at once, rather than reopening the form per child. -->
+      <button
+        type="button"
+        (click)="openCreateManyModal()"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--color-border)] hover:bg-[var(--color-background-alt)] text-[var(--color-text-secondary)] text-xs font-semibold rounded-xl transition-colors cursor-pointer w-full sm:w-auto"
+      >
+        <i class="pi pi-users text-xs"></i>
+        Add Several
       </button>
     </div>
   </div>
@@ -233,6 +247,7 @@
                   type="checkbox"
                   [checked]="isSelected(student.id)"
                   (change)="toggleSelection(student.id)"
+                  [attr.aria-label]="'Select ' + student.name"
                   class="w-4 h-4 rounded border-[var(--color-border)] text-[var(--color-brand-text)] focus:ring-0 cursor-pointer shrink-0 mt-0.5"
                 />
                 <a
@@ -368,6 +383,7 @@
                 type="checkbox"
                 [checked]="isAllVisibleSelected()"
                 (change)="toggleSelectAllVisible()"
+                aria-label="Select every student shown"
                 class="w-4 h-4 rounded border-[var(--color-border)] text-[var(--color-brand-text)] focus:ring-0 cursor-pointer"
                 title="Select/Deselect All Visible"
               />
@@ -428,6 +444,7 @@
                   type="checkbox"
                   [checked]="isSelected(student.id)"
                   (change)="toggleSelection(student.id)"
+                  [attr.aria-label]="'Select ' + student.name"
                   class="w-4 h-4 rounded border-[var(--color-border)] text-[var(--color-brand-text)] focus:ring-0 cursor-pointer"
                 />
               </td>
@@ -864,3 +881,21 @@
     </ng-template>
   </p-dialog>
 </div>
+
+<!-- Several children at once, each with its own group. -->
+<p-dialog
+  [(visible)]="showCreateManyModal"
+  header="Add several students"
+  closeAriaLabel="Close"
+  [modal]="true"
+  [style]="{ width: '100%', maxWidth: '920px' }"
+  [draggable]="false"
+  [resizable]="false"
+>
+  @if (showCreateManyModal()) {
+    <app-create-students
+      (created)="onStudentsCreated()"
+      (cancelled)="showCreateManyModal.set(false)"
+    />
+  }
+</p-dialog>

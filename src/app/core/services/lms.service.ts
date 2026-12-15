@@ -3,7 +3,13 @@ import { SILENT_STATUSES } from '../interceptors/silent-statuses.token';
 import { ReferenceCache } from './reference-cache.service';
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable, BehaviorSubject, map } from 'rxjs';
-import { CreateUserPayload, UpdateUserPayload, User } from '../interfaces/User';
+import {
+  CreateUserPayload,
+  NewStudentRow,
+  StudentsCreated,
+  UpdateUserPayload,
+  User,
+} from '../interfaces/User';
 import { StudentDetails } from '../interfaces/StudentDetails';
 import { InstructorDetails, InstructorStats } from '../interfaces/InstructorDetails';
 import {
@@ -198,6 +204,20 @@ export class LmsService {
 
   updateUser(id: number, payload: UpdateUserPayload): Observable<User> {
     return this.http.put<User>(`${this.getApiUrl()}/users/${id}`, payload);
+  }
+
+  /**
+   * Creates several children in one request, each optionally straight into a
+   * group. The server checks the batch whole: one bad row and nobody is
+   * created, and the refusal names the rows.
+   */
+  createStudents(students: NewStudentRow[]): Observable<StudentsCreated> {
+    return this.http.post<StudentsCreated>(`${this.getApiUrl()}/students/batch`, { students });
+  }
+
+  /** Puts several children who already exist onto a group in one request. */
+  addStudentsToGroup(groupId: number, studentIds: number[]): Observable<Group> {
+    return this.http.post<Group>(`${this.getApiUrl()}/groups/${groupId}/students`, { studentIds });
   }
 
   deleteUser(id: number): Observable<void> {

@@ -45,6 +45,7 @@ describe('GroupDetailComponent workflows', () => {
     lms = {
       getStudents: vi.fn(() => of([SARA, { ...SARA, id: 3, name: 'Mona', role: Role.Instructor }])),
       updateUser: vi.fn(() => of({})),
+      addStudentsToGroup: vi.fn(() => of({})),
       getStudentDetails: vi.fn(() => of({ id: 21, phone: '+20 100 000 0021' })),
       getGroups: vi.fn(() => of([])),
       getSchedule: vi.fn(() => of([])),
@@ -77,23 +78,55 @@ describe('GroupDetailComponent workflows', () => {
     page.group.set(GROUP);
   });
 
-  it('offers only students to add, and adds the one chosen to this group', () => {
+  it('offers only students to add, and adds the ones ticked to this group', () => {
     page.openAddStudentModal();
     expect(page.allSystemStudents().map((u) => u.id)).toEqual([21]);
 
-    page.selectStudentToAdd(SARA);
+    page.toggleStudentToAdd(SARA);
     page.confirmAddStudent();
 
-    expect(lms['updateUser']).toHaveBeenCalledWith(21, {
-      name: 'Sara Ahmed',
-      email: 'sara@example.test',
-      // The server clears a phone left out of an update.
-      phone: '+20 100 000 0021',
-      role: Role.Student,
-      groupId: 5,
-    });
+    // One request for the batch, and not through a whole-record user update,
+    // which clears a phone left out of it.
+    expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(5, [21]);
+    expect(lms['updateUser']).not.toHaveBeenCalled();
     expect(page.showAddStudentModal()).toBe(false);
     expect(reloads).toBe(1);
+  });
+
+  it('ticks and unticks, and sends everyone ticked in one request', () => {
+    page.openAddStudentModal();
+    const other = { ...SARA, id: 22, name: 'Omar Ali' };
+    page.allSystemStudents.set([SARA, other]);
+
+    page.toggleStudentToAdd(SARA);
+    page.toggleStudentToAdd(other);
+    expect(page.selectedStudentIdsToAdd().size).toBe(2);
+
+    // Pressed again: taken off the list rather than added twice.
+    page.toggleStudentToAdd(SARA);
+    expect(page.isStudentPicked(21)).toBe(false);
+
+    page.confirmAddStudent();
+    expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(5, [22]);
+  });
+
+  it('ticks everyone the search is showing in one press', () => {
+    page.openAddStudentModal();
+    page.allSystemStudents.set([SARA, { ...SARA, id: 22, name: 'Omar Ali' }]);
+
+    page.toggleAllShownStudents();
+    expect(page.selectedStudentIdsToAdd().size).toBe(2);
+    expect(page.allShownStudentsPicked()).toBe(true);
+
+    page.toggleAllShownStudents();
+    expect(page.selectedStudentIdsToAdd().size).toBe(0);
+  });
+
+  it('does nothing when nobody is ticked', () => {
+    page.openAddStudentModal();
+    page.confirmAddStudent();
+
+    expect(lms['addStudentsToGroup']).not.toHaveBeenCalled();
   });
 
   it("keeps the family's phone when a student is edited from the group page", () => {

@@ -1,0 +1,240 @@
+.create-students {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.create-students__intro {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.create-students__all {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-background-alt);
+
+  label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+}
+
+.create-students__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+/* Name is the only one that matters, so it gets the room. */
+.create-students__head,
+.create-students__row {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1.4fr 1.1fr 2rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Inside a group there is no group column to show. */
+.create-students--locked {
+  .create-students__head,
+  .create-students__row {
+    grid-template-columns: 1.6fr 1fr 1.4fr 2rem;
+  }
+}
+
+.create-students__head {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.create-students__input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-secondary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-secondary) 25%, transparent);
+  }
+}
+
+.create-students__drop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--color-error-foreground);
+    border-color: var(--color-error);
+    background: var(--color-error-background);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+.create-students__add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-secondary);
+    border-color: var(--color-secondary);
+  }
+}
+
+.create-students__refusal {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-error);
+  border-radius: 10px;
+  background: var(--color-error-background);
+  color: var(--color-error-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.create-students__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.create-students__count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.create-students__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.create-students__cancel {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-background-alt);
+  }
+}
+
+.create-students__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--color-secondary);
+  border-radius: 10px;
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-secondary-hover);
+    border-color: var(--color-secondary-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+:host ::ng-deep .create-students__select {
+  width: 100%;
+
+  .p-select {
+    width: 100%;
+    border-radius: 9px;
+    border-color: var(--color-border);
+  }
+
+  .p-select-label {
+    padding: 0.45rem 0.625rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* A phone has no room for four columns: each row becomes a little card. */
+@media (max-width: 640px) {
+  .create-students__head {
+    display: none;
+  }
+
+  .create-students__row {
+    grid-template-columns: 1fr 2rem;
+    gap: 0.4rem;
+    padding: 0.625rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-background-alt);
+  }
+
+  .create-students__input:first-child {
+    grid-column: 1;
+  }
+
+  .create-students__drop {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .create-students__row > :not(:first-child):not(.create-students__drop) {
+    grid-column: 1 / -1;
+  }
+}

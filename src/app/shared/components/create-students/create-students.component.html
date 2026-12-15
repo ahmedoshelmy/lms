@@ -1,0 +1,127 @@
+<div class="create-students" [class.create-students--locked]="!!lockedGroupName()">
+  <p class="create-students__intro">
+    @if (lockedGroupName()) {
+      Everyone here joins <strong>{{ lockedGroupName() }}</strong
+      >. Only a name is needed; an email is made up for anyone without one, and nothing is ever sent
+      to it.
+    } @else {
+      Only a name is needed. An email is made up for anyone without one, and nothing is ever sent to
+      it. A row can name its own group, so one intake can be split between two.
+    }
+  </p>
+
+  @if (!lockedGroupName() && groups().length) {
+    <div class="create-students__all">
+      <label for="group-for-all">Put everyone in</label>
+      <p-select
+        inputId="group-for-all"
+        [options]="groupOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        filterBy="label"
+        appendTo="body"
+        placeholder="Pick a group"
+        (onChange)="applyGroupToAll($event.value)"
+        styleClass="create-students__select"
+      ></p-select>
+    </div>
+  }
+
+  <div class="create-students__rows" role="group" aria-label="Students to create">
+    <div class="create-students__head" aria-hidden="true">
+      <span>Name</span>
+      <span>Phone</span>
+      <span>Email</span>
+      @if (!lockedGroupName()) {
+        <span>Group</span>
+      }
+      <span></span>
+    </div>
+
+    @for (row of rows(); track row.key; let i = $index) {
+      <div class="create-students__row">
+        <input
+          type="text"
+          [attr.aria-label]="'Name, row ' + (i + 1)"
+          [ngModel]="row.name"
+          (ngModelChange)="patchRow(row.key, { name: $event })"
+          placeholder="Full name"
+          class="create-students__input"
+        />
+        <input
+          type="tel"
+          [attr.aria-label]="'Phone, row ' + (i + 1)"
+          [ngModel]="row.phone"
+          (ngModelChange)="patchRow(row.key, { phone: $event })"
+          placeholder="Optional"
+          class="create-students__input"
+        />
+        <input
+          type="email"
+          [attr.aria-label]="'Email, row ' + (i + 1)"
+          [ngModel]="row.email"
+          (ngModelChange)="patchRow(row.key, { email: $event })"
+          placeholder="Optional"
+          class="create-students__input"
+        />
+        @if (!lockedGroupName()) {
+          <p-select
+            [attr.aria-label]="'Group, row ' + (i + 1)"
+            [options]="groupOptions()"
+            [ngModel]="row.groupId"
+            (ngModelChange)="patchRow(row.key, { groupId: $event })"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="true"
+            filterBy="label"
+            appendTo="body"
+            styleClass="create-students__select"
+          ></p-select>
+        }
+        <button
+          type="button"
+          class="create-students__drop"
+          [attr.aria-label]="'Remove row ' + (i + 1)"
+          [disabled]="rows().length === 1"
+          (click)="removeRow(row.key)"
+        >
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    }
+  </div>
+
+  <button type="button" class="create-students__add" (click)="addRow()">
+    <i class="pi pi-plus"></i>
+    <span>Add another</span>
+  </button>
+
+  @if (refusal()) {
+    <p class="create-students__refusal" role="alert">{{ refusal() }}</p>
+  }
+
+  <div class="create-students__footer">
+    <span class="create-students__count">
+      @if (filled().length === 0) {
+        Nobody yet — type a name
+      } @else if (filled().length === 1) {
+        1 student will be created
+      } @else {
+        {{ filled().length }} students will be created
+      }
+    </span>
+
+    <span class="create-students__actions">
+      <button type="button" class="create-students__cancel" (click)="cancelled.emit()">
+        Cancel
+      </button>
+      <button type="button" class="create-students__save" [disabled]="!canSave()" (click)="save()">
+        @if (saving()) {
+          <i class="pi pi-spinner pi-spin"></i>
+        }
+        <span>Create</span>
+      </button>
+    </span>
+  </div>
+</div>
