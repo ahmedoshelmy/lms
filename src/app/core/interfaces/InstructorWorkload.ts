@@ -18,6 +18,15 @@ export interface InstructorWorkload {
   scheduledHours: number;
 
   /**
+   * Classes called off this week. Shown beside the booked figure so a week
+   * emptied by cancellations is not read as spare capacity.
+   */
+  cancelledSessionsThisWeek: number;
+
+  /** Hours that were called off this week. */
+  cancelledHoursThisWeek: number;
+
+  /**
    * Hours a week they have told the availability tab they can teach. Zero
    * when they have set no windows, which is not the same as being free —
    * check {@link hasAvailability} before reading it as capacity.

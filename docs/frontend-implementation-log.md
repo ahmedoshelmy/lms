@@ -2399,3 +2399,21 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
     fails with the `styles.css` rule taken out (list at x = −4.8).
 - **Validation:** 72 files / 420 tests pass (9 new); 81 end-to-end tests pass; format and lint
   clean (0 errors); production build passes.
+
+## Instructor hours no longer hide a week thinned by cancellations
+
+- **What changed:** the workload DTO carries `cancelledSessionsThisWeek` /
+  `cancelledHoursThisWeek`, and the team workload card shows "Xh called off this week
+  (N classes)" whenever a week has cancellations. Previously `scheduledHours` /
+  `sessionsThisWeek` silently dropped cancelled classes.
+- **Why:** a week emptied by a paused group, a holiday or an instructor off sick made the
+  booked figure fall, so a planner read it as spare capacity and piled on work. Seen in
+  production: an instructor showing 1.5h booked with 3.0h called off the same week.
+- **Files (frontend):** `core/interfaces/InstructorWorkload.ts`;
+  `features/instructors/instructors.component.html`.
+- **Files (backend):** new `LMS.Core/WeekLoad.cs` (+ `WeekLoadTests`, 5 tests) splits a
+  week into going-ahead vs called-off; `DTOs/Instructors/InstructorWorkloadDto.cs`;
+  `Repositories/InstructorRepository.GetWorkloadAsync` now fetches cancelled sessions too
+  instead of filtering them out.
+- **Validation:** backend 538 tests pass (5 new); frontend 420 tests / 72 files pass;
+  format clean, lint 0 errors, production build passes.

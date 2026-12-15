@@ -125,6 +125,19 @@
               </span>
             </div>
 
+            <!-- A week thinned by cancellations — a paused group, a holiday, an
+                 instructor off sick — would otherwise read as spare capacity:
+                 the booked figure above drops and nothing says why. -->
+            @if (row.cancelledHoursThisWeek > 0) {
+              <p class="text-[11px] font-semibold text-warning-foreground mb-2">
+                <i class="pi pi-exclamation-triangle text-[10px]" aria-hidden="true"></i>
+                {{ row.cancelledHoursThisWeek }}h called off this week ({{
+                  row.cancelledSessionsThisWeek
+                }}
+                {{ row.cancelledSessionsThisWeek === 1 ? 'class' : 'classes' }})
+              </p>
+            }
+
             <!-- Against the limit where there is one, otherwise against what
                  they offered. A bar with no denominator says nothing. -->
             @let ceiling = row.capacityHours ?? (row.hasAvailability ? row.availableHours : 0);
