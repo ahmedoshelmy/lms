@@ -1187,155 +1187,28 @@
 <p-dialog
   [(visible)]="showAddStudentModal"
   [header]="'Add Students to ' + (group()?.name || 'Group')"
+  closeAriaLabel="Close"
   [modal]="true"
-  [style]="{ width: '100%', maxWidth: '540px' }"
+  [style]="{ width: '100%', maxWidth: '560px' }"
   [draggable]="false"
   [resizable]="false"
 >
-  <div class="space-y-4 py-2">
-    <p class="text-xs text-[var(--color-text-muted)]">
-      Tick everyone already on the system who should join
-      <strong class="text-[var(--color-text-primary)]">{{ group()?.name }}</strong
-      >. Any other group they are in stays as it is, so a child can learn two things at once.
-    </p>
+  <p class="text-xs text-[var(--color-text-muted)] pb-3">
+    Tick everyone already on the system who should join
+    <strong class="text-[var(--color-text-primary)]">{{ group()?.name }}</strong
+    >. Any other group they are in stays as it is, so a child can learn two things at once.
+  </p>
 
-    <!-- Search Input -->
-    <div class="relative">
-      <input
-        type="text"
-        [ngModel]="addStudentSearchQuery()"
-        (ngModelChange)="addStudentSearchQuery.set($event)"
-        placeholder="Search student name, email, or current group..."
-        class="w-full pl-9 pr-4 py-2.5 border border-[var(--color-border)] rounded-xl bg-[var(--color-background)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-secondary)] transition-all"
-      />
-      <i
-        class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)]"
-      ></i>
-    </div>
-
-    @if (filteredCandidateStudents().length > 1) {
-      <div class="flex items-center justify-between">
-        <button
-          type="button"
-          (click)="toggleAllShownStudents()"
-          class="text-[11px] font-bold text-[var(--color-secondary)] hover:underline cursor-pointer"
-        >
-          {{
-            allShownStudentsPicked()
-              ? 'Clear these'
-              : 'Tick all ' + filteredCandidateStudents().length
-          }}
-        </button>
-        <span class="text-[11px] text-[var(--color-text-muted)]">
-          {{ selectedStudentIdsToAdd().size }} ticked
-        </span>
-      </div>
-    }
-
-    <!-- Candidate Students List -->
-    <div class="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-      @if (filteredCandidateStudents().length === 0) {
-        <div class="text-center py-8 border border-dashed border-[var(--color-border)] rounded-xl">
-          <i class="pi pi-user text-3xl text-[var(--color-text-muted)] opacity-40 mb-2 block"></i>
-          <p class="text-xs text-[var(--color-text-muted)]">No candidate students found.</p>
-        </div>
-      } @else {
-        @for (st of filteredCandidateStudents(); track st.id) {
-          <button
-            type="button"
-            [attr.aria-pressed]="isStudentPicked(st.id)"
-            (click)="toggleStudentToAdd(st)"
-            class="w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3"
-            [class.border-[var(--color-secondary)]]="isStudentPicked(st.id)"
-            [class.bg-[var(--color-secondary)]/5]="isStudentPicked(st.id)"
-            [class.border-[var(--color-border)]]="!isStudentPicked(st.id)"
-            [class.hover:bg-[var(--color-surface-hover)]]="!isStudentPicked(st.id)"
-          >
-            <span class="flex items-center gap-3 min-w-0">
-              <span
-                class="w-8 h-8 rounded-full bg-[var(--color-secondary)]/10 text-[var(--color-secondary)] font-bold text-xs flex items-center justify-center shrink-0"
-              >
-                {{ st.name.slice(0, 2).toUpperCase() }}
-              </span>
-              <span class="block min-w-0">
-                <span class="block text-xs font-bold text-[var(--color-text-primary)] truncate">
-                  {{ st.name }}
-                </span>
-                <span class="block text-[11px] text-[var(--color-text-muted)] truncate">{{
-                  st.email
-                }}</span>
-              </span>
-            </span>
-
-            <span class="shrink-0 flex items-center gap-2">
-              @if (st.groups?.length) {
-                @for (place of st.groups; track place.groupId) {
-                  <span
-                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/10 text-warning-foreground border border-warning/20"
-                  >
-                    {{ place.groupName }}
-                  </span>
-                }
-              } @else {
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-text-muted/10 text-text-secondary border border-border/20"
-                >
-                  In no group
-                </span>
-              }
-
-              <i
-                class="text-base"
-                [class.pi]="true"
-                [class.pi-check-circle]="isStudentPicked(st.id)"
-                [class.pi-circle]="!isStudentPicked(st.id)"
-                [class.text-[var(--color-secondary)]]="isStudentPicked(st.id)"
-                [class.text-[var(--color-text-muted)]]="!isStudentPicked(st.id)"
-                [class.opacity-40]="!isStudentPicked(st.id)"
-              ></i>
-            </span>
-          </button>
-        }
-      }
-    </div>
-
-    <!-- Selected Info Banner -->
-    @if (selectedStudentIdsToAdd().size) {
-      <div
-        class="p-3 rounded-xl bg-info/10 border border-info/20 text-xs text-info-foreground flex items-center gap-2"
-      >
-        <i class="pi pi-info-circle text-sm shrink-0"></i>
-        <span>
-          <strong>{{ selectedStudentIdsToAdd().size }}</strong>
-          {{ selectedStudentIdsToAdd().size === 1 ? 'student joins' : 'students join' }}
-          <strong>{{ group()?.name }}</strong
-          >. Any other group they are in stays as it is.
-        </span>
-      </div>
-    }
-  </div>
-
-  <ng-template pTemplate="footer">
-    <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
-      <button
-        (click)="showAddStudentModal.set(false)"
-        class="px-4 py-2 rounded-xl border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-background-alt)] cursor-pointer"
-      >
-        Cancel
-      </button>
-      <button
-        (click)="confirmAddStudent()"
-        [disabled]="!selectedStudentIdsToAdd().size || addingStudent()"
-        class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[var(--color-secondary)] hover:bg-[var(--color-secondary-hover)] text-[var(--color-secondary-content)] text-xs font-semibold disabled:opacity-50 cursor-pointer shadow"
-      >
-        @if (addingStudent()) {
-          <i class="pi pi-spinner pi-spin"></i>
-        }
-        Add{{ selectedStudentIdsToAdd().size ? ' ' + selectedStudentIdsToAdd().size : '' }} to
-        {{ group()?.name }}
-      </button>
-    </div>
-  </ng-template>
+  @if (showAddStudentModal()) {
+    <app-student-picker
+      [students]="allSystemStudents()"
+      [excludeIds]="currentStudentIds()"
+      [busy]="addingStudent()"
+      [confirmLabel]="'Add to ' + (group()?.name || 'group')"
+      (confirmed)="confirmAddStudent($event)"
+      (cancelled)="showAddStudentModal.set(false)"
+    />
+  }
 </p-dialog>
 
 <!-- Edit Student Modal -->

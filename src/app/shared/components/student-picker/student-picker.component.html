@@ -1,0 +1,83 @@
+<div class="picker">
+  <div class="picker__search">
+    <i class="pi pi-search" aria-hidden="true"></i>
+    <input
+      type="search"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+      placeholder="Search student name, email, or current group..."
+      aria-label="Search students"
+    />
+  </div>
+
+  @if (candidates().length > 1) {
+    <div class="picker__bulk">
+      <button type="button" class="picker__all" (click)="toggleAllShown()">
+        {{ allShownPicked() ? 'Clear these' : 'Tick all ' + candidates().length }}
+      </button>
+      <span class="picker__count">{{ picked().size }} ticked</span>
+    </div>
+  }
+
+  <div class="picker__list">
+    @if (candidates().length === 0) {
+      <div class="picker__empty">
+        <i class="pi pi-user" aria-hidden="true"></i>
+        <p>No students found.</p>
+      </div>
+    } @else {
+      @for (student of candidates(); track student.id) {
+        <button
+          type="button"
+          class="picker__row"
+          [class.picker__row--on]="isPicked(student.id)"
+          [attr.aria-pressed]="isPicked(student.id)"
+          (click)="toggle(student)"
+        >
+          <span class="picker__who">
+            <span class="picker__avatar" aria-hidden="true">{{ initials(student.name) }}</span>
+            <span class="picker__names">
+              <span class="picker__name">{{ student.name }}</span>
+              @if (student.email) {
+                <span class="picker__email">{{ student.email }}</span>
+              }
+            </span>
+          </span>
+
+          <span class="picker__side">
+            @if (student.groups?.length) {
+              @for (place of student.groups; track place.groupId) {
+                <span class="picker__group">{{ place.groupName }}</span>
+              }
+            } @else {
+              <span class="picker__group picker__group--none">In no group</span>
+            }
+
+            <i
+              class="pi picker__tick"
+              [class.pi-check-circle]="isPicked(student.id)"
+              [class.pi-circle]="!isPicked(student.id)"
+              [class.picker__tick--on]="isPicked(student.id)"
+              aria-hidden="true"
+            ></i>
+          </span>
+        </button>
+      }
+    }
+  </div>
+
+  <div class="picker__footer">
+    <button type="button" class="picker__cancel" (click)="cancelled.emit()">Cancel</button>
+    <button
+      type="button"
+      class="picker__confirm"
+      [disabled]="!picked().size || busy()"
+      (click)="confirm()"
+    >
+      @if (busy()) {
+        <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+      }
+      <span>{{ confirmLabel() }}{{ picked().size ? ' (' + picked().size + ')' : '' }}</span>
+    </button>
+  </div>
+</div>

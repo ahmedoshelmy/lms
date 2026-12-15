@@ -61,6 +61,7 @@ function render(
 ) {
   const role = opts.role ?? Role.Admin;
 
+  const getStudents = vi.fn(() => of(STUDENTS));
   const addSessionStudents = vi.fn<(sessionId: number, studentIds: number[]) => unknown>(() =>
     of({
       ...session(opts),
@@ -94,7 +95,7 @@ function render(
           getSessionTrials: () => of([]),
           getSessionSyllabus: () => of(null),
           getInstructors: () => of([]),
-          getStudents: () => of(STUDENTS),
+          getStudents,
           saveBulkAttendance: vi.fn(() => of({})),
           removeStudentFromGroup: vi.fn(() => of({})),
           addSessionStudents,
@@ -126,6 +127,7 @@ function render(
     page: fixture.componentInstance,
     addSessionStudents,
     removeSessionStudent,
+    getStudents,
     ask,
     notify,
     settle,
@@ -160,24 +162,48 @@ describe('The roll of a class that keeps its own', () => {
     expect(rollBar()).toBeNull();
   });
 
-  it('offers only children who are not already on the class', () => {
+  it('tells the picker who is already on the class, so it does not offer them', () => {
     const { page } = render();
 
-    expect(page.addableStudents().map((s) => s.id)).toEqual([31]);
+    expect(page.rollStudentIds()).toEqual([21, 22]);
+  });
+
+  it('has the list ready, and asks for it only once', () => {
+    const { page, getStudents } = render();
+
+    // Fetched when the page loads, so the picker opens with the list in it.
+    expect(getStudents).toHaveBeenCalledOnce();
+
+    page.openRollPicker();
+    page.showRollPicker.set(false);
+    page.openRollPicker();
+
+    expect(getStudents).toHaveBeenCalledOnce();
+    expect(page.showRollPicker()).toBe(true);
   });
 
   it('adds a child, and says they go on unmarked', async () => {
     const { page, addSessionStudents, notify, settle } = render();
 
-    page.studentToAdd.set(31);
-    page.addStudentToSession();
+    page.openRollPicker();
+    page.addStudentsToSession([31]);
     await settle();
 
     expect(addSessionStudents).toHaveBeenCalledWith(7, [31]);
     expect(page.records().map((r) => r.studentId)).toEqual([21, 22, 31]);
     expect(page.records().find((r) => r.studentId === 31)?.status).toBe('Pending');
     expect(notify.showSuccess).toHaveBeenCalled();
-    expect(page.studentToAdd()).toBeNull();
+    expect(page.showRollPicker()).toBe(false);
+  });
+
+  it('adds several in one request', async () => {
+    const { page, addSessionStudents, settle } = render();
+
+    page.addStudentsToSession([31, 32]);
+    await settle();
+
+    expect(addSessionStudents).toHaveBeenCalledOnce();
+    expect(addSessionStudents).toHaveBeenCalledWith(7, [31, 32]);
   });
 
   it('keeps marks typed but not yet saved when somebody is added', async () => {
@@ -190,8 +216,7 @@ describe('The roll of a class that keeps its own', () => {
     page.setStatus(sara, 'Present');
     expect(page.hasUnsavedChanges()).toBe(true);
 
-    page.studentToAdd.set(31);
-    page.addStudentToSession();
+    page.addStudentsToSession([31]);
     await settle();
 
     expect(page.records().find((r) => r.studentId === 21)?.status).toBe('Present');

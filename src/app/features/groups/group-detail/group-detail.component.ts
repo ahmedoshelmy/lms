@@ -52,6 +52,7 @@ import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../../core/utils/sort.utils';
 import { CreateStudentsComponent } from '../../../shared/components/create-students/create-students.component';
+import { StudentPickerComponent } from '../../../shared/components/student-picker/student-picker.component';
 
 const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }> = {
   Running: { label: 'Running', css: 'status-running', icon: 'pi-play-circle' },
@@ -74,6 +75,7 @@ const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }
     SelectModule,
     CertificateDialogComponent,
     CreateStudentsComponent,
+    StudentPickerComponent,
   ],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
@@ -226,13 +228,6 @@ export class GroupDetailComponent implements OnInit {
   // Add Student Modal Signals
   showAddStudentModal = signal<boolean>(false);
   allSystemStudents = signal<User[]>([]);
-  addStudentSearchQuery = signal<string>('');
-  /**
-   * Who is ticked in the add-student list. Several at once: a new intake
-   * arrives as a group of children, not one at a time, and adding them one by
-   * one meant one request and one page reload each.
-   */
-  selectedStudentIdsToAdd = signal<ReadonlySet<number>>(new Set<number>());
   addingStudent = signal<boolean>(false);
 
   showEditStudentModal = signal<boolean>(false);
@@ -287,18 +282,8 @@ export class GroupDetailComponent implements OnInit {
   showEditScheduleModal = signal<boolean>(false);
   savingSchedule = signal<boolean>(false);
 
-  filteredCandidateStudents = computed(() => {
-    const q = this.addStudentSearchQuery().toLowerCase().trim();
-    const currentStudentIds = new Set((this.group()?.students || []).map((s) => s.studentId));
-
-    return this.allSystemStudents().filter((st) => {
-      if (currentStudentIds.has(st.id)) return false;
-      const matchesName = st.name.toLowerCase().includes(q);
-      const matchesEmail = (st.email || '').toLowerCase().includes(q);
-      const matchesGroup = (st.groups ?? []).some((g) => g.groupName.toLowerCase().includes(q));
-      return !q || matchesName || matchesEmail || matchesGroup;
-    });
-  });
+  /** Who is on the group now, so the picker does not offer them again. */
+  currentStudentIds = computed(() => (this.group()?.students ?? []).map((s) => s.studentId));
 
   studentSortColumn = signal<string>('studentName');
   studentSortDirection = signal<'asc' | 'desc'>('asc');
@@ -886,8 +871,6 @@ export class GroupDetailComponent implements OnInit {
   }
 
   openAddStudentModal(): void {
-    this.addStudentSearchQuery.set('');
-    this.selectedStudentIdsToAdd.set(new Set<number>());
     this.lmsService.getStudents().subscribe({
       next: (users) => {
         const studentsOnly = (users || []).filter(
@@ -913,38 +896,7 @@ export class GroupDetailComponent implements OnInit {
     if (grp) this.loadGroupDetail(grp.id);
   }
 
-  isStudentPicked(id: number): boolean {
-    return this.selectedStudentIdsToAdd().has(id);
-  }
-
-  toggleStudentToAdd(student: User): void {
-    const picked = new Set(this.selectedStudentIdsToAdd());
-    if (!picked.delete(student.id)) picked.add(student.id);
-    this.selectedStudentIdsToAdd.set(picked);
-  }
-
-  /** Ticks everyone the search is currently showing, or unticks them all. */
-  toggleAllShownStudents(): void {
-    const shown = this.filteredCandidateStudents();
-    const picked = new Set(this.selectedStudentIdsToAdd());
-    const allShown = shown.length > 0 && shown.every((st) => picked.has(st.id));
-
-    for (const st of shown) {
-      if (allShown) picked.delete(st.id);
-      else picked.add(st.id);
-    }
-
-    this.selectedStudentIdsToAdd.set(picked);
-  }
-
-  allShownStudentsPicked = computed(() => {
-    const shown = this.filteredCandidateStudents();
-    const picked = this.selectedStudentIdsToAdd();
-    return shown.length > 0 && shown.every((st) => picked.has(st.id));
-  });
-
-  confirmAddStudent(): void {
-    const ids = [...this.selectedStudentIdsToAdd()];
+  confirmAddStudent(ids: number[]): void {
     const grp = this.group();
     if (ids.length === 0 || !grp) return;
 
@@ -958,7 +910,6 @@ export class GroupDetailComponent implements OnInit {
         );
         this.addingStudent.set(false);
         this.showAddStudentModal.set(false);
-        this.selectedStudentIdsToAdd.set(new Set<number>());
         this.loadGroupDetail(grp.id);
       },
       error: () => {

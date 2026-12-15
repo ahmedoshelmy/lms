@@ -556,34 +556,10 @@
         <!-- A class with no group keeps its own roll, so it is changed here. -->
         @if (canEditRoll()) {
           <div class="roll-bar">
-            <label class="roll-bar__label" for="roll-add">Add a student to this class</label>
             <div class="roll-bar__controls">
-              <p-select
-                inputId="roll-add"
-                [options]="addableStudents()"
-                [ngModel]="studentToAdd()"
-                (ngModelChange)="studentToAdd.set($event)"
-                optionLabel="name"
-                optionValue="id"
-                [filter]="true"
-                filterBy="name,email"
-                placeholder="Choose a student"
-                [showClear]="true"
-                appendTo="body"
-                styleClass="roll-bar__select"
-              ></p-select>
-              <button
-                type="button"
-                class="roll-bar__add"
-                (click)="addStudentToSession()"
-                [disabled]="!studentToAdd() || addingStudent()"
-              >
-                @if (addingStudent()) {
-                  <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
-                } @else {
-                  <i class="pi pi-user-plus" aria-hidden="true"></i>
-                }
-                <span>Add</span>
+              <button type="button" class="roll-bar__add" (click)="openRollPicker()">
+                <i class="pi pi-user-plus" aria-hidden="true"></i>
+                <span>Add students to this class</span>
               </button>
             </div>
             <p class="roll-bar__note">
@@ -1061,3 +1037,26 @@
   [saving]="saving()"
   (confirmed)="cancelSession($event)"
 />
+
+<!-- The same list a group uses: a name, the email that tells two Omars apart,
+     and the group they are already in. -->
+<p-dialog
+  [(visible)]="showRollPicker"
+  header="Add students to this class"
+  closeAriaLabel="Close"
+  [modal]="true"
+  [style]="{ width: '100%', maxWidth: '560px' }"
+  [draggable]="false"
+  [resizable]="false"
+>
+  @if (showRollPicker()) {
+    <app-student-picker
+      [students]="allStudents()"
+      [excludeIds]="rollStudentIds()"
+      [busy]="addingStudent()"
+      confirmLabel="Add to this class"
+      (confirmed)="addStudentsToSession($event)"
+      (cancelled)="showRollPicker.set(false)"
+    />
+  }
+</p-dialog>

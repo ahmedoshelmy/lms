@@ -1,4 +1,5 @@
 import { mockApi } from './support/api';
+import { FIXTURES } from './support/fixtures';
 import { expectAccessible } from './support/a11y';
 import { signIn } from './support/session';
 import { expect, test } from './support/test';
@@ -58,4 +59,36 @@ test('a row can be dropped before anyone is created', async ({ page }) => {
 
   await form.getByRole('button', { name: 'Remove row 2' }).click();
   await expect(form.getByText('1 student will be created')).toBeVisible();
+});
+
+/**
+ * A select's list hangs off <body>, so its width comes from its own longest
+ * option rather than from the field it belongs to. A long group name then grew
+ * the list past the edge of a phone screen, where the names at the end of it
+ * could not be read.
+ */
+test('a long option does not push a dropdown off a phone screen', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'about the phone size');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await signIn(page, 'Admin');
+
+  const base = FIXTURES['GET /groups'] as Record<string, unknown>[];
+  await mockApi(page, {
+    'GET /students': [{ id: 20, name: 'Sara Ahmed', email: 'sara@example.test', role: 'Student' }],
+    'GET /groups': [
+      ...base,
+      { ...base[0], id: 99, name: 'Python Level 1 — Saturday morning, Maadi branch' },
+    ],
+  });
+  await page.goto('/students');
+
+  await page.locator('p-select').first().click();
+  const panel = page.locator('.p-select-overlay');
+  await expect(panel).toBeVisible();
+
+  const screen = await page.evaluate(() => document.documentElement.clientWidth);
+  const box = (await panel.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(screen);
+  await expect(panel.getByText('Python Level 1 — Saturday morning, Maadi branch')).toBeVisible();
 });

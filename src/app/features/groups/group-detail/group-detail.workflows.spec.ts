@@ -78,53 +78,38 @@ describe('GroupDetailComponent workflows', () => {
     page.group.set(GROUP);
   });
 
-  it('offers only students to add, and adds the ones ticked to this group', () => {
+  it('offers only students, and leaves the ticking to the picker', () => {
     page.openAddStudentModal();
+
+    // The instructor in the stub is not offered.
     expect(page.allSystemStudents().map((u) => u.id)).toEqual([21]);
+    expect(page.currentStudentIds()).toEqual([]);
+  });
 
-    page.toggleStudentToAdd(SARA);
-    page.confirmAddStudent();
+  it('tells the picker who is on the group, so it does not offer them again', () => {
+    page.group.set({
+      ...GROUP,
+      students: [{ studentId: 21, studentName: 'Sara Ahmed' }],
+    } as unknown as Group);
 
-    // One request for the batch, and not through a whole-record user update,
-    // which clears a phone left out of it.
-    expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(5, [21]);
+    expect(page.currentStudentIds()).toEqual([21]);
+  });
+
+  it('adds everyone ticked in one request', () => {
+    page.openAddStudentModal();
+
+    page.confirmAddStudent([21, 22]);
+
+    // Not through a whole-record user update, which clears a phone left out.
+    expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(5, [21, 22]);
     expect(lms['updateUser']).not.toHaveBeenCalled();
     expect(page.showAddStudentModal()).toBe(false);
     expect(reloads).toBe(1);
   });
 
-  it('ticks and unticks, and sends everyone ticked in one request', () => {
-    page.openAddStudentModal();
-    const other = { ...SARA, id: 22, name: 'Omar Ali' };
-    page.allSystemStudents.set([SARA, other]);
-
-    page.toggleStudentToAdd(SARA);
-    page.toggleStudentToAdd(other);
-    expect(page.selectedStudentIdsToAdd().size).toBe(2);
-
-    // Pressed again: taken off the list rather than added twice.
-    page.toggleStudentToAdd(SARA);
-    expect(page.isStudentPicked(21)).toBe(false);
-
-    page.confirmAddStudent();
-    expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(5, [22]);
-  });
-
-  it('ticks everyone the search is showing in one press', () => {
-    page.openAddStudentModal();
-    page.allSystemStudents.set([SARA, { ...SARA, id: 22, name: 'Omar Ali' }]);
-
-    page.toggleAllShownStudents();
-    expect(page.selectedStudentIdsToAdd().size).toBe(2);
-    expect(page.allShownStudentsPicked()).toBe(true);
-
-    page.toggleAllShownStudents();
-    expect(page.selectedStudentIdsToAdd().size).toBe(0);
-  });
-
   it('does nothing when nobody is ticked', () => {
     page.openAddStudentModal();
-    page.confirmAddStudent();
+    page.confirmAddStudent([]);
 
     expect(lms['addStudentsToGroup']).not.toHaveBeenCalled();
   });

@@ -2370,3 +2370,32 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
   (critical, axe `button-name`) — named on the two new dialogs here. **Remaining:** the other
   ~51 dialogs in the app still need `closeAriaLabel`. The page sweep never caught any of this
   because it does not open dialogs and its student list is empty.
+
+## 15 December 2026 — One student picker, used in both places
+
+- **What changed:** the tick list from the group's Add Students modal is now a shared
+  component, `shared/components/student-picker`, and a class with no group uses the same one.
+  On the session page the dropdown is gone: **Add students to this class** opens the list, and
+  several children can go on at once in one request. Each row carries the child's name, the
+  email that tells two Omars apart, **the group they are already in**, and a tick; the search
+  reads all three.
+- **Why:** asked for directly — the session page's dropdown showed a bare name, so there was
+  no way to tell two children with the same first name apart, and it took one child at a time.
+  Keeping one component rather than two copies of the markup means the next change to either
+  happens once.
+- **Files:** new `shared/components/student-picker/*` (+ spec, 9 tests);
+  `features/groups/group-detail/group-detail.component.{ts,html}` (the search, the ticks and
+  the tick-all moved out of it into the picker);
+  `features/sessions/session-detail/session-detail.component.{ts,html}`; specs updated in
+  both features; `e2e/create-students.spec.ts`.
+- **Decisions:**
+  - **The host owns the list and who is already in; the picker owns the search and the ticks.**
+    A group passes its current roll, a class passes the children already on it, and neither
+    has to repeat the filtering.
+  - **The session roll went from one at a time to several at once.** The endpoint already took
+    a list; only the page was sending one.
+  - **The group dropdown's overflow test moved** to a select that still exists. It was written
+    against the session page's `p-select`, which this change removes. Re-checked that it still
+    fails with the `styles.css` rule taken out (list at x = −4.8).
+- **Validation:** 72 files / 420 tests pass (9 new); 81 end-to-end tests pass; format and lint
+  clean (0 errors); production build passes.

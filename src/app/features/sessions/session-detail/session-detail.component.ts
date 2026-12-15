@@ -42,6 +42,7 @@ import { fromIsoDate, toIsoDate } from '../../../core/utils/date.utils';
 import { isSameSchoolWeek } from '../../../core/utils/week.utils';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { KEPT_AND_CANCELLED, deleteOutcome } from '../../../core/utils/session-delete.utils';
+import { StudentPickerComponent } from '../../../shared/components/student-picker/student-picker.component';
 
 export type StudentStatus = RegisterMark;
 
@@ -100,6 +101,7 @@ function normalizeAttendanceStatus(raw: any): StudentStatus {
     DialogModule,
     SessionSyllabusComponent,
     CancelSessionDialogComponent,
+    StudentPickerComponent,
   ],
   templateUrl: './session-detail.component.html',
   styleUrls: [
@@ -350,15 +352,12 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
 
   /** Every child on the books, for the picker. Loaded once, when first needed. */
   readonly allStudents = signal<User[]>([]);
-  readonly studentToAdd = signal<number | null>(null);
+  readonly showRollPicker = signal(false);
   readonly addingStudent = signal(false);
   readonly removingFromRoll = signal<number | null>(null);
 
-  /** The ones not already on this class. */
-  readonly addableStudents = computed(() => {
-    const on = new Set(this.records().map((r) => r.studentId));
-    return this.allStudents().filter((s) => !on.has(s.id));
-  });
+  /** Who is on this class already, so the picker does not offer them again. */
+  readonly rollStudentIds = computed(() => this.records().map((r) => r.studentId));
 
   private loadStudentsForPicker(): void {
     if (this.allStudents().length > 0) return;
@@ -368,25 +367,34 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       .subscribe((students) => this.allStudents.set(students));
   }
 
-  addStudentToSession(): void {
+  openRollPicker(): void {
+    this.loadStudentsForPicker();
+    this.showRollPicker.set(true);
+  }
+
+  addStudentsToSession(ids: number[]): void {
     const sessionId = this.session()?.id;
-    const studentId = this.studentToAdd();
-    if (!sessionId || !studentId || this.addingStudent()) return;
+    if (!sessionId || ids.length === 0 || this.addingStudent()) return;
 
     this.addingStudent.set(true);
-    this.lms.addSessionStudents(sessionId, [studentId]).subscribe({
+    this.lms.addSessionStudents(sessionId, ids).subscribe({
       next: (detail) => {
         this.addingStudent.set(false);
-        this.studentToAdd.set(null);
-        const added = this.allStudents().find((s) => s.id === studentId);
+        this.showRollPicker.set(false);
         this.mergeRoll(detail);
         this.notify.showSuccess(
-          `${added?.name || 'They'} are on this class, and nobody has marked them yet.`
+          ids.length === 1
+            ? `${this.nameOf(ids[0])} is on this class, and nobody has marked them yet.`
+            : `${ids.length} students are on this class, and nobody has marked them yet.`
         );
       },
       // The error interceptor has already said so.
       error: () => this.addingStudent.set(false),
     });
+  }
+
+  private nameOf(studentId: number): string {
+    return this.allStudents().find((s) => s.id === studentId)?.name ?? 'They';
   }
 
   async removeStudentFromSession(record: StudentAttendanceRecord): Promise<void> {
