@@ -2403,9 +2403,11 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
 ## Instructor hours no longer hide a week thinned by cancellations
 
 - **What changed:** the workload DTO carries `cancelledSessionsThisWeek` /
-  `cancelledHoursThisWeek`, and the team workload card shows "Xh called off this week
-  (N classes)" whenever a week has cancellations. Previously `scheduledHours` /
-  `sessionsThisWeek` silently dropped cancelled classes.
+  `cancelledHoursThisWeek`, and the team workload card now shows two figures side by side —
+  "Normal total" (the week at full strength = going-ahead + called-off) and "This week" (what
+  is actually going ahead) — plus an "Xh called off this week (N classes)" note when a week
+  has cancellations. Previously `scheduledHours` / `sessionsThisWeek` silently dropped
+  cancelled classes, so a thinned week read as spare capacity.
 - **Why:** a week emptied by a paused group, a holiday or an instructor off sick made the
   booked figure fall, so a planner read it as spare capacity and piled on work. Seen in
   production: an instructor showing 1.5h booked with 3.0h called off the same week.

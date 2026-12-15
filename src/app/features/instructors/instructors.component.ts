@@ -113,6 +113,14 @@ export class InstructorsComponent implements OnInit {
     return Math.round((row.availableHours - row.scheduledHours) * 10) / 10;
   }
 
+  /**
+   * The week at full strength: the hours going ahead plus the hours called off.
+   * Shown beside the actual hours so a week thinned by cancellations is plain.
+   */
+  normalWeekHours(row: InstructorWorkload): number {
+    return Math.round((row.scheduledHours + row.cancelledHoursThisWeek) * 10) / 10;
+  }
+
   // Sorting state
   sortColumn = signal<string>('name');
   sortDirection = signal<'asc' | 'desc'>('asc');

@@ -105,29 +105,49 @@
               </span>
             </div>
 
-            <div class="flex items-baseline gap-1.5 mb-2">
-              <span
-                class="text-xl font-black leading-none"
-                [class.text-error-foreground]="
-                  row.capacityHours != null && row.scheduledHours > row.capacityHours
-                "
-                [class.text-[var(--color-text-primary)]]="
-                  !(row.capacityHours != null && row.scheduledHours > row.capacityHours)
-                "
-                >{{ row.scheduledHours }}h</span
-              >
-              <span class="text-[11px] font-semibold text-[var(--color-text-muted)]">
-                @if (row.capacityHours != null) {
-                  of {{ row.capacityHours }}h limit
-                } @else {
-                  booked · no limit set
-                }
-              </span>
+            <!-- Two figures, not one: the week at full strength beside what is
+                 actually going ahead. A week thinned by cancellations — a paused
+                 group, a holiday, an instructor off sick — used to show only the
+                 reduced number, which read as spare capacity with nothing to say
+                 why. -->
+            @let overLimit = row.capacityHours != null && row.scheduledHours > row.capacityHours;
+            <div class="flex items-end justify-between gap-2 mb-2">
+              <div>
+                <div
+                  class="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]"
+                >
+                  Normal total
+                </div>
+                <div class="text-base font-bold leading-tight text-[var(--color-text-primary)]">
+                  {{ normalWeekHours(row) }}h
+                  <span class="text-[10px] font-semibold text-[var(--color-text-muted)]">
+                    @if (row.capacityHours != null) {
+                      of {{ row.capacityHours }}h limit
+                    } @else {
+                      no limit
+                    }
+                  </span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div
+                  class="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]"
+                >
+                  This week
+                </div>
+                <div
+                  class="text-xl font-black leading-tight"
+                  [class.text-error-foreground]="overLimit"
+                  [class.text-warning-foreground]="!overLimit && row.cancelledHoursThisWeek > 0"
+                  [class.text-[var(--color-text-primary)]]="
+                    !overLimit && row.cancelledHoursThisWeek === 0
+                  "
+                >
+                  {{ row.scheduledHours }}h
+                </div>
+              </div>
             </div>
 
-            <!-- A week thinned by cancellations — a paused group, a holiday, an
-                 instructor off sick — would otherwise read as spare capacity:
-                 the booked figure above drops and nothing says why. -->
             @if (row.cancelledHoursThisWeek > 0) {
               <p class="text-[11px] font-semibold text-warning-foreground mb-2">
                 <i class="pi pi-exclamation-triangle text-[10px]" aria-hidden="true"></i>
