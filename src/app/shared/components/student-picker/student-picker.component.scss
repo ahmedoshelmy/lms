@@ -95,6 +95,10 @@
 }
 
 .picker__row {
+  // The list is a fixed-height scrolling flex column: without this, a long
+  // roll squeezes every row below its own content and, on a phone, each
+  // row's groups and tick slide under the next row.
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -188,14 +192,27 @@
   }
 }
 
+// An empty ring, filled solid once ticked: an outlined check beside an
+// outlined circle was too alike to tell apart at a glance on a phone.
 .picker__tick {
-  font-size: 1rem;
-  color: var(--color-text-muted);
-  opacity: 0.4;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-border);
+
+  i {
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
 
   &--on {
-    color: var(--color-secondary);
-    opacity: 1;
+    background: var(--color-secondary);
+    border-color: var(--color-secondary);
+    color: var(--color-secondary-content);
   }
 }
 

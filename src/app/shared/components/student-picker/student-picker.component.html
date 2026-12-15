@@ -53,13 +53,15 @@
               <span class="picker__group picker__group--none">In no group</span>
             }
 
-            <i
-              class="pi picker__tick"
-              [class.pi-check-circle]="isPicked(student.id)"
-              [class.pi-circle]="!isPicked(student.id)"
+            <span
+              class="picker__tick"
               [class.picker__tick--on]="isPicked(student.id)"
               aria-hidden="true"
-            ></i>
+            >
+              @if (isPicked(student.id)) {
+                <i class="pi pi-check"></i>
+              }
+            </span>
           </span>
         </button>
       }
