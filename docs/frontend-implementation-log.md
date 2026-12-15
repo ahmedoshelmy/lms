@@ -2419,3 +2419,20 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
   instead of filtering them out.
 - **Validation:** backend 538 tests pass (5 new); frontend 420 tests / 72 files pass;
   format clean, lint 0 errors, production build passes.
+
+## Moving a class and every one after it now moves the group's weekly time
+
+- **What changed:** the "apply to all remaining sessions" edit sends `updateGroupSchedule`,
+  the name the server reads, and the box beneath it ("Also change the group's weekly time")
+  starts ticked. The backend (`WeeklySlots.SlotOf`, `SessionService.ApplyForwardAsync`) now
+  moves only the slot the class came from, in Cairo time.
+- **Why:** operations move a class forward taking it to move the group. The page sent
+  `updateWeeklySchedule`, which the server ignored, so the weekly slot kept its old time and
+  the next course was generated at it. PY-099's new course came out at 7:30 PM on
+  8 December though the group had met at 6:00 since October. Had the flag ever arrived, the
+  server would have replaced every slot with one, written in UTC.
+- **Files:** `core/interfaces/ScheduleSession.ts`;
+  `features/sessions/session-detail/session-detail.component.{ts,html}`;
+  `session-apply-forward.spec.ts` (new).
+- **Remaining:** groups already out of step with their classes need their weekly time
+  setting once.

@@ -813,7 +813,12 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   applyForwardToRemaining = signal<boolean>(false);
-  updateWeeklySchedule = signal<boolean>(false);
+  /**
+   * Ticked by default: whoever moves a class and every one after it means to
+   * move the group, and a weekly slot left at the old time brings that time
+   * back when the next course is generated (PY-099, December 2026).
+   */
+  moveWeeklySlot = signal<boolean>(true);
 
   private executeSessionSave(): void {
     const s = this.session();
@@ -860,7 +865,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
           endsAt: computedEndsAt,
           location: s.location || '',
           status: numericStatus,
-          updateWeeklySchedule: this.updateWeeklySchedule(),
+          updateGroupSchedule: this.moveWeeklySlot(),
         })
         .subscribe({
           next: (updated) => {

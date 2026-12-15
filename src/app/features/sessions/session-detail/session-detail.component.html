@@ -274,11 +274,13 @@
               >
                 <input
                   type="checkbox"
-                  [checked]="updateWeeklySchedule()"
-                  (change)="updateWeeklySchedule.set($any($event.target).checked)"
+                  [checked]="moveWeeklySlot()"
+                  (change)="moveWeeklySlot.set($any($event.target).checked)"
                   class="w-3.5 h-3.5 rounded text-[var(--color-secondary)] cursor-pointer"
                 />
-                <span>Also update group's default weekly schedule slot</span>
+                <span
+                  >Also change the group's weekly time, so the next course starts at this time</span
+                >
               </label>
             }
           </div>

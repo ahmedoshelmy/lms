@@ -74,7 +74,12 @@ export interface ApplySessionForwardPayload {
   endsAt?: string;
   location?: string;
   status?: number | string;
-  updateWeeklySchedule: boolean;
+  /**
+   * Move the group's weekly slot along with the classes, so the next course
+   * is generated at the new time. The server reads this name; the page once
+   * sent `updateWeeklySchedule`, which it ignored.
+   */
+  updateGroupSchedule: boolean;
 }
 
 /** A request to tell instructors about their week, now rather than on Thursday. */
