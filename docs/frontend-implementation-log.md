@@ -2300,3 +2300,32 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
   68 files / 390 unit tests pass; format and lint clean (0 errors); production build passes.
 - **Remaining:** the e2e suite is not part of CI (`ci.yml` runs format, lint, unit tests and
   the build), which is why an axe regression reached `main`. Worth adding.
+
+## 15 December 2026 — A class the server keeps is no longer hidden
+
+- **What changed:** both places that delete a class — the schedule's session panel and the
+  session page — now read which of the two things the server did. A real delete is unchanged.
+  A class the server kept and called off instead stays on the timetable, is shown as
+  Cancelled, and the person who pressed Delete is told so in those words rather than being
+  congratulated on a deletion that did not happen. The rule is one tested helper,
+  `core/utils/session-delete.utils.ts`.
+- **Why:** the server does not always delete. A class whose register has been taken is kept
+  and cancelled, and says so (200 with a message, against 204 for a real delete). Both pages
+  ignored the difference, said "Session deleted successfully", and took the class off the
+  screen — so it came back on the next load. On 14 December a recap was "deleted" twice for
+  this reason, four hours apart by two different people, and sat on the timetable as a
+  cancelled class beside the real one until it was removed by hand.
+- **Files:** new `core/utils/session-delete.utils.{ts,spec.ts}` (5 tests);
+  `features/schedule/session-detail-panel/session-detail-panel.component.ts`;
+  `features/sessions/session-detail/session-detail.component.ts`; new
+  `session-delete-kept.spec.ts` (2 tests).
+- **Decision:** the server's rule is kept. A register is the only record of who was in a room
+  on a day, so a class that has one is not thrown away — the fix is to say that plainly, not
+  to force the delete through.
+- **Validation:** the new page test fails against the old code (it navigated away) and passes
+  with it. 70 files / 397 tests pass (7 new); 77 end-to-end tests pass; format and lint clean
+  (0 errors); production build passes.
+- **Remaining:** what made that recap undeletable in the first place is that creating a class
+  with no group wrote everyone down as Present. That is fixed in backend `d961209` (children
+  go on as Pending, which is not a register) but **is not deployed**: until it is, every
+  standalone class in production is undeletable from the moment it is created.

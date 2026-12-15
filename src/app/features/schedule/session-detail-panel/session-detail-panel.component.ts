@@ -32,6 +32,7 @@ import {
 } from '../../../core/utils/cancellation.utils';
 import { fromIsoDate, toIsoDate } from '../../../core/utils/date.utils';
 import { isSameSchoolWeek } from '../../../core/utils/week.utils';
+import { KEPT_AND_CANCELLED, deleteOutcome } from '../../../core/utils/session-delete.utils';
 
 function sessionStatusToApiEnum(statusStr: string): number {
   const norm = (statusStr || '').toLowerCase();
@@ -397,10 +398,18 @@ export class SessionDetailPanelComponent {
     if (!s) return;
     this.deleting.set(true);
     this.lms.deleteSession(s.id).subscribe({
-      next: (res: any) => {
+      next: (res) => {
         this.deleting.set(false);
         this.showDeleteConfirmModal.set(false);
-        this.notify.showSuccess(res?.message || 'Session deleted successfully.');
+        // A class with a register is kept and called off instead. Taking it
+        // off the timetable here would hide a class the server still holds.
+        if (deleteOutcome(res) === 'cancelled') {
+          this.notify.showWarn(KEPT_AND_CANCELLED);
+          this.sessionUpdated.emit({ ...s, status: 'Cancelled' });
+          this.closed.emit();
+          return;
+        }
+        this.notify.showSuccess('Session deleted successfully.');
         this.sessionDeleted.emit(s.id);
         this.closed.emit();
       },

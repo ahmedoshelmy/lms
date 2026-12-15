@@ -41,6 +41,7 @@ import { ClockFormatService } from '../../../core/services/clock-format.service'
 import { fromIsoDate, toIsoDate } from '../../../core/utils/date.utils';
 import { isSameSchoolWeek } from '../../../core/utils/week.utils';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { KEPT_AND_CANCELLED, deleteOutcome } from '../../../core/utils/session-delete.utils';
 
 export type StudentStatus = RegisterMark;
 
@@ -986,10 +987,18 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     if (!s) return;
     this.deleting.set(true);
     this.lms.deleteSession(s.id).subscribe({
-      next: (res: any) => {
+      next: (res) => {
         this.deleting.set(false);
         this.showDeleteModal.set(false);
-        this.notify.showSuccess(res?.message || 'Session deleted successfully.');
+        // A class with a register is kept and called off instead. Leaving for
+        // the timetable would say it is gone when it is still there.
+        if (deleteOutcome(res) === 'cancelled') {
+          this.notify.showWarn(KEPT_AND_CANCELLED);
+          this.session.set({ ...s, status: 'Cancelled' });
+          this.editStatus.set('Cancelled');
+          return;
+        }
+        this.notify.showSuccess('Session deleted successfully.');
         // The class is gone, and its unsaved marks with it: leave without the
         // "Leave without saving?" question, whose "Stay" would keep a page for
         // a class that no longer exists.
