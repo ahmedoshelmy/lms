@@ -236,7 +236,7 @@
                     type="button"
                     (click)="restoreSession()"
                     [disabled]="saving()"
-                    class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-success-solid hover:bg-success-hover disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all cursor-pointer shadow-xs"
+                    class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-success-solid hover:bg-success-hover disabled:opacity-50 disabled:cursor-not-allowed text-solid-content transition-all cursor-pointer shadow-xs"
                   >
                     <i class="pi pi-undo"></i>
                     Put this class back on
@@ -254,7 +254,7 @@
                       type="button"
                       (click)="showCancelDialog.set(true)"
                       [disabled]="saving()"
-                      class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-error-solid hover:bg-error-solid/85 text-white transition-all cursor-pointer shadow-xs"
+                      class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-error-solid hover:bg-error-solid/85 text-solid-content transition-all cursor-pointer shadow-xs"
                     >
                       <i class="pi pi-ban"></i>
                       Cancel this class
@@ -374,7 +374,7 @@
         type="button"
         (click)="confirmFutureWeekShift()"
         [disabled]="saving()"
-        class="inline-flex items-center gap-2 px-5 py-2 bg-warning-solid hover:bg-warning-solid/85 text-white text-xs font-semibold rounded-xl cursor-pointer shadow"
+        class="inline-flex items-center gap-2 px-5 py-2 bg-warning-solid hover:bg-warning-solid/85 text-solid-content text-xs font-semibold rounded-xl cursor-pointer shadow"
       >
         @if (saving()) {
           <i class="pi pi-spinner pi-spin"></i>

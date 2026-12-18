@@ -86,7 +86,7 @@ export interface TimeSlot {
         >
           <div class="flex items-center gap-3">
             <div
-              class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-primary)] font-bold text-white text-sm"
+              class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-primary)] font-bold text-[var(--color-primary-content)] text-sm"
             >
               {{ getInitials(inst.name) }}
             </div>

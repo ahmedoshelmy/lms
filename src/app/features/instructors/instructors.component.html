@@ -33,7 +33,7 @@
       <button
         type="button"
         (click)="openCreateModal()"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-sm cursor-pointer w-full sm:w-auto"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-content)] text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-sm cursor-pointer w-full sm:w-auto"
       >
         <i class="pi pi-plus"></i>
         Add Instructor
@@ -236,7 +236,7 @@
       <button
         type="button"
         (click)="openCreateModal()"
-        class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-primary)] text-white text-xs sm:text-sm font-semibold rounded-xl cursor-pointer"
+        class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-xs sm:text-sm font-semibold rounded-xl cursor-pointer"
       >
         <i class="pi pi-plus"></i> Add Instructor
       </button>
@@ -589,7 +589,7 @@
           type="button"
           (click)="saveInstructor()"
           [disabled]="saving()"
-          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
         >
           @if (saving()) {
             <i class="pi pi-spinner pi-spin"></i>
@@ -661,7 +661,7 @@
           type="button"
           (click)="confirmDeactivate()"
           [disabled]="saving()"
-          class="inline-flex items-center justify-center gap-2 px-5 py-2 bg-[var(--color-primary)] hover:opacity-90 text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2 bg-[var(--color-primary)] hover:opacity-90 text-[var(--color-primary-content)] text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
         >
           @if (saving()) {
             <i class="pi pi-spinner pi-spin"></i>

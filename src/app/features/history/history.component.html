@@ -15,7 +15,7 @@
       <button
         (click)="setTab('groups')"
         [class.bg-[var(--color-primary)]]="activeTab() === 'groups'"
-        [class.text-white]="activeTab() === 'groups'"
+        [class.text-primary-content]="activeTab() === 'groups'"
         [class.text-[var(--color-brand-text)]]="activeTab() !== 'groups'"
         class="px-4 py-2 text-sm font-semibold rounded-lg transition-all flex items-center gap-2"
       >
@@ -24,7 +24,7 @@
       <button
         (click)="setTab('sessions')"
         [class.bg-[var(--color-primary)]]="activeTab() === 'sessions'"
-        [class.text-white]="activeTab() === 'sessions'"
+        [class.text-primary-content]="activeTab() === 'sessions'"
         [class.text-[var(--color-brand-text)]]="activeTab() !== 'sessions'"
         class="px-4 py-2 text-sm font-semibold rounded-lg transition-all flex items-center gap-2"
       >
@@ -150,7 +150,7 @@
             @if (isAdmin()) {
               <button
                 (click)="openPromoteDialog(g)"
-                class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] transition-colors flex items-center gap-1.5 self-start sm:self-auto"
+                class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-content)] hover:bg-[var(--color-primary-hover)] transition-colors flex items-center gap-1.5 self-start sm:self-auto"
               >
                 <i class="pi pi-arrow-up-right"></i> Promote / Add Level
               </button>
@@ -350,7 +350,7 @@
       <button
         (click)="confirmPromote()"
         [disabled]="promoting()"
-        class="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] flex items-center gap-2"
+        class="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-content)] hover:bg-[var(--color-primary-hover)] flex items-center gap-2"
       >
         @if (promoting()) {
           <i class="pi pi-spin pi-spinner"></i>

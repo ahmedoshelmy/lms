@@ -34,7 +34,7 @@ export interface CommandItem {
       <!-- A click on the backdrop closes; from the keyboard, Escape does (appModal). -->
       <!-- eslint-disable @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <div
-        class="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+        class="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-[var(--color-scrim)] backdrop-blur-xs animate-fade-in"
         (click)="$event.target === $event.currentTarget && close()"
       >
         <!-- eslint-enable @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->

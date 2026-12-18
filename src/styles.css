@@ -74,6 +74,8 @@
   --color-info-solid: #2d5594;
   /* White text on a neutral fill (a register's unmarked child). */
   --color-muted-solid: #5f6673;
+  /* Text and icons on any of the solid fills above. */
+  --color-solid-content: #ffffff;
 
   /* Session type badges */
   --color-session-group: #8b5cf6;
@@ -189,6 +191,7 @@
   --color-warning-solid: #b45309;
   --color-info-solid: #2d5594;
   --color-muted-solid: #5f6673;
+  --color-solid-content: #ffffff;
 
   /* Session type badges */
   --color-session-group: #a78bfa;

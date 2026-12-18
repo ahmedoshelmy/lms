@@ -47,7 +47,7 @@
       @if (isAdmin()) {
         <button
           (click)="openCreateModal()"
-          class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--color-primary)] text-white font-bold text-xs hover:bg-[var(--color-primary-hover)] transition-all shadow-xs cursor-pointer"
+          class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-content)] font-bold text-xs hover:bg-[var(--color-primary-hover)] transition-all shadow-xs cursor-pointer"
         >
           <i class="pi pi-plus text-xs"></i>
           Create Group
@@ -491,7 +491,7 @@
             <div class="flex items-start justify-between gap-3 mb-2">
               <div class="flex items-center gap-2">
                 <div
-                  class="w-8 h-8 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold flex items-center justify-center shadow-xs"
+                  class="w-8 h-8 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-content)] text-xs font-bold flex items-center justify-center shadow-xs"
                 >
                   {{ group.name.charAt(0).toUpperCase() }}
                 </div>
@@ -947,7 +947,7 @@
       <button
         type="submit"
         [disabled]="saving()"
-        class="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white font-semibold text-xs hover:bg-[var(--color-primary-hover)] transition-all duration-200 disabled:opacity-50"
+        class="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-content)] font-semibold text-xs hover:bg-[var(--color-primary-hover)] transition-all duration-200 disabled:opacity-50"
       >
         {{ saving() ? 'Saving...' : modalMode() === 'create' ? 'Create Group' : 'Save Changes' }}
       </button>
@@ -999,7 +999,7 @@
         type="button"
         (click)="confirmInstructorAssignment()"
         [disabled]="saving()"
-        class="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white font-semibold text-xs hover:bg-[var(--color-primary-hover)] transition-all duration-200 disabled:opacity-50"
+        class="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-content)] font-semibold text-xs hover:bg-[var(--color-primary-hover)] transition-all duration-200 disabled:opacity-50"
       >
         {{ saving() ? 'Assigning...' : 'Confirm Assignment' }}
       </button>

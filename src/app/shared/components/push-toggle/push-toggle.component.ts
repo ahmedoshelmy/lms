@@ -135,7 +135,7 @@ import { PushService, PushState } from '../../../core/services/push.service';
       font-size: 0.875rem;
       padding: 0.625rem 1.125rem;
       background: var(--color-primary);
-      color: var(--color-primary-content, #fff);
+      color: var(--color-primary-content);
       border: 1px solid transparent;
       cursor: pointer;
       transition: background 0.15s ease;

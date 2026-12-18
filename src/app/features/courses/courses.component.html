@@ -15,7 +15,7 @@
         <button
           type="button"
           (click)="openCreateTopicModal()"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-content)] text-xs font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
         >
           <i class="pi pi-plus"></i>
           Add Topic
@@ -339,7 +339,7 @@
           type="button"
           (click)="saveTopic()"
           [disabled]="saving()"
-          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
         >
           @if (saving()) {
             <i class="pi pi-spinner pi-spin"></i>
@@ -444,7 +444,7 @@
           type="button"
           (click)="saveLevel()"
           [disabled]="saving()"
-          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
         >
           @if (saving()) {
             <i class="pi pi-spinner pi-spin"></i>

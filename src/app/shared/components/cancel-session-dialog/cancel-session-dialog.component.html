@@ -119,7 +119,7 @@
         type="button"
         (click)="submit()"
         [disabled]="saving()"
-        class="inline-flex items-center justify-center gap-2 px-5 py-2 bg-error-solid hover:bg-error-solid/85 text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2 bg-error-solid hover:bg-error-solid/85 text-solid-content text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
       >
         @if (saving()) {
           <i class="pi pi-spinner pi-spin"></i>

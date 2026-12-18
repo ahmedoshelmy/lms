@@ -105,7 +105,7 @@
       <button
         type="button"
         (click)="openCreateModal()"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm cursor-pointer w-full sm:w-auto"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-content)] text-xs font-semibold rounded-xl transition-colors shadow-sm cursor-pointer w-full sm:w-auto"
       >
         <i class="pi pi-plus text-xs"></i>
         Add Student
@@ -126,18 +126,18 @@
   <!-- Persistent Floating Bulk Actions Toolbar -->
   @if (selectedStudentIds().size > 0) {
     <div
-      class="mb-6 p-4 rounded-2xl bg-[var(--color-primary)] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg animate-fade-in"
+      class="mb-6 p-4 rounded-2xl bg-[var(--color-primary)] text-[var(--color-primary-content)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg animate-fade-in"
     >
       <div class="flex items-center gap-3">
         <span
-          class="flex items-center justify-center w-7 h-7 rounded-full bg-white/20 text-xs font-black shrink-0"
+          class="flex items-center justify-center w-7 h-7 rounded-full bg-primary-content/20 text-xs font-black shrink-0"
         >
           {{ selectedVisible().length }}
         </span>
         <span class="text-xs font-bold">
           Student{{ selectedVisible().length !== 1 ? 's' : '' }} Selected
           @if (selectedHidden() > 0) {
-            <span class="text-white/70 font-normal">
+            <span class="text-primary-content/70 font-normal">
               (and {{ selectedHidden() }} hidden by the filters, which bulk actions leave
               alone)</span
             >
@@ -150,7 +150,7 @@
           <button
             type="button"
             (click)="openBulkAssignModal()"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white text-[var(--color-primary)] hover:bg-white/90 text-xs font-extrabold rounded-xl transition-colors cursor-pointer shadow w-full sm:w-auto"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary-content text-[var(--color-primary)] hover:bg-primary-content/90 text-xs font-extrabold rounded-xl transition-colors cursor-pointer shadow w-full sm:w-auto"
           >
             <i class="pi pi-users text-xs"></i>
             Add to group
@@ -159,7 +159,7 @@
           <button
             type="button"
             (click)="askToBulkDelete()"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-error-solid hover:bg-error-solid/85 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer shadow w-full sm:w-auto"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-error-solid hover:bg-error-solid/85 text-solid-content text-xs font-extrabold rounded-xl transition-colors cursor-pointer shadow w-full sm:w-auto"
           >
             <i class="pi pi-trash text-xs"></i>
             Bulk Delete
@@ -169,7 +169,7 @@
         <button
           type="button"
           (click)="clearSelection()"
-          class="px-3 py-2 text-xs font-semibold text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer w-full sm:w-auto text-center"
+          class="px-3 py-2 text-xs font-semibold text-primary-content/80 hover:text-primary-content hover:bg-primary-content/10 rounded-xl transition-colors cursor-pointer w-full sm:w-auto text-center"
         >
           Clear Selection
         </button>
@@ -199,7 +199,7 @@
       <button
         type="button"
         (click)="openCreateModal()"
-        class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-primary)] text-white text-xs font-semibold rounded-xl cursor-pointer"
+        class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-xs font-semibold rounded-xl cursor-pointer"
       >
         <i class="pi pi-plus"></i> Add Student
       </button>
@@ -637,7 +637,7 @@
           type="button"
           (click)="executeBulkAssign()"
           [disabled]="bulkAssigning() || !bulkTargetGroupId()"
-          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50 shadow-sm"
+          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-content)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50 shadow-sm"
         >
           @if (bulkAssigning()) {
             <i class="pi pi-spinner pi-spin"></i>
@@ -783,7 +783,7 @@
           type="button"
           (click)="saveStudent()"
           [disabled]="saving()"
-          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
         >
           @if (saving()) {
             <i class="pi pi-spinner pi-spin"></i>

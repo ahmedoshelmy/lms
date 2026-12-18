@@ -163,7 +163,7 @@
           type="button"
           (click)="setSessionStatusFilter('scheduled')"
           [class.bg-warning-solid]="sessionStatusFilter() === 'scheduled'"
-          [class.text-white]="sessionStatusFilter() === 'scheduled'"
+          [class.text-solid-content]="sessionStatusFilter() === 'scheduled'"
           [class.text-[var(--color-text-secondary)]]="sessionStatusFilter() !== 'scheduled'"
           class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border border-transparent"
         >
@@ -173,7 +173,7 @@
           type="button"
           (click)="setSessionStatusFilter('completed')"
           [class.bg-success-solid]="sessionStatusFilter() === 'completed'"
-          [class.text-white]="sessionStatusFilter() === 'completed'"
+          [class.text-solid-content]="sessionStatusFilter() === 'completed'"
           [class.text-[var(--color-text-secondary)]]="sessionStatusFilter() !== 'completed'"
           class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border border-transparent"
         >
@@ -183,7 +183,7 @@
           type="button"
           (click)="setSessionStatusFilter('cancelled')"
           [class.bg-error-solid]="sessionStatusFilter() === 'cancelled'"
-          [class.text-white]="sessionStatusFilter() === 'cancelled'"
+          [class.text-solid-content]="sessionStatusFilter() === 'cancelled'"
           [class.text-[var(--color-text-secondary)]]="sessionStatusFilter() !== 'cancelled'"
           class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border border-transparent"
         >
@@ -203,7 +203,7 @@
             (click)="setDateRangeFilter(range.value)"
             [attr.aria-pressed]="dateRangeFilter() === range.value"
             [class.bg-[var(--color-primary)]]="dateRangeFilter() === range.value"
-            [class.text-white]="dateRangeFilter() === range.value"
+            [class.text-primary-content]="dateRangeFilter() === range.value"
             [class.text-[var(--color-text-secondary)]]="dateRangeFilter() !== range.value"
             class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border border-transparent"
           >
@@ -285,7 +285,7 @@
               }}</span>
             } @else if (group.isTomorrow) {
               <span
-                class="px-2.5 py-1 rounded-xl bg-warning text-white text-xs font-black tracking-wider uppercase shadow-xs"
+                class="px-2.5 py-1 rounded-xl bg-warning-solid text-solid-content text-xs font-black tracking-wider uppercase shadow-xs"
               >
                 TOMORROW
               </span>

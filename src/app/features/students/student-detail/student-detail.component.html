@@ -38,7 +38,7 @@
         <!-- Left: Student Avatar & Info -->
         <div class="flex items-start gap-4">
           <div
-            class="w-16 h-16 rounded-2xl bg-[var(--color-primary)] text-white flex items-center justify-center text-2xl font-black shrink-0 shadow-md"
+            class="w-16 h-16 rounded-2xl bg-[var(--color-primary)] text-[var(--color-primary-content)] flex items-center justify-center text-2xl font-black shrink-0 shadow-md"
           >
             {{ initials(student()!.name) }}
           </div>
@@ -89,7 +89,7 @@
             </button>
             <button
               (click)="openEditModal()"
-              class="cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-primary)] text-white font-semibold text-xs hover:bg-[var(--color-primary-hover)] transition-all duration-200 shadow-md"
+              class="cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-content)] font-semibold text-xs hover:bg-[var(--color-primary-hover)] transition-all duration-200 shadow-md"
             >
               <i class="pi pi-pencil text-xs"></i>
               Edit Student
@@ -698,7 +698,7 @@
         type="button"
         (click)="saveStudent()"
         [disabled]="saving()"
-        class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+        class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] text-[var(--color-primary-content)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
       >
         @if (saving()) {
           <i class="pi pi-spinner pi-spin"></i>
