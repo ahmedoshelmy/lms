@@ -45,13 +45,21 @@ let leaving = false;
 
 /**
  * Authentication interceptor that:
- * 1. Attaches `Authorization: Bearer <accessToken>` header and `withCredentials: true` to API requests.
+ * 1. Attaches `Authorization: Bearer <accessToken>` header and `withCredentials: true` to API
+ *    requests -- those addressed to resolveApiUrl() -- and to nothing else.
  * 2. Intercepts 401 Unauthorized errors and triggers a token refresh (`POST /api/auth/refresh`),
  *    updating the JWT access token and retrying the failed request cleanly.
  * 3. Safely handles SSR (Server-Side Rendering) without throwing uncaughtExceptions in Node.js.
  * 4. Redirects to `/login` if refresh fails or session is invalid.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // The token and the refresh cookie are for our own API only. A request to
+  // anywhere else -- a font, a file, another service -- goes out without them,
+  // so a link or an address that points elsewhere cannot collect either.
+  if (!isApiRequest(req.url)) {
+    return next(req);
+  }
+
   const router = inject(Router);
   const backend = inject(HttpBackend);
   const authService = inject(AuthService);
@@ -165,4 +173,18 @@ function endSession(authService: AuthService, router: Router): void {
 /** The same address every other request uses; see resolveApiUrl. */
 function apiUrl(): string {
   return resolveApiUrl();
+}
+
+/**
+ * Whether a request is addressed to the API: the API address itself, or a path
+ * beneath it. A prefix alone is not enough -- "https://api.example/api" must
+ * not also match "https://api.example/api.attacker.example".
+ */
+export function isApiRequest(url: string, base: string = apiUrl()): boolean {
+  const root = base.replace(/\/+$/, '');
+  if (!root || !url.startsWith(root)) {
+    return false;
+  }
+  const next = url.charAt(root.length);
+  return next === '' || next === '/' || next === '?' || next === '#';
 }

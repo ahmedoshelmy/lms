@@ -2,6 +2,7 @@ import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { safeReturnUrl } from '../utils/return-url.utils';
 
 export const guestGuard: CanActivateFn = (route) => {
   const platformId = inject(PLATFORM_ID);
@@ -16,10 +17,5 @@ export const guestGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  const returnUrl = route.queryParams['returnUrl'];
-  if (returnUrl && typeof returnUrl === 'string' && returnUrl.startsWith('/')) {
-    return router.createUrlTree([returnUrl]);
-  }
-
-  return router.createUrlTree(['/']);
+  return router.parseUrl(safeReturnUrl(route.queryParams['returnUrl'], '/'));
 };

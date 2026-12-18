@@ -1,15 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { throwError } from 'rxjs';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { LoginComponent } from './login.component';
 
-function render(login = vi.fn()) {
+function render(login = vi.fn(), queryParams: Record<string, string> = {}) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParams } } },
       { provide: AuthService, useValue: { login } },
       { provide: NotificationService, useValue: { showSuccess: vi.fn() } },
     ],
@@ -45,5 +46,27 @@ describe('LoginComponent', () => {
 
     const alert = el.querySelector('[role="alert"]');
     expect(alert?.textContent?.trim()).toBe('Wrong password.');
+  });
+
+  it('goes back to a page within the app after signing in', async () => {
+    const login = vi.fn(() => of({ name: 'Mona' }));
+    const { page } = render(login, { returnUrl: '/schedule?week=2' });
+    const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    page.form.setValue({ email: 'a@example.test', password: 'pw' });
+
+    page.submit();
+
+    expect(go).toHaveBeenCalledWith('/schedule?week=2');
+  });
+
+  it('ignores a returnUrl that points away from the app', async () => {
+    const login = vi.fn(() => of({ name: 'Mona' }));
+    const { page } = render(login, { returnUrl: '//evil.example/login' });
+    const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    page.form.setValue({ email: 'a@example.test', password: 'pw' });
+
+    page.submit();
+
+    expect(go).toHaveBeenCalledWith('/dashboard');
   });
 });

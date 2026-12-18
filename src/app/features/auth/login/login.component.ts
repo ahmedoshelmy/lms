@@ -11,6 +11,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { safeReturnUrl } from '../../../core/utils/return-url.utils';
 
 @Component({
   selector: 'app-login',
@@ -63,8 +64,9 @@ export class LoginComponent {
       next: (user) => {
         this.loading.set(false);
         this.notify.showSuccess(`Welcome back, ${user.name}`);
-        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
-        this.router.navigateByUrl(returnUrl);
+        // Only a path within the app: the link that brought them here could
+        // have been written by anybody.
+        this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParams['returnUrl']));
       },
       error: (err) => {
         this.loading.set(false);

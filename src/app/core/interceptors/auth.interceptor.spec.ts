@@ -3,10 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { authInterceptor } from './auth.interceptor';
+import { authInterceptor, isApiRequest } from './auth.interceptor';
 import { AuthService } from '../services/auth.service';
 
-const REFRESH_URL = 'https://mv-api.inite.tech/api/auth/refresh';
+const API = 'https://mv-api.inite.tech/api';
+const REFRESH_URL = `${API}/auth/refresh`;
 
 /**
  * What happens to a tab that was left open until its token went stale.
@@ -51,12 +52,12 @@ describe('authInterceptor', () => {
 
   it('refreshes and retries the request that expired', async () => {
     let body: unknown = null;
-    http.get('/api/sessions').subscribe((data) => (body = data));
+    http.get(`${API}/sessions`).subscribe((data) => (body = data));
 
-    backend.expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(`${API}/sessions`).flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne(REFRESH_URL).flush({ accessToken: 'fresh' });
 
-    const retry = backend.expectOne('/api/sessions');
+    const retry = backend.expectOne(`${API}/sessions`);
     expect(retry.request.headers.get('Authorization')).toBe('Bearer fresh');
     retry.flush({ ok: true });
 
@@ -68,7 +69,7 @@ describe('authInterceptor', () => {
     let settled = false;
     let status = 0;
 
-    http.get('/api/sessions').subscribe({
+    http.get(`${API}/sessions`).subscribe({
       next: () => (settled = true),
       error: (error) => {
         settled = true;
@@ -77,7 +78,7 @@ describe('authInterceptor', () => {
       complete: () => (settled = true),
     });
 
-    backend.expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(`${API}/sessions`).flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne(REFRESH_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(settled).toBe(true);
@@ -86,30 +87,74 @@ describe('authInterceptor', () => {
   });
 
   it('asks for one refresh however many requests expired together', () => {
-    http.get('/api/sessions').subscribe({ error: () => undefined });
-    http.get('/api/groups').subscribe({ error: () => undefined });
+    http.get(`${API}/sessions`).subscribe({ error: () => undefined });
+    http.get(`${API}/groups`).subscribe({ error: () => undefined });
 
-    backend.expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
-    backend.expectOne('/api/groups').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(`${API}/sessions`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(`${API}/groups`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     // One question, not two: expectOne fails outright if the second request
     // started its own refresh.
     backend.expectOne(REFRESH_URL).flush({ accessToken: 'fresh' });
 
-    backend.expectOne('/api/sessions').flush({});
-    backend.expectOne('/api/groups').flush({});
+    backend.expectOne(`${API}/sessions`).flush({});
+    backend.expectOne(`${API}/groups`).flush({});
   });
 
   it('can refresh again after a refusal', () => {
-    http.get('/api/sessions').subscribe({ error: () => undefined });
-    backend.expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.get(`${API}/sessions`).subscribe({ error: () => undefined });
+    backend.expectOne(`${API}/sessions`).flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne(REFRESH_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     // The first refusal used to leave the door shut: nothing afterwards could
     // ask again, so the tab stayed broken until it was reloaded.
-    http.get('/api/groups').subscribe({ error: () => undefined });
-    backend.expectOne('/api/groups').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.get(`${API}/groups`).subscribe({ error: () => undefined });
+    backend.expectOne(`${API}/groups`).flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne(REFRESH_URL).flush({ accessToken: 'fresh' });
-    backend.expectOne('/api/groups').flush({});
+    backend.expectOne(`${API}/groups`).flush({});
+  });
+
+  it('sends the token and the cookie to the API only', () => {
+    auth.token = 'secret';
+    http.get(`${API}/sessions`).subscribe();
+    http.get('https://elsewhere.example/file.json').subscribe();
+
+    const own = backend.expectOne(`${API}/sessions`);
+    expect(own.request.headers.get('Authorization')).toBe('Bearer secret');
+    expect(own.request.withCredentials).toBe(true);
+    own.flush({});
+
+    const other = backend.expectOne('https://elsewhere.example/file.json');
+    expect(other.request.headers.has('Authorization')).toBe(false);
+    expect(other.request.withCredentials).toBe(false);
+    other.flush({});
+  });
+
+  it('does not try to refresh for a 401 from somewhere else', () => {
+    let status = 0;
+    http.get('https://elsewhere.example/x').subscribe({ error: (e) => (status = e.status) });
+    backend
+      .expectOne('https://elsewhere.example/x')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    backend.expectNone(REFRESH_URL);
+    expect(status).toBe(401);
+    expect(auth.loggedOut).toBe(false);
+  });
+});
+
+describe('isApiRequest', () => {
+  it('matches the API address and the paths beneath it', () => {
+    expect(isApiRequest('https://api.example/api', 'https://api.example/api')).toBe(true);
+    expect(isApiRequest('https://api.example/api/groups', 'https://api.example/api/')).toBe(true);
+    expect(isApiRequest('https://api.example/api?x=1', 'https://api.example/api')).toBe(true);
+  });
+
+  it('does not match an address that only begins the same way', () => {
+    expect(isApiRequest('https://api.example/api.evil.example/x', 'https://api.example/api')).toBe(
+      false
+    );
+    expect(isApiRequest('https://api.example/apix', 'https://api.example/api')).toBe(false);
+    expect(isApiRequest('/assets/font.ttf', 'https://api.example/api')).toBe(false);
   });
 });
