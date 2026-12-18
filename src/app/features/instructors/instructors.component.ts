@@ -205,12 +205,25 @@ export class InstructorsComponent implements OnInit {
       },
     });
 
-    // Separate call, and deliberately not blocking the list: the roster is
-    // what the page is for, and the week's figures are worth waiting for
-    // separately rather than holding the names back.
+    this.loadWorkload();
+  }
+
+  /** The week's figures could not be loaded: said, with a retry, not just left off. */
+  readonly workloadFailed = signal(false);
+
+  /**
+   * Separate call, and deliberately not blocking the list: the roster is
+   * what the page is for, and the week's figures are worth waiting for
+   * separately rather than holding the names back.
+   */
+  loadWorkload(): void {
+    this.workloadFailed.set(false);
     this.lms.getInstructorWorkload().subscribe({
       next: (data) => this.workload.set(data || []),
-      error: () => this.workload.set([]),
+      error: () => {
+        this.workload.set([]);
+        this.workloadFailed.set(true);
+      },
     });
   }
 

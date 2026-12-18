@@ -184,6 +184,8 @@
                 <div class="skeleton-line w-1/2 h-3"></div>
               </div>
             </div>
+          } @else if (sessionsFailed()) {
+            <app-load-error title="Your classes could not be loaded" (retry)="loadSessions()" />
           } @else if (filteredSessions().length === 0) {
             <div class="empty-state">
               <i

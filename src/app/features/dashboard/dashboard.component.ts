@@ -20,6 +20,9 @@ import { StudentHomeComponent } from './student-home/student-home.component';
 import { SchoolOverviewComponent } from './school-overview/school-overview.component';
 import { ClockFormatService } from '../../core/services/clock-format.service';
 import { ModalDirective } from '../../shared/directives/modal.directive';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
+import { latestRequest } from '../../core/utils/latest-request';
+import { startOfSchoolWeek } from '../../core/utils/week.utils';
 
 interface StatCard {
   label: string;
@@ -35,6 +38,35 @@ interface StatCard {
 export type SessionStatusFilter = 'all' | 'scheduled' | 'completed' | 'cancelled';
 export type DashboardView = 'today' | 'week' | 'month';
 
+/** Shown in place of a figure that could not be loaded, so it never reads as nought. */
+const UNKNOWN = '—';
+const NOT_LOADED = 'Could not be loaded';
+
+interface Range {
+  from: Date;
+  /** Exclusive. */
+  to: Date;
+}
+
+/** The school week (Saturday to Friday) and the calendar month that `now` falls in. */
+export function dashboardRanges(now: Date): { week: Range; month: Range } {
+  const weekFrom = startOfSchoolWeek(now);
+  const weekTo = new Date(weekFrom);
+  weekTo.setDate(weekTo.getDate() + 7);
+  return {
+    week: { from: weekFrom, to: weekTo },
+    month: {
+      from: new Date(now.getFullYear(), now.getMonth(), 1),
+      to: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+    },
+  };
+}
+
+function within(session: ScheduleSession, range: Range): boolean {
+  const t = new Date(session.startsAt).getTime();
+  return t >= range.from.getTime() && t < range.to.getTime();
+}
+
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +78,7 @@ export type DashboardView = 'today' | 'week' | 'month';
     StudentHomeComponent,
     SchoolOverviewComponent,
     ModalDirective,
+    LoadErrorComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -64,6 +97,11 @@ export class DashboardComponent implements OnInit {
   loadingAttendanceSummary = signal(false);
   upcomingSessions = signal<ScheduleSession[]>([]);
   allSessions = signal<ScheduleSession[]>([]);
+  /** The classes could not be loaded: said, with a retry, not shown as "no sessions". */
+  readonly sessionsFailed = signal(false);
+  /** The register figures could not be loaded: shown as unknown, not as nought. */
+  readonly summaryFailed = signal(false);
+  private readonly sessionsRequest = latestRequest();
   courseCount = signal<number | '—'>('—');
   attendedToday = signal<number | '—'>('—');
   attendedThisWeek = signal<number | '—'>('—');
@@ -207,7 +245,13 @@ export class DashboardComponent implements OnInit {
   readonly attendanceStatCards = computed<StatCard[]>(() => {
     const view = this.activeView();
     const viewLabel = this.viewLabel();
-    const attendedValue = view === 'today' ? this.attendedToday() : this.attendedThisWeek();
+    const summaryFailed = this.summaryFailed();
+    const sessionsFailed = this.sessionsFailed();
+    const attendedValue = summaryFailed
+      ? UNKNOWN
+      : view === 'today'
+        ? this.attendedToday()
+        : this.attendedThisWeek();
     const attendedLabel = view === 'today' ? 'Attended Today' : `Attended ${viewLabel}`;
     const attendedSubtitle =
       view === 'today' ? 'Students present today' : `Students present ${viewLabel.toLowerCase()}`;
@@ -228,18 +272,20 @@ export class DashboardComponent implements OnInit {
       },
       {
         label: `Sessions ${viewLabel}`,
-        value: sessionCount,
+        value: sessionsFailed ? UNKNOWN : sessionCount,
         icon: 'pi pi-calendar-clock',
         color: 'var(--color-secondary)',
         link: '/schedule',
         loading: this.loadingUpcoming(),
-        subtitle: sessionCount
-          ? `${taughtCount} taught, ${sessionCount - taughtCount} to come`
-          : `${this.viewIntervalLabel()}`,
+        subtitle: sessionsFailed
+          ? NOT_LOADED
+          : sessionCount
+            ? `${taughtCount} taught, ${sessionCount - taughtCount} to come`
+            : `${this.viewIntervalLabel()}`,
       },
       {
         label: 'Updated Today',
-        value: this.sessionsUpdatedTodayCount(),
+        value: summaryFailed ? UNKNOWN : this.sessionsUpdatedTodayCount(),
         icon: 'pi pi-file-edit',
         color: 'var(--color-warning)',
         action: () => this.openSessionModal('updated'),
@@ -248,7 +294,7 @@ export class DashboardComponent implements OnInit {
       },
       {
         label: 'Pending Attendance',
-        value: this.pendingAttendanceCount(),
+        value: summaryFailed ? UNKNOWN : this.pendingAttendanceCount(),
         icon: 'pi pi-exclamation-circle',
         color: 'var(--color-danger)',
         action: () => this.openSessionModal('pending'),
@@ -278,21 +324,24 @@ export class DashboardComponent implements OnInit {
   readonly overviewStatCards = computed<StatCard[]>(() => {
     const sessions = this.liveIntervalSessions().length;
     const taught = this.taughtIntervalCount();
+    const failed = this.sessionsFailed();
     const cards: StatCard[] = [
       {
         label: `Sessions (${this.viewLabel()})`,
-        value: sessions,
+        value: failed ? UNKNOWN : sessions,
         icon: 'pi pi-calendar-clock',
         color: 'var(--color-secondary)',
         link: '/schedule',
         loading: this.loadingUpcoming(),
-        subtitle: sessions
-          ? `${taught} taught, ${sessions - taught} to come`
-          : `${this.viewIntervalLabel()}`,
+        subtitle: failed
+          ? NOT_LOADED
+          : sessions
+            ? `${taught} taught, ${sessions - taught} to come`
+            : `${this.viewIntervalLabel()}`,
       },
       {
         label: 'Hours',
-        value: this.totalHours(),
+        value: failed ? UNKNOWN : this.totalHours(),
         icon: 'pi pi-clock',
         color: 'var(--color-accent)',
         link: '/schedule',
@@ -386,9 +435,8 @@ export class DashboardComponent implements OnInit {
     if (this.isSales() || this.isStudent() || this.isAdmin()) {
       return;
     }
-    this.loadUpcoming();
+    this.loadSessions();
     this.loadCounts();
-    this.loadAllSessions();
     this.loadAttendanceSummary();
   }
 
@@ -399,6 +447,7 @@ export class DashboardComponent implements OnInit {
 
   private loadAttendanceSummary(): void {
     this.loadingAttendanceSummary.set(true);
+    this.summaryFailed.set(false);
     this.lms.getAttendanceSummary().subscribe({
       next: (summary) => {
         this.attendedToday.set(summary?.attendedToday ?? 0);
@@ -411,6 +460,7 @@ export class DashboardComponent implements OnInit {
       },
       error: () => {
         this.loadingAttendanceSummary.set(false);
+        this.summaryFailed.set(true);
       },
     });
   }
@@ -434,31 +484,43 @@ export class DashboardComponent implements OnInit {
     this.activeStatusFilter.set(filter);
   }
 
-  private loadUpcoming(): void {
+  /**
+   * This school week's classes and this month's, in one request.
+   *
+   * They used to be two: the week for the week view and the month for the
+   * other two, the same classes fetched twice on every visit. The range asked
+   * for covers both, since a week that starts on the last Saturday of a month
+   * reaches into the next one.
+   */
+  loadSessions(): void {
+    const { week, month } = dashboardRanges(new Date());
+    const from = new Date(Math.min(week.from.getTime(), month.from.getTime()));
+    const to = new Date(Math.max(week.to.getTime(), month.to.getTime()));
+
     this.loadingUpcoming.set(true);
-
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const saturdayOffset = (dayOfWeek + 1) % 7;
-    const diff = today.getDate() - saturdayOffset;
-    const from = new Date(today.setDate(diff));
-    from.setHours(0, 0, 0, 0);
-
-    const to = new Date(from);
-    to.setDate(to.getDate() + 7);
-
-    this.lms.getSchedule(from, to).subscribe({
-      next: (sessions) => {
-        const sorted = (sessions || []).sort(
-          (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
-        );
-        this.upcomingSessions.set(sorted);
-        this.loadingUpcoming.set(false);
-      },
-      error: () => {
-        this.loadingUpcoming.set(false);
-      },
-    });
+    this.loadingAllSessions.set(true);
+    this.sessionsFailed.set(false);
+    this.lms
+      .getSchedule(from, to)
+      .pipe(this.sessionsRequest.latest())
+      .subscribe({
+        next: (sessions) => {
+          const sorted = [...(sessions || [])].sort(
+            (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+          );
+          this.upcomingSessions.set(sorted.filter((s) => within(s, week)));
+          this.allSessions.set(sorted.filter((s) => within(s, month)));
+          this.loadingUpcoming.set(false);
+          this.loadingAllSessions.set(false);
+        },
+        error: () => {
+          this.upcomingSessions.set([]);
+          this.allSessions.set([]);
+          this.loadingUpcoming.set(false);
+          this.loadingAllSessions.set(false);
+          this.sessionsFailed.set(true);
+        },
+      });
   }
 
   getSessionCode(s: any): string {
@@ -478,24 +540,6 @@ export class DashboardComponent implements OnInit {
         this.loadingCounts.set(false);
       },
       error: () => this.loadingCounts.set(false),
-    });
-  }
-
-  private loadAllSessions(): void {
-    this.loadingAllSessions.set(true);
-
-    const now = new Date();
-    const from = new Date(now.getFullYear(), now.getMonth(), 1);
-    const to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-
-    this.lms.getSchedule(from, to).subscribe({
-      next: (sessions) => {
-        this.allSessions.set(sessions || []);
-        this.loadingAllSessions.set(false);
-      },
-      error: () => {
-        this.loadingAllSessions.set(false);
-      },
     });
   }
 

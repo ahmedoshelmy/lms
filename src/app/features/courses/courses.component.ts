@@ -21,6 +21,7 @@ import { Role } from '../../core/interfaces/Role';
 import { SessionSyllabus } from '../../core/interfaces/SessionSyllabus';
 import { SessionSyllabusComponent } from '../../shared/components/session-syllabus/session-syllabus.component';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
+import { latestRequest } from '../../core/utils/latest-request';
 
 @Component({
   selector: 'app-courses',
@@ -89,6 +90,9 @@ export class CoursesComponent implements OnInit {
   syllabusTopic = signal<Topic | null>(null);
   syllabus = signal<SessionSyllabus[]>([]);
   loadingSyllabus = signal<boolean>(false);
+  /** The level's sessions could not be read: said, with a retry. */
+  readonly syllabusFailed = signal(false);
+  private readonly syllabusRequest = latestRequest();
   /** Cached per level, so reopening does not refetch. */
   private syllabusCache = new Map<number, SessionSyllabus[]>();
   /** Session numbers currently expanded in the list. */
@@ -315,26 +319,38 @@ export class CoursesComponent implements OnInit {
 
     const cached = this.syllabusCache.get(level.id);
     if (cached) {
+      this.syllabusRequest.cancel();
+      this.loadingSyllabus.set(false);
+      this.syllabusFailed.set(false);
       this.syllabus.set(cached);
       return;
     }
 
     this.syllabus.set([]);
+    this.syllabusFailed.set(false);
     this.loadingSyllabus.set(true);
-    this.lmsService.getCourseLevelSyllabus(topic.id, level.id).subscribe({
-      next: (sessions) => {
-        this.syllabusCache.set(level.id, sessions || []);
-        // Guard against a slow response arriving after the user moved on.
-        if (this.syllabusLevel()?.id === level.id) {
+    this.lmsService
+      .getCourseLevelSyllabus(topic.id, level.id)
+      // Only the level open now: an older answer arriving late is dropped.
+      .pipe(this.syllabusRequest.latest())
+      .subscribe({
+        next: (sessions) => {
+          this.syllabusCache.set(level.id, sessions || []);
           this.syllabus.set(sessions || []);
-        }
-        this.loadingSyllabus.set(false);
-      },
-      error: () => {
-        // errorInterceptor reports it; the empty state says the rest.
-        this.loadingSyllabus.set(false);
-      },
-    });
+          this.loadingSyllabus.set(false);
+        },
+        // Not "no session content has been added", which a failure used to read as.
+        error: () => {
+          this.loadingSyllabus.set(false);
+          this.syllabusFailed.set(true);
+        },
+      });
+  }
+
+  retrySyllabus(): void {
+    const topic = this.syllabusTopic();
+    const level = this.syllabusLevel();
+    if (topic && level) this.openSyllabus(topic, level);
   }
 
   closeSyllabus(): void {

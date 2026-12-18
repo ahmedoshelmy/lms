@@ -44,7 +44,14 @@
   <!-- ── This week's teaching load ──────────────────────────────────────────
        Booked against offered against capped. Each was previously on a
        different screen, so nobody could see who was full and who had room. -->
-  @if (workload().length > 0) {
+  @if (workloadFailed()) {
+    <div class="mb-6 sm:mb-8">
+      <app-load-error
+        title="This week's teaching load could not be loaded"
+        (retry)="loadWorkload()"
+      />
+    </div>
+  } @else if (workload().length > 0) {
     <section
       class="mb-6 sm:mb-8 p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-xs"
     >
