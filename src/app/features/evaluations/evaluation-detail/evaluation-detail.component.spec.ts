@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import {
   EVALUATION_SECTIONS,
@@ -290,5 +290,48 @@ describe('A child there is no report to write for', () => {
 
     const labels = [...el.querySelectorAll('footer button')].map((b) => b.textContent!.trim());
     expect(labels).not.toContain('No report needed');
+  });
+});
+
+describe('Borrowing from the syllabus', () => {
+  interface Picker {
+    openSyllabus(): void;
+    pickLevel(levelId: number): void;
+    syllabus(): { title: string }[];
+  }
+
+  it('says the syllabus could not be loaded, rather than that none is published', () => {
+    const { fixture, el, lms } = render({ load: () => of(report({ topicId: 5 })) });
+    const getCourseLevels = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('down')))
+      .mockReturnValue(of([]));
+    Object.assign(lms, { getCourseLevels, getCourseLevelSyllabus: vi.fn(() => of([])) });
+
+    (fixture.componentInstance as unknown as Picker).openSyllabus();
+    fixture.detectChanges();
+
+    expect(el.textContent).not.toContain('No syllabus is published');
+    el.querySelector<HTMLButtonElement>('.syllabus .load-error__retry')!.click();
+    expect(getCourseLevels).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the level picked last, whichever level's sessions answer last", () => {
+    const { fixture, lms } = render({ load: () => of(report({ topicId: 5 })) });
+    const answers = new Map([
+      [2, new Subject<{ id: number; sessionNumber: number; title: string }[]>()],
+      [3, new Subject<{ id: number; sessionNumber: number; title: string }[]>()],
+    ]);
+    Object.assign(lms, {
+      getCourseLevelSyllabus: vi.fn((_topic: number, level: number) => answers.get(level)!),
+    });
+    const page = fixture.componentInstance as unknown as Picker;
+
+    page.pickLevel(2);
+    page.pickLevel(3);
+    answers.get(3)!.next([{ id: 1, sessionNumber: 1, title: 'Level 3 loops' }]);
+    answers.get(2)!.next([{ id: 2, sessionNumber: 1, title: 'Level 2 loops' }]);
+
+    expect(page.syllabus().map((s) => s.title)).toEqual(['Level 3 loops']);
   });
 });

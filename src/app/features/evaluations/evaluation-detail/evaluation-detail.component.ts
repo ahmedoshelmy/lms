@@ -27,6 +27,7 @@ import {
 } from '../../../core/interfaces/MonthlyEvaluation';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { reportingMonth } from '../../../core/utils/date.utils';
+import { latestRequest } from '../../../core/utils/latest-request';
 
 /**
  * One child's month, filled in as far as the school can fill it.
@@ -85,6 +86,10 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
   protected pickedLevelId = signal<number | null>(null);
   protected syllabus = signal<SessionSyllabus[]>([]);
   protected loadingSyllabus = signal(false);
+  /** The levels, or the level's sessions, could not be read: said, with a retry. */
+  protected readonly levelsFailed = signal(false);
+  protected readonly syllabusFailed = signal(false);
+  private readonly syllabusRequest = latestRequest();
 
   protected readonly monthLabel = computed(() => {
     const month = this.report()?.month;
@@ -253,16 +258,26 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
   protected openSyllabus(): void {
     this.showSyllabus.set(!this.showSyllabus());
 
-    const topicId = this.report()?.topicId;
-    if (!this.showSyllabus() || !topicId || this.levels().length > 0) return;
+    if (!this.showSyllabus() || this.levels().length > 0) return;
+    this.loadLevels();
+  }
 
+  protected loadLevels(): void {
+    const topicId = this.report()?.topicId;
+    if (!topicId) return;
+
+    this.levelsFailed.set(false);
     this.lms.getCourseLevels(topicId).subscribe({
       next: (levels) => {
         this.levels.set(levels ?? []);
         const current = this.report()?.courseLevelId ?? levels?.[0]?.id ?? null;
         if (current) this.pickLevel(current);
       },
-      error: () => this.levels.set([]),
+      // Not "no syllabus is published", which is what a failure used to read as.
+      error: () => {
+        this.levels.set([]);
+        this.levelsFailed.set(true);
+      },
     });
   }
 
@@ -272,16 +287,30 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
     if (!topicId) return;
 
     this.loadingSyllabus.set(true);
-    this.lms.getCourseLevelSyllabus(topicId, levelId).subscribe({
-      next: (sessions) => {
-        this.syllabus.set((sessions ?? []).sort((a, b) => a.sessionNumber - b.sessionNumber));
-        this.loadingSyllabus.set(false);
-      },
-      error: () => {
-        this.syllabus.set([]);
-        this.loadingSyllabus.set(false);
-      },
-    });
+    this.syllabusFailed.set(false);
+    this.syllabus.set([]);
+    this.lms
+      .getCourseLevelSyllabus(topicId, levelId)
+      // Clicking Level 2 and then Level 3 must show Level 3, whichever answers last.
+      .pipe(this.syllabusRequest.latest())
+      .subscribe({
+        next: (sessions) => {
+          this.syllabus.set(
+            [...(sessions ?? [])].sort((a, b) => a.sessionNumber - b.sessionNumber)
+          );
+          this.loadingSyllabus.set(false);
+        },
+        error: () => {
+          this.syllabus.set([]);
+          this.loadingSyllabus.set(false);
+          this.syllabusFailed.set(true);
+        },
+      });
+  }
+
+  protected retrySyllabus(): void {
+    const levelId = this.pickedLevelId();
+    if (levelId) this.pickLevel(levelId);
   }
 
   /** The level being browsed, for the heading on each borrowed paragraph. */

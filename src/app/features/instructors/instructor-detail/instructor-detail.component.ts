@@ -42,6 +42,7 @@ export class InstructorDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly detailRequest = latestRequest();
+  private readonly statsRequest = latestRequest();
 
   /** The page could not be loaded; shown instead of a blank page. */
   readonly loadFailed = signal(false);
@@ -124,10 +125,16 @@ export class InstructorDetailComponent implements OnInit {
   }
 
   loadStats(id: number): void {
-    this.lmsService.getInstructorStats(id).subscribe({
-      next: (data) => this.stats.set(data),
-      error: () => {},
-    });
+    // Another instructor's figures must never show under this one's name, nor
+    // stay up while theirs are on the way.
+    this.stats.set(null);
+    this.lmsService
+      .getInstructorStats(id)
+      .pipe(this.statsRequest.latest())
+      .subscribe({
+        next: (data) => this.stats.set(data),
+        error: () => {},
+      });
   }
 
   goBack(): void {
