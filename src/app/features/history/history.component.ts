@@ -21,6 +21,7 @@ import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { Course } from '../../core/interfaces/Course';
 import { ClockFormatService } from '../../core/services/clock-format.service';
 import { latestRequest } from '../../core/utils/latest-request';
+import { fromIsoDate, toIsoDate } from '../../core/utils/date.utils';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 
 @Component({
@@ -57,6 +58,23 @@ export class HistoryComponent implements OnInit {
   searchQuery = signal('');
   statusFilter = signal('All');
   groupFilter = signal<number | 'All'>('All');
+
+  /** How far back the session log reaches at first, and each "earlier" step. */
+  static readonly WindowDays = 90;
+
+  /**
+   * The first day of the session log, as "YYYY-MM-DD". Sent every time: the
+   * server answers the last 90 days when it is left out, and the page should
+   * say which days it is showing rather than leave that to a default.
+   */
+  readonly historyFrom = signal(
+    HistoryComponent.daysBefore(new Date(), HistoryComponent.WindowDays)
+  );
+
+  private static daysBefore(date: Date, days: number): string {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
+    return toIsoDate(start);
+  }
 
   groupsHistory = signal<GroupHistory[]>([]);
   sessionsHistory = signal<ScheduleSession[]>([]);
@@ -103,6 +121,7 @@ export class HistoryComponent implements OnInit {
     if (this.statusFilter() !== 'All') {
       filterObj.status = this.statusFilter();
     }
+    filterObj.from = this.historyFrom();
 
     this.lmsService
       .getSessionHistory(filterObj)
@@ -121,6 +140,20 @@ export class HistoryComponent implements OnInit {
     if (tab === 'sessions' && this.sessionsHistory().length === 0) {
       this.loadSessionsHistory();
     }
+  }
+
+  /** Reaches another 90 days further back. */
+  showEarlier(): void {
+    const from = fromIsoDate(this.historyFrom()) ?? new Date();
+    this.historyFrom.set(HistoryComponent.daysBefore(from, HistoryComponent.WindowDays));
+    this.loadSessionsHistory();
+  }
+
+  /** A day typed or picked in the "Since" box; anything that is not a date is ignored. */
+  setHistoryFrom(value: string): void {
+    if (!fromIsoDate(value) || value === this.historyFrom()) return;
+    this.historyFrom.set(value);
+    this.loadSessionsHistory();
   }
 
   onFilterChange(): void {

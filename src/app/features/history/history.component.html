@@ -270,12 +270,32 @@
             @if (filteredSessionsHistory().length === 0) {
               <tr>
                 <td colspan="6" class="text-center py-12 text-[var(--color-secondary)]">
-                  No sessions match the criteria.
+                  No sessions match the criteria since {{ historyFrom() | date: 'd MMM y' }}.
                 </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
+      <!-- The log covers a window, not all time: say which, and reach further back on request. -->
+      <div
+        class="flex flex-wrap items-center gap-3 p-4 border-t border-[var(--color-border)] text-sm text-[var(--color-secondary)]"
+      >
+        <label for="history-since" class="font-semibold">Since</label>
+        <input
+          id="history-since"
+          type="date"
+          [ngModel]="historyFrom()"
+          (ngModelChange)="setHistoryFrom($event)"
+          class="px-3 py-1.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+        />
+        <button
+          type="button"
+          class="px-3 py-1.5 rounded-lg border border-[var(--color-border)] font-semibold hover:bg-[var(--color-surface-hover)]"
+          (click)="showEarlier()"
+        >
+          Show 90 days earlier
+        </button>
       </div>
     </div>
   }
