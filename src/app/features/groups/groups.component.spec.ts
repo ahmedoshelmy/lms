@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GROUP_STATUS } from '../../core/interfaces/Group';
@@ -68,9 +68,68 @@ describe('GroupsComponent counting what each group has left', () => {
     expect(page.getRemainingSessions(group as never)).toBe(7);
   });
 
-  it('counts from the timetable when an older server does not send the count', () => {
-    const { getSchedule } = render([{ id: 3, name: 'G', courses: [] }]);
+  it('falls back to the courses, never to the timetable, when nothing is still to come', () => {
+    const group = {
+      id: 3,
+      name: 'G',
+      upcomingSessions: 0,
+      courses: [{ totalSessions: 12, currentSessionNumber: 9, status: 'Active' }],
+    };
+    const { page, getSchedule } = render([group]);
 
-    expect(getSchedule).toHaveBeenCalledTimes(1);
+    expect(getSchedule).not.toHaveBeenCalled();
+    expect(page.getRemainingSessions(group as never)).toBeGreaterThan(0);
+  });
+});
+
+describe('GroupsComponent saving', () => {
+  function setUp() {
+    const notify = { showWarn: vi.fn(), showSuccess: vi.fn(), showError: vi.fn() };
+    const createGroup = vi.fn(() => of({ id: 9, name: 'PY-090' }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: LmsService,
+          useValue: new Proxy(
+            { createGroup },
+            {
+              get: (target, key) =>
+                (target as Record<string | symbol, unknown>)[key] ?? (() => of([])),
+            }
+          ),
+        },
+        { provide: NotificationService, useValue: notify },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal({ id: 1, role: Role.Admin }), hasRole: () => true },
+        },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = TestBed.createComponent(GroupsComponent).componentInstance;
+    return { page, notify, createGroup };
+  }
+
+  it('does not announce classes on the timetable when none were asked for', () => {
+    const { page, notify } = setUp();
+    page.openCreateModal();
+    page.formAutoGenerateSessions.set(false);
+
+    page.executeSaveGroup();
+
+    const message = notify.showSuccess.mock.calls[0][0] as string;
+    expect(message).toContain('not been generated');
+    expect(message).not.toContain('on the timetable');
+  });
+
+  it('stops the spinner when there is no group to save to', () => {
+    const { page } = setUp();
+    page.modalMode.set('edit');
+    page.selectedGroupId.set(null as never);
+
+    page.executeSaveGroup();
+
+    expect(page.saving()).toBe(false);
   });
 });

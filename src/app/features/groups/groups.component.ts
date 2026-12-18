@@ -37,7 +37,6 @@ import {
   progressPercent,
   sessionsRemaining,
 } from '../../core/utils/course-progress.utils';
-import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { Room } from '../../core/interfaces/Availability';
 import { catchError, of } from 'rxjs';
 import { toIsoDate } from '../../core/utils/date.utils';
@@ -138,7 +137,6 @@ export class GroupsComponent implements OnInit {
   showInstructorConfirmModal = signal<boolean>(false);
   pendingInstructorName = signal<string>('');
   pendingRemainingSessions = signal<number>(0);
-  scheduleSessions = signal<ScheduleSession[]>([]);
 
   statusFilters = ['All', 'Running', 'Stopped', 'Completed', 'Archived'];
   statusOptions = GROUP_STATUS_OPTIONS;
@@ -453,24 +451,11 @@ export class GroupsComponent implements OnInit {
       next: (data) => {
         this.groups.set(data || []);
         this.loading.set(false);
-        // The server counts each group's classes still to come. An older one
-        // does not, and then the timetable is fetched to count them here.
-        if ((data || []).some((g) => g.upcomingSessions === undefined)) this.loadSchedule();
       },
       error: () => {
         this.loading.set(false);
         this.loadFailed.set(true);
       },
-    });
-  }
-
-  /** Only for a backend that does not count upcoming classes itself (see loadGroups). */
-  loadSchedule(): void {
-    // Only classes still to come are counted (getRemainingSessions), so only
-    // those are asked for. It used to download every class ever scheduled.
-    this.lmsService.getSchedule(new Date()).subscribe({
-      next: (data) => this.scheduleSessions.set(data || []),
-      error: () => {},
     });
   }
 
@@ -591,22 +576,9 @@ export class GroupsComponent implements OnInit {
 
   getRemainingSessions(group: Group | null): number {
     if (!group) return 0;
-    // Counted by the server, from scheduled classes still to come.
-    if (group.upcomingSessions !== undefined) {
-      if (group.upcomingSessions > 0) return group.upcomingSessions;
-      return (group.courses || []).reduce((sum, c) => sum + sessionsRemaining(c), 0);
-    }
-    const groupSchedule = this.scheduleSessions().filter(
-      (s) => s.groupId === group.id || s.groupName === group.name
-    );
-    if (groupSchedule.length > 0) {
-      const upcoming = groupSchedule.filter(
-        (s) => s.status !== 'Completed' && new Date(s.startsAt) >= new Date()
-      );
-      if (upcoming.length > 0) {
-        return upcoming.length;
-      }
-    }
+    // Counted by the server, from scheduled classes still to come; it always
+    // sends the count, so the timetable is never downloaded to work it out.
+    if (group.upcomingSessions) return group.upcomingSessions;
     return (group.courses || []).reduce((sum, c) => sum + sessionsRemaining(c), 0);
   }
 
@@ -685,9 +657,15 @@ export class GroupsComponent implements OnInit {
           // its timetable were on the board.
           if (createdGroup.warning) {
             this.notify.showWarn(createdGroup.warning);
-          } else {
+          } else if (payload.generateSessions) {
             this.notify.showSuccess(
               `Group "${createdGroup.name}" created, with its classes on the timetable.`
+            );
+          } else {
+            // Nobody asked for classes, so none were made: said so, rather
+            // than announcing a timetable that is not there.
+            this.notify.showSuccess(
+              `Group "${createdGroup.name}" created. Its classes have not been generated yet.`
             );
           }
           this.saving.set(false);
@@ -700,7 +678,11 @@ export class GroupsComponent implements OnInit {
       });
     } else {
       const id = this.selectedGroupId();
-      if (!id) return;
+      if (!id) {
+        // Nothing to save to; the button must not go on spinning.
+        this.saving.set(false);
+        return;
+      }
 
       const payload: UpdateGroupPayload = {
         name: this.formName,
