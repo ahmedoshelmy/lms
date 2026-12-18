@@ -11,8 +11,13 @@ export function sessionEnd(session: ScheduleSession): Date {
   return new Date(start + (session.durationMinutes || DEFAULT_MINUTES) * 60_000);
 }
 
-export function isCancelledSession(session: ScheduleSession): boolean {
-  return (session.status ?? '').toLowerCase().includes('cancel');
+/** Whether a status, as the server spells it, is a cancellation. */
+export function isCancelledStatus(status: string | null | undefined): boolean {
+  return (status ?? '').toLowerCase().includes('cancel');
+}
+
+export function isCancelledSession(session: { status?: string | null }): boolean {
+  return isCancelledStatus(session.status);
 }
 
 /**

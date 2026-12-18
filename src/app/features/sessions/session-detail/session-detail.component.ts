@@ -23,11 +23,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { AuthService } from '../../../core/services/auth.service';
 import { Role, parseRole } from '../../../core/interfaces/Role';
 import { User } from '../../../core/interfaces/User';
-import {
-  ScheduleSession,
-  SessionAttendanceItem,
-  UpdateSessionPayload,
-} from '../../../core/interfaces/ScheduleSession';
+import { ScheduleSession, SessionAttendanceItem } from '../../../core/interfaces/ScheduleSession';
 import { getSessionCode, getSessionDisplayTopic } from '../../../core/utils/session-code.utils';
 import {
   cancellationNote,
@@ -41,14 +37,24 @@ import {
   buildRegisterPayload,
   registerNotYetOpen,
 } from '../../../core/utils/attendance.utils';
-import { SessionStatus } from '../../../core/enums/SessionStatus';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { Candidate } from '../../../core/interfaces/Sales';
 import { SessionSyllabusComponent } from '../../../shared/components/session-syllabus/session-syllabus.component';
 import { CancelSessionDialogComponent } from '../../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
-import { fromIsoDate, toIsoDate } from '../../../core/utils/date.utils';
-import { isSameSchoolWeek } from '../../../core/utils/week.utils';
+import {
+  RESTORE_QUESTION,
+  buildSessionTimes,
+  cancelLabel,
+  cancelledMessage,
+  movesToLaterWeek,
+  restorePayload,
+  sessionToForm,
+  sessionUpdatePayload,
+  toggledCancelStatus,
+} from '../../../core/utils/session-form.utils';
+import { isCancelledStatus } from '../../../core/utils/session-slots.utils';
+import { initials } from '../../../core/utils/initials.utils';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { KEPT_AND_CANCELLED, deleteOutcome } from '../../../core/utils/session-delete.utils';
 import { StudentPickerComponent } from '../../../shared/components/student-picker/student-picker.component';
@@ -74,13 +80,6 @@ export interface StudentAttendanceRecord {
    */
   taskDone?: boolean | null;
   assignmentDone?: boolean | null;
-}
-
-function sessionStatusToApiEnum(statusStr: string): number {
-  const norm = (statusStr || '').toLowerCase();
-  if (norm.includes('cancel')) return SessionStatus.Cancelled;
-  if (norm.includes('completed')) return SessionStatus.Completed;
-  return SessionStatus.Scheduled;
 }
 
 /** A line of the register as the server has it. */
@@ -208,18 +207,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   showFutureWeekConfirmModal = signal<boolean>(false);
 
   /** Names the class in the cancellation dialog, so nobody cancels the wrong one. */
-  readonly cancelLabel = computed(() => {
-    const s = this.session();
-    if (!s) return 'This class';
-    const when = s.startsAt
-      ? new Date(s.startsAt).toLocaleDateString('en-GB', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-        })
-      : '';
-    return `${s.groupName ?? 'This class'} on ${when}`.trim();
-  });
+  readonly cancelLabel = computed(() => cancelLabel(this.session()));
   showDeleteModal = signal<boolean>(false);
 
   readonly isInstructor = computed(() => this.auth.hasRole(Role.Instructor));
@@ -240,14 +228,9 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     return this.records().find((r) => r.studentId === me) ?? null;
   });
 
-  readonly isEditCancelled = computed(() =>
-    (this.editStatus() ?? '').toLowerCase().includes('cancel')
-  );
+  readonly isEditCancelled = computed(() => isCancelledStatus(this.editStatus()));
 
-  readonly isCancelled = computed(() => {
-    const s = this.session();
-    return s ? (s.status ?? '').toLowerCase().includes('cancel') : false;
-  });
+  readonly isCancelled = computed(() => isCancelledStatus(this.session()?.status));
 
   /** Why this class was called off, where it was. */
   readonly cancellation = computed(() => {
@@ -763,12 +746,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   initials(name: string): string {
-    return (name || '')
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name);
   }
 
   // ── Edit Session CRUD ──────────────────────────────────────────────
@@ -777,28 +755,12 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     const s = this.session();
     if (!s) return;
 
-    this.editInstructorId.set(s.instructorId ?? 0);
-    this.editStatus.set(s.status ?? 'Scheduled');
-
-    if (s.startsAt) {
-      const d = new Date(s.startsAt);
-      this.editDate.set(toIsoDate(d));
-      this.editStartTime.set(
-        `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
-      );
-    }
-    if (s.endsAt) {
-      const d = new Date(s.endsAt);
-      this.editEndTime.set(
-        `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
-      );
-    } else if (s.startsAt) {
-      const endMs = new Date(s.startsAt).getTime() + (s.durationMinutes || 60) * 60 * 1000;
-      const d = new Date(endMs);
-      this.editEndTime.set(
-        `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
-      );
-    }
+    const form = sessionToForm(s);
+    this.editInstructorId.set(form.instructorId);
+    this.editStatus.set(form.status);
+    if (form.date !== undefined) this.editDate.set(form.date);
+    if (form.startTime !== undefined) this.editStartTime.set(form.startTime);
+    if (form.endTime !== undefined) this.editEndTime.set(form.endTime);
 
     if (this.canEdit() && this.instructors().length === 0) {
       this.loadInstructors();
@@ -825,14 +787,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   toggleEditCancelStatus(): void {
-    const originalStatus = this.session()?.status ?? 'Scheduled';
-    if (this.isEditCancelled()) {
-      this.editStatus.set(
-        originalStatus.toLowerCase().includes('cancel') ? 'Scheduled' : originalStatus
-      );
-    } else {
-      this.editStatus.set('Cancelled');
-    }
+    this.editStatus.set(toggledCancelStatus(this.editStatus(), this.session()?.status));
   }
 
   saveSessionChanges(): void {
@@ -845,14 +800,9 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       return;
     }
 
-    if (this.editDate() && s.startsAt) {
-      const originalDate = new Date(s.startsAt);
-      const newDate = fromIsoDate(this.editDate()) ?? new Date(this.editDate());
-
-      if (!isSameSchoolWeek(originalDate, newDate) && newDate > originalDate) {
-        this.showFutureWeekConfirmModal.set(true);
-        return;
-      }
+    if (movesToLaterWeek(s, this.editDate())) {
+      this.showFutureWeekConfirmModal.set(true);
+      return;
     }
 
     this.executeSessionSave();
@@ -880,44 +830,12 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     }
     this.saving.set(true);
 
-    let computedStartsAt = s.startsAt;
-    let computedEndsAt = s.endsAt;
-    let computedDurationMinutes = s.durationMinutes;
-
-    if (this.editDate() && this.editStartTime()) {
-      const [sHours, sMins] = this.editStartTime().split(':').map(Number);
-      const startDateObj = fromIsoDate(this.editDate()) ?? new Date(this.editDate());
-      startDateObj.setHours(sHours || 0, sMins || 0, 0, 0);
-      computedStartsAt = startDateObj.toISOString();
-
-      if (this.editEndTime()) {
-        const [eHours, eMins] = this.editEndTime().split(':').map(Number);
-        const endDateObj = fromIsoDate(this.editDate()) ?? new Date(this.editDate());
-        endDateObj.setHours(eHours || 0, eMins || 0, 0, 0);
-        computedEndsAt = endDateObj.toISOString();
-
-        const diffMinutes = Math.round(
-          (endDateObj.getTime() - startDateObj.getTime()) / (60 * 1000)
-        );
-        if (diffMinutes > 0) {
-          computedDurationMinutes = diffMinutes;
-        }
-      }
-    }
-
-    const numericStatus = sessionStatusToApiEnum(this.editStatus());
+    const times = buildSessionTimes(s, this.editDate(), this.editStartTime(), this.editEndTime());
+    const payload = sessionUpdatePayload(s, times, this.editInstructorId(), this.editStatus());
 
     if (this.applyForwardToRemaining()) {
       this.lms
-        .applySessionForward(s.id, {
-          topic: s.topic || '',
-          instructorId: this.editInstructorId() || s.instructorId || 0,
-          startsAt: computedStartsAt,
-          endsAt: computedEndsAt,
-          location: s.location || '',
-          status: numericStatus,
-          updateGroupSchedule: this.moveWeeklySlot(),
-        })
+        .applySessionForward(s.id, { ...payload, updateGroupSchedule: this.moveWeeklySlot() })
         .subscribe({
           next: (updated) => {
             this.saving.set(false);
@@ -932,15 +850,6 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
           },
         });
     } else {
-      const payload: UpdateSessionPayload = {
-        topic: s.topic || '',
-        instructorId: this.editInstructorId() || s.instructorId || 0,
-        startsAt: computedStartsAt,
-        endsAt: computedEndsAt,
-        location: s.location || '',
-        status: numericStatus,
-      };
-
       this.lms.updateSession(s.id, payload).subscribe({
         next: (updated) => {
           this.saving.set(false);
@@ -952,9 +861,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
             instructorId: this.editInstructorId(),
             instructorName: newInstructor?.name ?? s.instructorName,
             status: this.editStatus(),
-            startsAt: computedStartsAt,
-            endsAt: computedEndsAt,
-            durationMinutes: computedDurationMinutes,
+            ...times,
           };
           this.session.set(merged);
           this.isEditing.set(false);
@@ -981,11 +888,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       next: (updated) => {
         this.saving.set(false);
         this.showCancelDialog.set(false);
-        this.notify.showSuccess(
-          payload.shiftUpcomingSchedule
-            ? 'Class cancelled, and the rest of the course moved back a week.'
-            : 'Class cancelled.'
-        );
+        this.notify.showSuccess(cancelledMessage(payload.shiftUpcomingSchedule));
         this.session.set({ ...s, ...updated, status: 'Cancelled' });
         this.editStatus.set('Cancelled');
         this.isEditing.set(false);
@@ -1003,47 +906,27 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
    * somebody is about to cancel a live class, so the one state nobody could
    * find was the one they wanted.
    *
-   * Sends the status and nothing else: the class is going ahead as it stood,
-   * and any other change is a separate edit.
-   *
-   * Scheduled, not Completed, on purpose. Taking the register is what
-   * completes a class, and the server only does that for one that is
-   * Scheduled (AttendanceService.CompleteSessionIfScheduledAsync).
+   * Sends the status and nothing else (restorePayload): the class is going
+   * ahead as it stood, and any other change is a separate edit. Scheduled, not
+   * Completed: the server completes a class when its register is taken
+   * (AttendanceService.CompleteSessionIfScheduledAsync).
    */
   async restoreSession(): Promise<void> {
     const s = this.session();
     if (!s || !this.isCancelled() || this.saving()) return;
 
-    const confirmed = await this.confirm.ask({
-      header: 'Put this class back on?',
-      message:
-        'It goes back to scheduled, the register opens, and everyone on it is told ' +
-        'it is going ahead after all. If cancelling it also moved the rest of the ' +
-        'course back a week, that stays moved.',
-      acceptLabel: 'Put it back on',
-      rejectLabel: 'Leave it cancelled',
-    });
-    if (!confirmed) return;
+    if (!(await this.confirm.ask(RESTORE_QUESTION))) return;
 
     this.saving.set(true);
-    this.lms
-      .updateSession(s.id, {
-        topic: s.topic || '',
-        instructorId: s.instructorId || 0,
-        startsAt: s.startsAt,
-        endsAt: s.endsAt,
-        location: s.location || '',
-        status: SessionStatus.Scheduled,
-      })
-      .subscribe({
-        next: (updated) => {
-          this.saving.set(false);
-          this.notify.showSuccess('The class is back on. Everyone on it has been told.');
-          this.session.set({ ...s, ...updated, status: 'Scheduled' });
-          this.editStatus.set('Scheduled');
-        },
-        error: () => this.saving.set(false),
-      });
+    this.lms.updateSession(s.id, restorePayload(s)).subscribe({
+      next: (updated) => {
+        this.saving.set(false);
+        this.notify.showSuccess('The class is back on. Everyone on it has been told.');
+        this.session.set({ ...s, ...updated, status: 'Scheduled' });
+        this.editStatus.set('Scheduled');
+      },
+      error: () => this.saving.set(false),
+    });
   }
 
   confirmDeleteSession(): void {
