@@ -92,10 +92,10 @@ describe('LmsService requests', () => {
     http.expectOne(`${API}/groups/options`).flush([]);
 
     // /instructors and /schedule/instructors were the same people, fetched and
-    // kept twice. One list now, without emails.
+    // kept twice. One list now.
     lms.getInstructors().subscribe();
     lms.getInstructors().subscribe();
-    http.expectOne(`${API}/schedule/instructors`).flush([]);
+    http.expectOne(`${API}/instructors`).flush([]);
   });
 
   it('availability', () => {

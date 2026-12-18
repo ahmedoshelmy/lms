@@ -188,17 +188,18 @@ export class LmsService {
   }
 
   /**
-   * The instructors still working here, for every picker and filter: id, name
-   * and role, nothing else. Staff only (a student gets an empty list).
+   * The instructors still working here, for every picker and filter.
    *
    * One list, kept once. /instructors and /schedule/instructors used to be
-   * fetched and cached side by side for the same people; this is the one that
-   * carries no email or phone, which no picker needs. The instructors page,
-   * which manages the accounts, uses {@link getAllInstructorAccounts}.
+   * fetched and cached side by side for the same people. This is the one
+   * that serves every caller: staff get the account as it stands (the email
+   * that tells two Ahmeds apart, the weekly limit Availability shows), and
+   * the server gives anybody else id, name and role only. The instructors
+   * page, which manages the accounts, uses {@link getAllInstructorAccounts}.
    */
   getInstructors(): Observable<User[]> {
     return this.cache.get(`instructors:${this.getApiUrl()}`, () =>
-      this.http.get<User[]>(`${this.getApiUrl()}/schedule/instructors`)
+      this.http.get<User[]>(`${this.getApiUrl()}/instructors`)
     );
   }
 
