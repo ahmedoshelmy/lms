@@ -35,11 +35,6 @@ export function markToApiStatus(mark: RegisterMark): AttendanceStatus | null {
   }
 }
 
-/** How many children on the register have not been marked yet. */
-export function unmarkedCount(lines: readonly RegisterLine[]): number {
-  return lines.filter((line) => markToApiStatus(line.status) === null).length;
-}
-
 /**
  * The register as the server takes it, or null while anybody is still
  * unmarked. A register is sent whole or not at all: leaving the unmarked out

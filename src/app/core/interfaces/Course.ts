@@ -9,13 +9,3 @@ export interface Course {
   groupCount: number;
   studentCount: number;
 }
-
-export interface CreateCoursePayload {
-  title: string;
-  description: string;
-  topic: string;
-  level: string;
-  sessionCount: string;
-}
-
-export type UpdateCoursePayload = CreateCoursePayload;

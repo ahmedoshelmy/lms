@@ -7,10 +7,6 @@ export interface User {
   phone?: string;
   role: Role;
   accessToken?: string;
-  bio?: string;
-  avatarUrl?: string;
-  location?: string;
-  title?: string;
 
   /**
    * Students only: every group they are in now. A child may be learning two

@@ -5,7 +5,6 @@ import {
   buildRegisterPayload,
   markToApiStatus,
   registerNotYetOpen,
-  unmarkedCount,
 } from './attendance.utils';
 
 describe('markToApiStatus', () => {
@@ -45,18 +44,6 @@ describe('buildRegisterPayload', () => {
 
   it('accepts an empty register', () => {
     expect(buildRegisterPayload([])).toEqual([]);
-  });
-});
-
-describe('unmarkedCount', () => {
-  it('counts only the children nobody has marked', () => {
-    const lines: RegisterLine[] = [
-      { studentId: 1, status: 'Pending' },
-      { studentId: 2, status: 'Late' },
-      { studentId: 3, status: 'Pending' },
-    ];
-
-    expect(unmarkedCount(lines)).toBe(2);
   });
 });
 

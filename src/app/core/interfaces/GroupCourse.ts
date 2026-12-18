@@ -46,8 +46,3 @@ export interface GroupCourseUpdateItemDto {
   totalSessions?: number;
   isActive?: boolean;
 }
-
-export interface UpdateCurrentSessionNumberDto {
-  newCurrentSessionNumber: number;
-  confirmDeleteUpcomingSessions?: boolean;
-}

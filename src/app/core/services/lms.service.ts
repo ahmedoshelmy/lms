@@ -12,13 +12,7 @@ import {
 } from '../interfaces/User';
 import { StudentDetails } from '../interfaces/StudentDetails';
 import { InstructorDetails, InstructorStats } from '../interfaces/InstructorDetails';
-import {
-  CreateAttendanceDto,
-  AttendanceResponseDto,
-  UpdateAttendanceDto,
-  AttendanceSummaryDto,
-  RegisterComplianceReport,
-} from '../interfaces/Attendance';
+import { AttendanceSummaryDto, RegisterComplianceReport } from '../interfaces/Attendance';
 
 import { ClockCheck } from '../interfaces/ClockCheck';
 import { Course } from '../interfaces/Course';
@@ -40,7 +34,7 @@ import {
   CancelUpcomingSessionsResult,
   GroupSummary,
 } from '../interfaces/Group';
-import { UpdateCurrentSessionNumberDto } from '../interfaces/GroupCourse';
+
 import { DashboardOverview } from '../interfaces/DashboardOverview';
 import {
   ExcuseEvaluation,
@@ -67,7 +61,6 @@ import {
   SessionCatalogueEntry,
   SessionSyllabus,
   StudentSessionSummary,
-  UpsertSessionSyllabusPayload,
 } from '../interfaces/SessionSyllabus';
 import {
   AvailabilityRequest,
@@ -361,10 +354,6 @@ export class LmsService {
     return this.topicsList<Topic>();
   }
 
-  getTopic(id: number): Observable<Topic> {
-    return this.http.get<Topic>(`${this.getApiUrl()}/topics/${id}`);
-  }
-
   createTopic(payload: CreateTopicPayload): Observable<Topic> {
     return this.http.post<Topic>(`${this.getApiUrl()}/topics`, payload);
   }
@@ -487,28 +476,6 @@ export class LmsService {
       {
         params: query({ confirmDeleteSessions: confirmDeleteSessions || undefined }),
       }
-    );
-  }
-
-  updateGroupCourseSessions(
-    groupId: number,
-    groupCourseId: number,
-    totalSessions: number
-  ): Observable<GroupDetail> {
-    return this.http.put<GroupDetail>(
-      `${this.getApiUrl()}/groups/${groupId}/courses/${groupCourseId}/sessions`,
-      { totalSessions }
-    );
-  }
-
-  updateGroupCurrentSessionNumber(
-    groupId: number,
-    groupCourseId: number,
-    payload: UpdateCurrentSessionNumberDto
-  ): Observable<GroupDetail> {
-    return this.http.put<GroupDetail>(
-      `${this.getApiUrl()}/groups/${groupId}/courses/${groupCourseId}/session-number`,
-      payload
     );
   }
 
@@ -677,34 +644,7 @@ export class LmsService {
     );
   }
 
-  /** Creates or replaces one session of a course level's syllabus. */
-  upsertCourseLevelSession(
-    topicId: number,
-    levelId: number,
-    sessionNumber: number,
-    payload: UpsertSessionSyllabusPayload
-  ): Observable<SessionSyllabus> {
-    return this.http.put<SessionSyllabus>(
-      `${this.getApiUrl()}/Topics/${topicId}/levels/${levelId}/sessions/${sessionNumber}`,
-      payload
-    );
-  }
-
   // ─── Attendance ───────────────────────────────────────────────────────────
-
-  getSessionAttendance(sessionId: number): Observable<AttendanceResponseDto[]> {
-    return this.http.get<AttendanceResponseDto[]>(
-      `${this.getApiUrl()}/Attendance/session/${sessionId}`
-    );
-  }
-
-  createAttendance(payload: CreateAttendanceDto): Observable<AttendanceResponseDto> {
-    return this.http.post<AttendanceResponseDto>(`${this.getApiUrl()}/Attendance`, payload);
-  }
-
-  updateAttendance(id: number, payload: UpdateAttendanceDto): Observable<AttendanceResponseDto> {
-    return this.http.put<AttendanceResponseDto>(`${this.getApiUrl()}/Attendance/${id}`, payload);
-  }
 
   saveBulkAttendance(sessionId: number, records: BulkAttendanceItem[]): Observable<unknown> {
     return this.http.post(`${this.getApiUrl()}/Attendance/session/${sessionId}`, records);

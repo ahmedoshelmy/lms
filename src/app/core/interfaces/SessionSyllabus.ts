@@ -32,22 +32,6 @@ export interface SessionSyllabus {
   updatedAt?: string | null;
 }
 
-/** Fields an admin may change on a syllabus entry. */
-export interface UpsertSessionSyllabusPayload {
-  title: string;
-  content?: string | null;
-  keyConcepts: string[];
-  activities: string[];
-  task?: string | null;
-  steamTopic?: string | null;
-  steamVideoUrls: string[];
-  kahootUrl?: string | null;
-  materialUrl?: string | null;
-  parentSummary?: string | null;
-  parentHomeActivity?: string | null;
-  isPublished: boolean;
-}
-
 /**
  * One session a student has sat, with the published summary of what it covered.
  *

@@ -20,13 +20,6 @@ export const GROUP_STATUS_OPTIONS: { label: string; value: number }[] = Object.e
   GROUP_STATUS
 ).map(([label, value]) => ({ label, value }));
 
-export const GROUP_STATUS_LABELS: Record<number, string> = {
-  1: 'Running',
-  2: 'Stopped',
-  3: 'Completed',
-  4: 'Archived',
-};
-
 export interface GroupStudent {
   studentId: number;
   studentName: string;
