@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ThemeService } from './core/services/theme.service';
-import { purgeLegacyAttendanceCache } from './core/utils/legacy-storage.utils';
+
 import { PwaService } from './core/services/pwa.service';
 
 @Component({
@@ -28,9 +28,6 @@ export class AppComponent {
     afterNextRender(() => {
       this.themeService.applyTheme();
 
-      // Register copies older versions kept in the browser. Runs in the browser
-      // only, like everything in afterNextRender.
-      purgeLegacyAttendanceCache(localStorage);
 
       // Offline and update notices, the install offer, and the service worker.
       this.pwa.start();
