@@ -65,3 +65,17 @@ export function buildRegisterPayload(lines: readonly RegisterLine[]): BulkAttend
 
   return payload;
 }
+
+/**
+ * How long before a class its register can be taken. The server refuses a
+ * register write for a class that starts later than this from now
+ * (AttendanceService), so the page closes the register on the same rule.
+ */
+export const REGISTER_OPENS_MINUTES_BEFORE = 30;
+
+/** Whether a class starts too far ahead for its register to be taken yet. */
+export function registerNotYetOpen(startsAt: string, now: number = Date.now()): boolean {
+  const start = new Date(startsAt).getTime();
+  if (Number.isNaN(start)) return false;
+  return start - now > REGISTER_OPENS_MINUTES_BEFORE * 60 * 1000;
+}

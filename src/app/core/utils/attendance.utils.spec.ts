@@ -4,6 +4,7 @@ import {
   RegisterLine,
   buildRegisterPayload,
   markToApiStatus,
+  registerNotYetOpen,
   unmarkedCount,
 } from './attendance.utils';
 
@@ -56,5 +57,20 @@ describe('unmarkedCount', () => {
     ];
 
     expect(unmarkedCount(lines)).toBe(2);
+  });
+});
+
+describe('registerNotYetOpen', () => {
+  const now = new Date(2026, 11, 19, 10, 0).getTime();
+  const at = (minutesFromNow: number) => new Date(now + minutesFromNow * 60_000).toISOString();
+
+  it('opens the register half an hour before the class, as the server does', () => {
+    expect(registerNotYetOpen(at(31), now)).toBe(true);
+    expect(registerNotYetOpen(at(30), now)).toBe(false);
+    expect(registerNotYetOpen(at(5), now)).toBe(false);
+  });
+
+  it('keeps it open once the class has started', () => {
+    expect(registerNotYetOpen(at(-90), now)).toBe(false);
   });
 });

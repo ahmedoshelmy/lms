@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   OnInit,
@@ -728,8 +729,15 @@ export class GroupsComponent implements OnInit {
         this.groupToDelete.set(null);
         this.loadGroups();
       },
-      error: () => {
+      // A group that has taught anything is refused (409); the interceptor gives
+      // the server's reason, which points to stopping or archiving it instead.
+      // Asking again would only be refused again, so the question closes.
+      error: (err: unknown) => {
         this.saving.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.showDeleteConfirmModal.set(false);
+          this.groupToDelete.set(null);
+        }
       },
     });
   }

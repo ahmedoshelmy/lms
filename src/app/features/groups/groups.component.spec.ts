@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it, vi } from 'vitest';
 import { GROUP_STATUS } from '../../core/interfaces/Group';
 import { Role } from '../../core/interfaces/Role';
@@ -131,5 +132,44 @@ describe('GroupsComponent saving', () => {
     page.executeSaveGroup();
 
     expect(page.saving()).toBe(false);
+  });
+});
+
+describe('GroupsComponent deleting a group that has taught', () => {
+  it('keeps the group listed and closes the question when the server refuses', () => {
+    const deleteGroup = vi.fn(() =>
+      throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Archive it.' } }))
+    );
+    const getGroups = vi.fn(() => of([]));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: LmsService,
+          useValue: new Proxy(
+            { deleteGroup, getGroups },
+            {
+              get: (target, key) =>
+                (target as Record<string | symbol, unknown>)[key] ?? (() => of([])),
+            }
+          ),
+        },
+        { provide: NotificationService, useValue: { showWarn: vi.fn(), showSuccess: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal({ id: 1, role: Role.Admin }), hasRole: () => true },
+        },
+      ],
+    });
+    const page = TestBed.createComponent(GroupsComponent).componentInstance;
+    page.groupToDelete.set({ id: 3, name: 'PY-084' } as never);
+    page.showDeleteConfirmModal.set(true);
+
+    page.deleteGroup();
+
+    expect(deleteGroup).toHaveBeenCalledWith(3);
+    expect(page.showDeleteConfirmModal()).toBe(false);
+    expect(page.saving()).toBe(false);
+    expect(getGroups).not.toHaveBeenCalled();
   });
 });

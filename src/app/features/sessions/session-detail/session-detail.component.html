@@ -383,7 +383,9 @@
                   }
                 </span>
               } @else if (isUpcoming()) {
-                <span>Session not yet started</span>
+                <span>
+                  The register opens {{ registerOpensMinutesBefore }} minutes before the class
+                </span>
               } @else {
                 <span>Only the class's instructor or operations can take this register</span>
               }

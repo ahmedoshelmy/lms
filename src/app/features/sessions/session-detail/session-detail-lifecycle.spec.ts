@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
@@ -133,5 +134,49 @@ describe('The session page', () => {
     page.resetChanges();
 
     expect(page.records().map((r) => r.studentId)).toEqual([21]);
+  });
+});
+
+describe('When the register opens', () => {
+  const startingIn = (minutes: number) => (id: number) =>
+    of({
+      ...session(id),
+      startsAt: new Date(Date.now() + minutes * 60_000).toISOString(),
+    } as ScheduleSession);
+
+  it('is open for a class starting in twenty minutes, as the server allows', () => {
+    const { page } = render(startingIn(20));
+
+    expect(page.isUpcoming()).toBe(false);
+    expect(page.isAttendanceDisabled()).toBe(false);
+  });
+
+  it('is closed for a class later today, which the server would refuse', () => {
+    const { page, el, fixture } = render(startingIn(120));
+    fixture.detectChanges();
+
+    expect(page.isAttendanceDisabled()).toBe(true);
+    expect(el.textContent).toContain('The register opens 30 minutes before the class');
+  });
+});
+
+describe('Deleting a taught class', () => {
+  it('stays on the class when the server refuses, and closes the question', () => {
+    const { page, navigate } = render((id) => of(session(id)));
+    const deleteSession = vi.fn(() =>
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { message: 'This class was taught.' } })
+      )
+    );
+    Object.assign(TestBed.inject(LmsService), { deleteSession });
+
+    page.showDeleteModal.set(true);
+    page.confirmDeleteSession();
+
+    expect(deleteSession).toHaveBeenCalledWith(7);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(page.showDeleteModal()).toBe(false);
+    expect(page.deleting()).toBe(false);
+    expect(page.session()?.status).toBe('Scheduled');
   });
 });

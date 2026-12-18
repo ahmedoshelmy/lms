@@ -3,18 +3,20 @@ import {
   DestroyRef,
   HostListener,
   OnInit,
+  PLATFORM_ID,
   inject,
   signal,
   computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, of } from 'rxjs';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -33,7 +35,12 @@ import {
   isOnHold,
 } from '../../../core/utils/cancellation.utils';
 import { CancelSessionPayload } from '../../../core/interfaces/History';
-import { RegisterMark, buildRegisterPayload } from '../../../core/utils/attendance.utils';
+import {
+  REGISTER_OPENS_MINUTES_BEFORE,
+  RegisterMark,
+  buildRegisterPayload,
+  registerNotYetOpen,
+} from '../../../core/utils/attendance.utils';
 import { SessionStatus } from '../../../core/enums/SessionStatus';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { Candidate } from '../../../core/interfaces/Sales';
@@ -144,6 +151,20 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   private operations = inject(OperationsService);
   private readonly sessionRequest = latestRequest();
 
+  /**
+   * The time, kept current while the page is open, so a register that was not
+   * open yet opens by itself half an hour before the class.
+   */
+  private readonly now = signal(Date.now());
+  protected readonly registerOpensMinutesBefore = REGISTER_OPENS_MINUTES_BEFORE;
+
+  constructor() {
+    if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      const tick = setInterval(() => this.now.set(Date.now()), 30_000);
+      this.destroyRef.onDestroy(() => clearInterval(tick));
+    }
+  }
+
   session = signal<ScheduleSession | null>(null);
   records = signal<StudentAttendanceRecord[]>([]);
   loading = signal(true);
@@ -249,13 +270,15 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     return isOnHold(s?.status, s?.groupStatus);
   });
 
+  /**
+   * Too early to take the register: the class starts more than half an hour
+   * from now. The server refuses a register before then, so the page does too.
+   * It used to mean "after today", which offered a register the server then
+   * turned down all morning, and closed none of the ones it would refuse.
+   */
   readonly isUpcoming = computed(() => {
     const s = this.session();
-    if (!s) return false;
-    const start = new Date(s.startsAt);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-    return start.getTime() > todayEnd.getTime();
+    return !!s && registerNotYetOpen(s.startsAt, this.now());
   });
 
   /**
@@ -1062,8 +1085,14 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
         this.isDirty.set(false);
         this.router.navigate(['/schedule']);
       },
-      error: () => {
+      // A taught class with a register is refused (409) and its reason shown by
+      // the error interceptor. The class is still here, so the page stays on it;
+      // the dialog closes, since asking again would only be refused again.
+      error: (err: unknown) => {
         this.deleting.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.showDeleteModal.set(false);
+        }
       },
     });
   }

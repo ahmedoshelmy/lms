@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   input,
@@ -420,8 +421,13 @@ export class SessionDetailPanelComponent {
         this.sessionDeleted.emit(s.id);
         this.closed.emit();
       },
-      error: () => {
+      // Refused (409) for a taught class with a register: the interceptor says
+      // why, the class stays on the timetable, and asking again would not help.
+      error: (err: unknown) => {
         this.deleting.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.showDeleteConfirmModal.set(false);
+        }
       },
     });
   }

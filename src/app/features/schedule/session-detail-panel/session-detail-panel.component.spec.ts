@@ -245,3 +245,39 @@ describe('editing a class in the panel', () => {
     expect(link?.getAttribute('href')).toBe('/sessions/7');
   });
 });
+
+describe('deleting a taught class from the panel', () => {
+  it('keeps the class on the timetable when the server refuses, and closes the question', () => {
+    const deleteSession = vi.fn(() =>
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { message: 'This class was taught.' } })
+      )
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LmsService, useValue: { getInstructors: () => of([]), deleteSession } },
+        { provide: NotificationService, useValue: { showSuccess: vi.fn(), showWarn: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: { hasRole: () => true, getUserId: () => 1, canAccess: () => true },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(SessionDetailPanelComponent);
+    fixture.componentRef.setInput('session', SESSION);
+    const panel = fixture.componentInstance;
+    const deleted: number[] = [];
+    const closed: unknown[] = [];
+    panel.sessionDeleted.subscribe((id) => deleted.push(id));
+    panel.closed.subscribe((v) => closed.push(v));
+
+    panel.showDeleteConfirmModal.set(true);
+    panel.confirmDelete();
+
+    expect(deleteSession).toHaveBeenCalledWith(7);
+    expect(deleted).toEqual([]);
+    expect(closed).toEqual([]);
+    expect(panel.showDeleteConfirmModal()).toBe(false);
+  });
+});
