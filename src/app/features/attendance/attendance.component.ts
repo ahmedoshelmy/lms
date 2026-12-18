@@ -4,16 +4,15 @@ import {
   inject,
   signal,
   computed,
-  PLATFORM_ID,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { SelectModule } from 'primeng/select';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { LmsService } from '../../core/services/lms.service';
-import { NotificationService } from '../../core/services/notification.service';
+
 import { AuthService } from '../../core/services/auth.service';
 import { Role, parseRole } from '../../core/interfaces/Role';
 import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
@@ -84,10 +83,7 @@ export class AttendanceComponent implements OnInit {
   protected readonly clock = inject(ClockFormatService);
 
   private lms = inject(LmsService);
-  private notify = inject(NotificationService);
   private auth = inject(AuthService);
-  private route = inject(ActivatedRoute);
-  private platformId = inject(PLATFORM_ID);
 
   readonly isAdmin = computed(() => this.auth.hasRole(Role.Admin));
 
@@ -350,32 +346,6 @@ export class AttendanceComponent implements OnInit {
     return this.clock.time(iso);
   }
 
-  formatDate(iso?: string): string {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
-  }
-
-  formatFullDate(iso?: string): string {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
-      weekday: 'long',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-
-  getStatusBadgeClass(status: string): string {
-    const norm = (status ?? '').toLowerCase();
-    if (norm.includes('completed')) return 'status-completed';
-    if (norm.includes('cancel')) return 'status-cancelled';
-    return 'status-scheduled';
-  }
-
   getAttendanceBadge(s: ScheduleSession): { label: string; css: string; icon: string } {
     const status = (s.status || '').toLowerCase();
     if (status.includes('cancel')) {
@@ -417,19 +387,5 @@ export class AttendanceComponent implements OnInit {
     const att = this.getAttendanceBadge(s);
     if (att.label === 'Attendance Pending') return 'var(--color-warning)';
     return 'var(--color-success)';
-  }
-
-  isToday(iso: string): boolean {
-    const d = new Date(iso);
-    const now = new Date();
-    return (
-      d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate()
-    );
-  }
-
-  isPast(iso: string): boolean {
-    return new Date(iso).getTime() < new Date().getTime();
   }
 }

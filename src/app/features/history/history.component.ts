@@ -226,17 +226,4 @@ export class HistoryComponent implements OnInit {
         },
       });
   }
-
-  getStatusBadge(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return 'badge-success';
-      case 'cancelled':
-        return 'badge-danger';
-      case 'scheduled':
-        return 'badge-primary';
-      default:
-        return 'badge-secondary';
-    }
-  }
 }

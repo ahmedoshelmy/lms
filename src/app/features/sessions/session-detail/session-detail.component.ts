@@ -222,9 +222,6 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   });
   showDeleteModal = signal<boolean>(false);
 
-  readonly isAdmin = computed(
-    () => this.auth.hasRole(Role.Instructor) || this.auth.hasRole(Role.Admin)
-  );
   readonly isInstructor = computed(() => this.auth.hasRole(Role.Instructor));
   readonly canEdit = computed(() => this.auth.hasRole(Role.Admin));
 
@@ -667,15 +664,6 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     this.isDirty.set(true);
   }
 
-  /** Marks the whole class done for a task or an assignment, in one press. */
-  bulkSetTask(which: 'task' | 'assignment', done: boolean | null): void {
-    if (this.isAttendanceDisabled()) return;
-
-    const key = which === 'task' ? 'taskDone' : 'assignmentDone';
-    this.records.update((list) => list.map((r) => ({ ...r, [key]: done })));
-    this.isDirty.set(true);
-  }
-
   bulkSetStatus(status: StudentStatus): void {
     if (this.isAttendanceDisabled()) return;
     this.records.update((list) => list.map((r) => ({ ...r, status })));
@@ -750,10 +738,6 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       day: 'numeric',
       year: 'numeric',
     });
-  }
-
-  formatDateTime(iso: string): string {
-    return `${this.formatDate(iso)} at ${this.formatTime(iso)}`;
   }
 
   getStatusBadgeClass(status: string): string {
@@ -1099,12 +1083,5 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
 
   goBack(): void {
     this.router.navigate(['/schedule']);
-  }
-
-  goToAttendance(): void {
-    const s = this.session();
-    if (s) {
-      this.router.navigate(['/attendance'], { queryParams: { sessionId: s.id } });
-    }
   }
 }

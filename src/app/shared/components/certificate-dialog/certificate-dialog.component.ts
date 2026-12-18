@@ -1,6 +1,5 @@
 import {
   Component,
-  PLATFORM_ID,
   computed,
   effect,
   inject,
@@ -64,7 +63,6 @@ export class CertificateDialogComponent {
   private readonly auth = inject(AuthService);
   private readonly certificateService = inject(CertificateService);
   private readonly pdfService = inject(CertificatePdfService);
-  private readonly platformId = inject(PLATFORM_ID);
 
   readonly visible = model<boolean>(false);
   /** Candidates derived from actual enrolments. */

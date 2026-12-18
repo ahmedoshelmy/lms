@@ -1,5 +1,5 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { SessionService } from '../../core/services/session.service';
 
 @Component({
@@ -114,7 +114,6 @@ import { SessionService } from '../../core/services/session.service';
 })
 export class UnauthorizedComponent {
   private readonly session = inject(SessionService);
-  private readonly router = inject(Router);
 
   logout(): void {
     this.session.signOut();

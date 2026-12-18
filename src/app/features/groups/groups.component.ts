@@ -44,11 +44,11 @@ import { toIsoDate } from '../../core/utils/date.utils';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 
-const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }> = {
-  Running: { label: 'Running', css: 'status-running', icon: 'pi-play-circle' },
-  Stopped: { label: 'Stopped', css: 'status-stopped', icon: 'pi-pause-circle' },
-  Completed: { label: 'Completed', css: 'status-completed', icon: 'pi-check-circle' },
-  Archived: { label: 'Archived', css: 'status-archived', icon: 'pi-archive' },
+const STATUS_CONFIG: Record<string, { label: string; css: string }> = {
+  Running: { label: 'Running', css: 'status-running' },
+  Stopped: { label: 'Stopped', css: 'status-stopped' },
+  Completed: { label: 'Completed', css: 'status-completed' },
+  Archived: { label: 'Archived', css: 'status-archived' },
 };
 
 const DAYS_OF_WEEK = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -744,16 +744,6 @@ export class GroupsComponent implements OnInit {
 
   getStatusCss(status: string): string {
     return STATUS_CONFIG[status]?.css ?? 'status-archived';
-  }
-
-  getStatusIcon(status: string): string {
-    return STATUS_CONFIG[status]?.icon ?? 'pi-circle';
-  }
-
-  getLevelBadgeClass(level: string | number): string {
-    if (level === 1 || level === '1') return 'level-1';
-    if (level === 2 || level === '2') return 'level-2';
-    return 'level-default';
   }
 
   // All three read currentSessionNumber as a count of sessions taught. It is

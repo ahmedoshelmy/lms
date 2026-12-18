@@ -66,13 +66,6 @@ export class InstructorsComponent implements OnInit {
   /** Booked, offered and capped, for the whole team. */
   workload = signal<InstructorWorkload[]>([]);
 
-  /** Keyed by instructor, so a table row can find its own figures. */
-  readonly workloadById = computed(() => {
-    const map = new Map<number, InstructorWorkload>();
-    for (const row of this.workload()) map.set(row.instructorId, row);
-    return map;
-  });
-
   /** Anyone booked beyond the ceiling somebody set for them. */
   readonly overCapacity = computed(() =>
     this.workload().filter((w) => w.capacityHours != null && w.scheduledHours > w.capacityHours)

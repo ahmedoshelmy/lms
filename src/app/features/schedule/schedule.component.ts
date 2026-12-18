@@ -457,10 +457,6 @@ export class ScheduleComponent implements OnInit {
     });
   }
 
-  get totalSessionsThisWeek(): number {
-    return this.sessions().length;
-  }
-
   get hasCancelledSessions(): boolean {
     return (
       !this.cancelledWarningDismissed() &&

@@ -17,7 +17,7 @@ import {
   getSessionSequenceLabel,
 } from '../../../core/utils/session-code.utils';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
-import { progressPercent } from '../../../core/utils/course-progress.utils';
+
 import { isOnHold } from '../../../core/utils/cancellation.utils';
 import { RouterLink } from '@angular/router';
 
@@ -415,47 +415,12 @@ export class WeeklyScheduleComponent {
     return this.conflictIds().has(session.id);
   }
 
-  getInitials(name: string): string {
-    return (name || 'U')
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  }
-
-  /**
-   * How far the course is through, from the class in front of you.
-   *
-   * A session carries its course's progress pointer, which is the session owed
-   * next — so counting it as taught reported a course one session further on
-   * than it was, and a hundred per cent on the morning of the last class.
-   */
-  getProgressPercent(s: ScheduleSession): number {
-    return progressPercent([s]);
-  }
-
-  getProgressLabel(s: ScheduleSession): string {
-    const pct = this.getProgressPercent(s);
-    if (pct >= 100) return 'Complete';
-    if (pct >= 80) return 'Nearly done';
-    if (pct >= 50) return 'In progress';
-    return 'Early stage';
-  }
-
   toggleCategory(key: string): void {
     if (this.activeCategory() === key) {
       this.activeCategory.set('all');
     } else {
       this.activeCategory.set(key);
     }
-  }
-
-  getStatusBadgeClass(status: string): string {
-    const n = (status ?? '').toLowerCase();
-    if (n.includes('completed')) return 'badge-completed';
-    if (n.includes('cancel')) return 'badge-cancelled';
-    return 'badge-scheduled';
   }
 
   /**

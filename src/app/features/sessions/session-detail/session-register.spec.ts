@@ -129,7 +129,8 @@ describe('Taking the register', () => {
   it('carries the task and assignment marks with the register', () => {
     const { page, saveBulkAttendance } = render();
     page.bulkSetStatus('Present');
-    page.bulkSetTask('task', true);
+    // Everyone: not asked -> done.
+    for (const record of page.records()) page.cycleTask(record, 'task');
     // Sara: done -> not done.
     page.cycleTask(page.records()[0], 'task');
 

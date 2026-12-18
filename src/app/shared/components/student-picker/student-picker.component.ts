@@ -96,10 +96,4 @@ export class StudentPickerComponent {
     if (ids.length === 0 || this.busy()) return;
     this.confirmed.emit(ids);
   }
-
-  /** Called by the host when the dialog opens again. */
-  reset(): void {
-    this.query.set('');
-    this.picked.set(new Set<number>());
-  }
 }

@@ -362,6 +362,7 @@ export class DashboardComponent implements OnInit {
     return cards;
   });
 
+  /** Shown on the instructor view only: admins, sales and students have their own overviews. */
   readonly quickLinks = computed(() => {
     const links: {
       label: string;
@@ -385,7 +386,7 @@ export class DashboardComponent implements OnInit {
         color: 'var(--color-success)',
       },
     ];
-    if (this.isAdmin() || this.isInstructor()) {
+    if (this.isInstructor()) {
       links.push(
         {
           label: 'Sessions',
@@ -399,24 +400,6 @@ export class DashboardComponent implements OnInit {
           description: 'View all groups',
           icon: 'pi pi-sitemap',
           route: '/groups',
-          color: 'var(--color-primary)',
-        }
-      );
-    }
-    if (this.isAdmin()) {
-      links.push(
-        {
-          label: 'Students',
-          description: 'Manage student accounts',
-          icon: 'pi pi-graduation-cap',
-          route: '/students',
-          color: 'var(--color-warning)',
-        },
-        {
-          label: 'Instructors',
-          description: 'Manage instructor accounts',
-          icon: 'pi pi-user',
-          route: '/instructors',
           color: 'var(--color-primary)',
         }
       );

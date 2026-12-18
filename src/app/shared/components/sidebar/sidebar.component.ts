@@ -7,7 +7,7 @@ import {
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { MenuItem } from '../../../core/interfaces/MenuItem';
 import { ROLE_LABELS } from '../../../core/interfaces/Role';
 import { AuthService } from '../../../core/services/auth.service';
@@ -33,7 +33,6 @@ export class SidebarComponent {
   private readonly themeService = inject(ThemeService);
   /** Public: the template toggles it directly. */
   protected readonly clock = inject(ClockFormatService);
-  private readonly router = inject(Router);
 
   readonly isDark = this.themeService.isDark;
 
