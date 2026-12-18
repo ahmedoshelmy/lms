@@ -2436,3 +2436,103 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
   `session-apply-forward.spec.ts` (new).
 - **Remaining:** groups already out of step with their classes need their weekly time
   setting once.
+
+## Review fixes, December 2026: security
+
+- **What changed:** the auth interceptor sends the token (and `withCredentials`) only to the
+  API (`isApiRequest()`, matched on the `resolveApiUrl()` base), and tries a refresh only for
+  an API 401. A refresh answered with 429 keeps the session and fails just that request with
+  the server's message. Sign-out takes the device off push (`DELETE /push/subscriptions`,
+  silent, 5 s limit) before the session ends. A tab adopts the token another tab refreshed
+  for the same person instead of refreshing with a rotated-out one. `returnUrl` is followed
+  only when it is an in-app path (`safeReturnUrl()`), on the login page and in the guest
+  guard. Login failures are said as they are: 429 "Too many attempts", the server's lockout
+  message, connection and server errors told apart from a wrong password.
+- **Why:** the token went to any host the app called; a stale tab could sign the other out;
+  sign-out left the device receiving the last person's notices; `?returnUrl=//evil.test`
+  was followed after signing in; the new rate limit would have signed people out.
+- **Files:** `core/interceptors/auth.interceptor.ts`, `core/utils/return-url.utils.ts` (new),
+  `core/guards/guest.guard.ts`, `features/auth/login/login.component.ts`,
+  `core/services/{session,auth,push}.service.ts`, with specs.
+- **Validation:** unit specs for each case, each failing without its fix.
+
+## Review fixes: background requests and outstanding work
+
+- **What changed:** a `SILENT_REQUEST` context token (`silentRequest()`) that the error
+  interceptor honours. The bell's poll, its mark-read, the outstanding-work count and the
+  push removal use it. The bell and outstanding work drop answers that arrive after sign-out
+  or for somebody else; outstanding work goes through `latestRequest()`, is asked for
+  Admin/Instructor only, at most every 30 s on navigation, and straight after a register is
+  saved.
+- **Why:** background requests toasted errors nobody had asked about, and outstanding work
+  was fetched on every navigation for every role.
+- **Files:** `core/interceptors/{silent-statuses.token,error-interceptor}.ts`,
+  `core/services/{notification-center,operations}.service.ts`,
+  `shared/components/outstanding-work/*`, with specs.
+
+## Review fixes: the class page and the schedule
+
+- **What changed:** the class page follows its route parameter, keeps the Reset baseline
+  current after a save, a roll merge or a removal, and shows a retry instead of leaving for
+  the schedule when it cannot load. The register opens 30 minutes before the class, as the
+  server now enforces, and opens by itself while the page is open. A refused delete (409:
+  a taught class with a register) leaves the page, the panel and the groups page where they
+  were. The schedule loads the instructor list for staff only, sends `instructorId` through
+  `LmsService` for an admin's filter only, reads `?sessionId` once and clears it, loads time
+  off for the visible week and says when it failed. The timeline lists 07:00 to 22:00 and
+  stretches to any class outside it. The panel's effect no longer wipes edits when the
+  instructor list arrives, and its link opens `/sessions/:id`.
+- **Files:** `features/sessions/session-detail/*`, `features/schedule/**`,
+  `core/utils/attendance.utils.ts` (`registerNotYetOpen`), with specs.
+
+## Review fixes: groups and students
+
+- **What changed:** pickers read `GET /groups/options` (cached). "Add to group" on the
+  students page is one `POST /groups/{id}/students` and needs a group. The Edit Student
+  group field says what it does: stays, leaves (`removeStudentFromGroup`) or also joins
+  another group; the pre-edit GET is gone. Group writes set the page from their answer
+  instead of reloading. The class list is bounded (8 weeks back, 12 ahead, with "earlier" and
+  "later"). The groups page no longer downloads the timetable to count classes, says when a
+  group was created without classes, and does not leave the spinner on. `Group` now
+  describes the list row (no `students`, `defaultInstructorEmail`, `warning`);
+  `GroupDetail` and `CreatedGroup` carry them.
+- **Files:** `core/interfaces/Group.ts`, `core/services/lms.service.ts`,
+  `features/groups/**`, `features/students/**`, `shared/components/{create-students,command-palette}/*`,
+  `e2e/support/fixtures.ts`, with specs.
+
+## Review fixes: sales, availability and the instructor list
+
+- **What changed:** sales rows are patched from the answer to extend, release and trial
+  outcome; a failed search clears the old slots and says so. Availability asks for one
+  instructor's classes, bounds time off (today to six months), shows failures with a retry,
+  and shows "Off" when a non-admin may not see the leave type. `/instructors` is the one
+  instructor list (`/schedule/instructors` is no longer called).
+- **Files:** `features/sales/*`, `features/availability/*`, `core/interfaces/Availability.ts`,
+  `core/services/{lms,certificate}.service.ts`, with specs.
+
+## Review fixes: failed loads, latest answers and fewer requests
+
+- **What changed:** a retry instead of an empty state on the instructor dashboard (figures
+  show a dash), the sales desk, the student home page, My learning, the instructors page's
+  teaching load, a course level's sessions and the monthly report's syllabus picker. The
+  instructor dashboard asks once for a range covering the school week and the month.
+  Instructor figures and a monthly report's syllabus level keep only the latest answer.
+  `StudentRecordService` shares `/students/me` and the class write-ups between the student
+  pages for five minutes, per person, and empties itself at sign-out. The history page sends
+  its start date (90 days back) and offers "Show 90 days earlier" and a Since box. Register
+  compliance counts the month from local midnight.
+- **Files:** `features/dashboard/**`, `features/my-learning/*`, `features/instructors/**`,
+  `features/courses/*`, `features/evaluations/evaluation-detail/*`, `features/history/*`,
+  `core/services/student-record.service.ts` (new), `core/utils/date.utils.ts`
+  (`monthBounds`), with specs.
+
+## Review fixes: first load
+
+- **What changed:** the PWA notices are imported after the first paint (`AppComponent`) instead
+  of being in the first download. PwaService still starts at once.
+- **Why:** the security fixes above must be in the first download and added about 1 kB, to
+  599.56 kB of the 600 kB budget. Now 597.13 kB (it was 598.64 kB before the review). An
+  `@defer` block was tried first and added 5 kB of runtime.
+- **Files:** `app.component.ts` (+ spec).
+- **Validation (whole review):** 86 files / 525 unit tests pass; 83 end-to-end tests pass
+  (29 skipped, as before); format clean; lint 0 errors; production build passes.
