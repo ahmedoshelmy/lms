@@ -78,7 +78,12 @@ export interface InstructorTimeOff {
   /** Null for a whole day. */
   startTime: string | null;
   endTime: string | null;
-  leaveType: LeaveType;
+  /**
+   * Null when the reader is not operations and not the instructor themselves:
+   * what kind of absence it is, and why, is theirs. They see only that the
+   * time is taken.
+   */
+  leaveType: LeaveType | null;
   reason: string | null;
   /** Days this absence covers within the range asked about. */
   days: number;

@@ -28,7 +28,9 @@
   </header>
 
   <!-- ── Pending requests ──────────────────────────────────────────────── -->
-  @if (pendingRequests().length) {
+  @if (requestsFailed()) {
+    <app-load-error title="Requests could not be loaded" (retry)="loadRequests()" />
+  } @else if (pendingRequests().length) {
     <section class="panel panel--queue">
       <div class="panel__head">
         <h2 class="panel__title">
@@ -226,6 +228,8 @@
       <div class="loading">
         <p-progressSpinner styleClass="w-8 h-8" strokeWidth="4" />
       </div>
+    } @else if (instructorFailed()) {
+      <app-load-error title="This week could not be loaded" (retry)="retryInstructor()" />
     } @else {
       <div class="week">
         @for (day of weekGrid(); track day.day) {
@@ -323,7 +327,10 @@
                 → {{ off.toDate }}
               }
             </span>
-            <span class="leave-tag">{{ off.leaveType }}</span>
+            <!-- The kind and the reason are private: the server sends them to
+                 operations and to the instructor themselves, and null to
+                 anybody else, who sees only that the time is taken. -->
+            <span class="leave-tag">{{ off.leaveType ?? 'Off' }}</span>
             <span class="off__when">
               @if (off.startTime) {
                 {{ shortTime(off.startTime) }}–{{ shortTime(off.endTime) }}

@@ -1,0 +1,105 @@
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { InstructorTimeOff } from '../../core/interfaces/Availability';
+import { Role } from '../../core/interfaces/Role';
+import { AuthService } from '../../core/services/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
+import { LmsService } from '../../core/services/lms.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { AvailabilityComponent } from './availability.component';
+
+const OFF: InstructorTimeOff = {
+  id: 1,
+  instructorId: 3,
+  instructorName: 'Mona',
+  fromDate: '2026-12-20',
+  toDate: '2026-12-21',
+  startTime: null,
+  endTime: null,
+  leaveType: 'Sick',
+  reason: 'Flu',
+  days: 2,
+  conflictingSessionCount: 0,
+};
+
+function setUp(role: Role, overrides: Record<string, unknown> = {}) {
+  const lms = {
+    getRooms: vi.fn(() => of([])),
+    getAvailabilityRequests: vi.fn(() => of([])),
+    getLeaveSummary: vi.fn(() => of({ rows: [], decisions: [] })),
+    getInstructors: vi.fn(() => of([{ id: 3, name: 'Mona', role: Role.Instructor }])),
+    getInstructorAvailability: vi.fn(() => of([])),
+    getTimeOff: vi.fn<(id?: number, from?: string, to?: string) => unknown>(() => of([OFF])),
+    getSchedule: vi.fn<
+      (from?: Date, to?: Date, groupId?: number, instructorId?: number) => unknown
+    >(() => of([])),
+    ...overrides,
+  };
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: LmsService, useValue: lms },
+      { provide: NotificationService, useValue: { showSuccess: vi.fn() } },
+      { provide: ConfirmService, useValue: { ask: vi.fn() } },
+      { provide: AuthService, useValue: { hasRole: (r: Role) => r === role, getUserId: () => 7 } },
+    ],
+  });
+  const fixture = TestBed.createComponent(AvailabilityComponent);
+  fixture.detectChanges();
+  return {
+    fixture,
+    page: fixture.componentInstance,
+    lms,
+    el: fixture.nativeElement as HTMLElement,
+  };
+}
+
+describe('AvailabilityComponent', () => {
+  it("asks only for the chosen instructor's classes, not the whole school's", () => {
+    const { lms } = setUp(Role.Admin);
+
+    expect(lms.getSchedule.mock.calls.at(-1)![3]).toBe(3);
+  });
+
+  it('asks for time off from today, a bounded stretch ahead', () => {
+    const { lms } = setUp(Role.Admin);
+
+    const [, from, to] = lms.getTimeOff.mock.calls.at(-1)!;
+    expect(from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(to! > from!).toBe(true);
+  });
+
+  it('shows the kind of absence and the reason to those allowed to see them', () => {
+    const { el } = setUp(Role.Admin);
+
+    expect(el.querySelector('.leave-tag')?.textContent?.trim()).toBe('Sick');
+    expect(el.querySelector('.off__reason')?.textContent?.trim()).toBe('Flu');
+  });
+
+  it('shows only "Off" when the server keeps the kind and the reason private', () => {
+    const { el } = setUp(Role.Sales, {
+      getTimeOff: vi.fn(() => of([{ ...OFF, leaveType: null, reason: null }])),
+    });
+
+    expect(el.querySelector('.leave-tag')?.textContent?.trim()).toBe('Off');
+    expect(el.querySelector('.off__reason')).toBeNull();
+  });
+
+  it("says an instructor's week could not be loaded, rather than drawing it empty", () => {
+    const { fixture, page, el } = setUp(Role.Admin, {
+      getInstructorAvailability: vi.fn(() => throwError(() => new Error('down'))),
+    });
+    fixture.detectChanges();
+
+    expect(page.instructorFailed()).toBe(true);
+    expect(el.querySelector('app-load-error')).not.toBeNull();
+  });
+
+  it('says the requests could not be loaded', () => {
+    const { page } = setUp(Role.Admin, {
+      getAvailabilityRequests: vi.fn(() => throwError(() => new Error('down'))),
+    });
+
+    expect(page.requestsFailed()).toBe(true);
+  });
+});

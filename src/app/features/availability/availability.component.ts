@@ -31,7 +31,8 @@ import {
 } from '../../core/interfaces/Availability';
 import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { ClockFormatService } from '../../core/services/clock-format.service';
-import { toIsoMonth, todayIsoDate } from '../../core/utils/date.utils';
+import { toIsoDate, toIsoMonth, todayIsoDate } from '../../core/utils/date.utils';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { latestRequest } from '../../core/utils/latest-request';
 import { ConfirmService } from '../../core/services/confirm.service';
 
@@ -64,7 +65,7 @@ function buildTimeOptions(): string[] {
   selector: 'app-availability',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, ProgressSpinnerModule, DialogModule],
+  imports: [FormsModule, ProgressSpinnerModule, DialogModule, LoadErrorComponent],
   templateUrl: './availability.component.html',
   styleUrl: './availability.component.scss',
 })
@@ -102,6 +103,14 @@ export class AvailabilityComponent implements OnInit {
   readonly selectedInstructorId = signal<number | null>(null);
   readonly loading = signal(false);
   readonly saving = signal(false);
+
+  /**
+   * The selected instructor's week, time off or classes could not be loaded.
+   * Said, rather than drawn as a week with nothing declared and nothing booked.
+   */
+  readonly instructorFailed = signal(false);
+  /** The request queue could not be loaded; said, rather than shown as empty. */
+  readonly requestsFailed = signal(false);
 
   /** The week being edited, as a working copy until it is saved or sent. */
   readonly draft = signal<AvailabilityWindowInput[]>([]);
@@ -277,6 +286,7 @@ export class AvailabilityComponent implements OnInit {
   loadForInstructor(instructorId: number): void {
     this.loading.set(true);
     this.editing.set(false);
+    this.instructorFailed.set(false);
 
     this.lms
       .getInstructorAvailability(instructorId)
@@ -286,23 +296,45 @@ export class AvailabilityComponent implements OnInit {
           this.availability.set(windows || []);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.availability.set([]);
+          this.instructorFailed.set(true);
+          this.loading.set(false);
+        },
       });
 
+    // Booked from today, six months ahead: what is still to be worked
+    // around. The server assumes the same, but the page says what it shows.
+    const from = new Date();
+    const to = new Date(from);
+    to.setMonth(to.getMonth() + 6);
+
     this.lms
-      .getTimeOff(instructorId)
+      .getTimeOff(instructorId, toIsoDate(from), toIsoDate(to))
       .pipe(this.timeOffRequest.latest())
       .subscribe({
         next: (off) => this.timeOff.set(off || []),
-        error: () => this.timeOff.set([]),
+        error: () => {
+          this.timeOff.set([]);
+          this.instructorFailed.set(true);
+        },
       });
 
     this.loadSessions(instructorId);
   }
 
+  retryInstructor(): void {
+    const id = this.selectedInstructorId();
+    if (id) this.loadForInstructor(id);
+  }
+
   /**
    * Four weeks of the instructor's sessions. Long enough to catch a fortnightly
    * group, short enough that a long-finished course does not show as a booking.
+   *
+   * Only theirs: it used to download the whole school's four weeks on every
+   * switch of instructor and keep one person's. The server honours
+   * instructorId for an admin; everyone else is already given only their own.
    */
   private loadSessions(instructorId: number): void {
     const from = new Date();
@@ -311,19 +343,26 @@ export class AvailabilityComponent implements OnInit {
     to.setDate(to.getDate() + 28);
 
     this.lms
-      .getSchedule(from, to)
+      .getSchedule(from, to, undefined, this.isAdmin() ? instructorId : undefined)
       .pipe(this.sessionsRequest.latest())
       .subscribe({
         next: (sessions) =>
           this.sessions.set((sessions || []).filter((s) => s.instructorId === instructorId)),
-        error: () => this.sessions.set([]),
+        error: () => {
+          this.sessions.set([]);
+          this.instructorFailed.set(true);
+        },
       });
   }
 
-  private loadRequests(): void {
+  loadRequests(): void {
+    this.requestsFailed.set(false);
     this.lms.getAvailabilityRequests().subscribe({
       next: (requests) => this.requests.set(requests || []),
-      error: () => this.requests.set([]),
+      error: () => {
+        this.requests.set([]);
+        this.requestsFailed.set(true);
+      },
     });
   }
 
