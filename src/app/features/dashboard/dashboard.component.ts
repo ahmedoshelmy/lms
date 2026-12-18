@@ -152,27 +152,13 @@ export class DashboardComponent implements OnInit {
 
   readonly totalSessionsCount = computed(() => this.intervalSessions().length);
 
-  readonly allScheduledCount = computed(
-    () =>
-      this.intervalSessions().filter((s) => (s.status ?? '').toLowerCase().includes('scheduled'))
-        .length
-  );
-  readonly allCompletedCount = computed(
-    () =>
-      this.intervalSessions().filter((s) => (s.status ?? '').toLowerCase().includes('completed'))
-        .length
-  );
-  readonly allCancelledCount = computed(
-    () => this.intervalSessions().filter((s) => isCancelledStatus(s.status)).length
-  );
-
   readonly monthlyProgressPercentages = computed(() => {
     const total = this.totalSessionsCount();
     if (!total) return { scheduled: 0, completed: 0, cancelled: 0 };
     return {
-      scheduled: Math.round((this.allScheduledCount() / total) * 100),
-      completed: Math.round((this.allCompletedCount() / total) * 100),
-      cancelled: Math.round((this.allCancelledCount() / total) * 100),
+      scheduled: Math.round((this.scheduledCount() / total) * 100),
+      completed: Math.round((this.completedCount() / total) * 100),
+      cancelled: Math.round((this.cancelledCount() / total) * 100),
     };
   });
 
