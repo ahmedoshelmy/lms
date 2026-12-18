@@ -868,7 +868,7 @@
           </div>
 
           <div class="space-y-2">
-            @for (slot of scheduleSlots(); track $index) {
+            @for (slot of scheduleSlots(); track slot) {
               <div
                 class="flex items-center gap-2 bg-[var(--color-surface)] p-2.5 rounded-xl border border-[var(--color-border)]"
                 role="group"

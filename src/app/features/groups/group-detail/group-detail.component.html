@@ -948,7 +948,7 @@
         </div>
         <!-- Course Level Items List -->
         <div class="flex flex-col gap-3 max-h-72 overflow-y-auto pr-1">
-          @for (item of editCourseItems(); track $index) {
+          @for (item of editCourseItems(); track rowKeys.of(item)) {
             <div
               class="p-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
@@ -1085,7 +1085,7 @@
           </button>
         </div>
         <div class="flex flex-col gap-3 max-h-72 overflow-y-auto pr-1">
-          @for (slot of editScheduleSlots(); track $index) {
+          @for (slot of editScheduleSlots(); track rowKeys.of(slot)) {
             <div
               class="p-3.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] grid grid-cols-1 sm:grid-cols-4 gap-3 items-center"
             >
@@ -1604,7 +1604,7 @@
       >.
     </p>
 
-    @for (slot of editScheduleSlots(); track $index; let i = $index) {
+    @for (slot of editScheduleSlots(); track rowKeys.of(slot); let i = $index) {
       <div
         class="p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] space-y-3"
       >

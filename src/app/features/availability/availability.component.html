@@ -237,7 +237,7 @@
             <div class="day__name">{{ day.name }}</div>
 
             <div class="day__windows">
-              @for (w of day.windows; track $index) {
+              @for (w of day.windows; track windowKeys.of(w)) {
                 @if (editing()) {
                   <div class="win win--edit">
                     <select

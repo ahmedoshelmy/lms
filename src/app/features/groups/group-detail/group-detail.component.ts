@@ -53,6 +53,7 @@ import {
 } from '../../../core/utils/course-progress.utils';
 import { toIsoDate, todayIsoDate } from '../../../core/utils/date.utils';
 import { latestRequest } from '../../../core/utils/latest-request';
+import { RowKeys } from '../../../core/utils/row-keys';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../../core/utils/sort.utils';
 import { CreateStudentsComponent } from '../../../shared/components/create-students/create-students.component';
@@ -247,6 +248,8 @@ export class GroupDetailComponent implements OnInit {
     { dayOfWeek: string; startTime: string; endTime: string; location: string }[]
   >([]);
   editScheduleUpdateUpcoming = signal<boolean>(true);
+  /** Keys for the course and slot rows being edited, which come and go. */
+  readonly rowKeys = new RowKeys();
   newCourseLevelToAdd = signal<number | null>(null);
 
   statusOptions = GROUP_STATUS_OPTIONS;
@@ -768,11 +771,13 @@ export class GroupDetailComponent implements OnInit {
 
   setUnifiedActiveCourse(index: number): void {
     this.editCourseItems.update((items) =>
-      items.map((item, i) => ({
-        ...item,
-        isActive: i === index,
-        status: i === index ? 'Active' : item.status === 'Active' ? 'Pending' : item.status,
-      }))
+      items.map((item, i) =>
+        this.rowKeys.carry(item, {
+          ...item,
+          isActive: i === index,
+          status: i === index ? 'Active' : item.status === 'Active' ? 'Pending' : item.status,
+        })
+      )
     );
   }
 
@@ -1280,7 +1285,7 @@ export class GroupDetailComponent implements OnInit {
   updateSlotDayOfWeek(index: number, value: string): void {
     this.editScheduleSlots.update((slots) => {
       const copy = [...slots];
-      copy[index] = { ...copy[index], dayOfWeek: value };
+      copy[index] = this.rowKeys.carry(copy[index], { ...copy[index], dayOfWeek: value });
       return copy;
     });
   }
@@ -1288,7 +1293,7 @@ export class GroupDetailComponent implements OnInit {
   updateSlotStartTime(index: number, value: string): void {
     this.editScheduleSlots.update((slots) => {
       const copy = [...slots];
-      copy[index] = { ...copy[index], startTime: value };
+      copy[index] = this.rowKeys.carry(copy[index], { ...copy[index], startTime: value });
       return copy;
     });
   }
@@ -1296,7 +1301,7 @@ export class GroupDetailComponent implements OnInit {
   updateSlotEndTime(index: number, value: string): void {
     this.editScheduleSlots.update((slots) => {
       const copy = [...slots];
-      copy[index] = { ...copy[index], endTime: value };
+      copy[index] = this.rowKeys.carry(copy[index], { ...copy[index], endTime: value });
       return copy;
     });
   }
@@ -1304,7 +1309,7 @@ export class GroupDetailComponent implements OnInit {
   updateSlotLocation(index: number, value: string): void {
     this.editScheduleSlots.update((slots) => {
       const copy = [...slots];
-      copy[index] = { ...copy[index], location: value };
+      copy[index] = this.rowKeys.carry(copy[index], { ...copy[index], location: value });
       return copy;
     });
   }

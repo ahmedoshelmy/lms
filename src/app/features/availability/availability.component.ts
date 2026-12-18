@@ -34,6 +34,7 @@ import { ClockFormatService } from '../../core/services/clock-format.service';
 import { toIsoDate, toIsoMonth, todayIsoDate } from '../../core/utils/date.utils';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { latestRequest } from '../../core/utils/latest-request';
+import { RowKeys } from '../../core/utils/row-keys';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 
@@ -115,6 +116,8 @@ export class AvailabilityComponent implements OnInit {
 
   /** The week being edited, as a working copy until it is saved or sent. */
   readonly draft = signal<AvailabilityWindowInput[]>([]);
+  /** Keys for the windows on show, kept by a window through its edits. */
+  readonly windowKeys = new RowKeys();
   readonly editing = signal(false);
 
   readonly capacityDraft = signal<number | null>(null);
@@ -451,7 +454,10 @@ export class AvailabilityComponent implements OnInit {
       if (!target) return windows;
       return windows.map((w) =>
         w === target
-          ? { ...w, [field]: field === 'roomId' ? (value === null ? null : Number(value)) : value }
+          ? this.windowKeys.carry(w, {
+              ...w,
+              [field]: field === 'roomId' ? (value === null ? null : Number(value)) : value,
+            })
           : w
       );
     });

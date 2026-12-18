@@ -95,6 +95,38 @@ describe('AvailabilityComponent', () => {
     expect(el.querySelector('app-load-error')).not.toBeNull();
   });
 
+  it('keeps a window on its own row when an edit re-sorts the day', () => {
+    const hours = (id: number, startTime: string, endTime: string) => ({
+      id,
+      instructorId: 3,
+      instructorName: 'Mona',
+      dayOfWeek: 'Saturday',
+      startTime,
+      endTime,
+      roomId: null,
+      roomName: null,
+      effectiveFrom: '2026-09-01',
+      effectiveTo: null,
+    });
+    const { fixture, page, el } = setUp(Role.Admin, {
+      getInstructorAvailability: vi.fn(() =>
+        of([hours(1, '10:00:00', '12:00:00'), hours(2, '14:00:00', '16:00:00')])
+      ),
+    });
+    page.startEditing();
+    fixture.detectChanges();
+    const before = Array.from(el.querySelectorAll('.win--edit'));
+    expect(before.length).toBe(2);
+
+    // The morning window moved to 15:00 now sorts second; its inputs go with it.
+    page.updateWindow(6, 0, 'startTime', '15:00');
+    fixture.detectChanges();
+    const after = Array.from(el.querySelectorAll('.win--edit'));
+
+    expect(after[0]).toBe(before[1]);
+    expect(after[1]).toBe(before[0]);
+  });
+
   it('says the requests could not be loaded', () => {
     const { page } = setUp(Role.Admin, {
       getAvailabilityRequests: vi.fn(() => throwError(() => new Error('down'))),
