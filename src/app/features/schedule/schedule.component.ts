@@ -36,6 +36,7 @@ import { startOfSchoolWeek } from '../../core/utils/week.utils';
 import { CancelSessionDialogComponent } from '../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
 import { CancelSessionPayload } from '../../core/interfaces/History';
 import { isCancelledStatus } from '../../core/utils/session-slots.utils';
+import { conflictingSessionIds } from '../../core/utils/schedule-conflicts.utils';
 
 export type ExtendedViewMode =
   | 'weekly'
@@ -315,51 +316,7 @@ export class ScheduleComponent implements OnInit {
     return Array.from(set).sort();
   });
 
-  readonly conflictingSessionIds = computed<Set<number>>(() => {
-    const list = this.sessions();
-    const conflicts = new Set<number>();
-
-    for (let i = 0; i < list.length; i++) {
-      const s1 = list[i];
-      // Skip cancelled sessions — they are not real conflicts
-      if (isCancelledStatus(s1.status)) continue;
-      if (!s1.startsAt) continue;
-      const start1 = new Date(s1.startsAt).getTime();
-      const end1 = s1.endsAt
-        ? new Date(s1.endsAt).getTime()
-        : start1 + (s1.durationMinutes || 60) * 60000;
-
-      const name1 = (s1.instructorName || '').trim().toLowerCase();
-      if (!name1 || name1 === 'unassigned') continue;
-
-      for (let j = i + 1; j < list.length; j++) {
-        const s2 = list[j];
-        // Skip cancelled sessions
-        if (isCancelledStatus(s2.status)) continue;
-        if (!s2.startsAt) continue;
-        const start2 = new Date(s2.startsAt).getTime();
-        const end2 = s2.endsAt
-          ? new Date(s2.endsAt).getTime()
-          : start2 + (s2.durationMinutes || 60) * 60000;
-
-        const name2 = (s2.instructorName || '').trim().toLowerCase();
-        if (!name2 || name2 === 'unassigned') continue;
-
-        const sameInstructor =
-          (s1.instructorId && s2.instructorId && s1.instructorId === s2.instructorId) ||
-          name1 === name2;
-
-        if (!sameInstructor) continue;
-
-        const isTimeOverlap = start1 < end2 && start2 < end1;
-        if (isTimeOverlap) {
-          conflicts.add(s1.id);
-          conflicts.add(s2.id);
-        }
-      }
-    }
-    return conflicts;
-  });
+  readonly conflictingSessionIds = computed(() => conflictingSessionIds(this.sessions()));
 
   get isAdmin(): boolean {
     return this.auth.hasRole(Role.Admin);

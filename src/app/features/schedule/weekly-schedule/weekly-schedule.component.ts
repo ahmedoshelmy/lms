@@ -19,6 +19,7 @@ import { ClockFormatService } from '../../../core/services/clock-format.service'
 
 import { isOnHold } from '../../../core/utils/cancellation.utils';
 import { isCancelledSession, isCancelledStatus } from '../../../core/utils/session-slots.utils';
+import { conflictingSessionIds } from '../../../core/utils/schedule-conflicts.utils';
 import { RouterLink } from '@angular/router';
 import { displayDate } from '../../../core/utils/date.utils';
 
@@ -123,33 +124,8 @@ function parseTime(iso: string): number {
   return isNaN(t) ? 0 : t;
 }
 
-function getStartMs(s: ScheduleSession): number {
-  if (!s || !s.startsAt) return 0;
-  return parseTime(s.startsAt);
-}
-
-function getEndMs(s: ScheduleSession): number {
-  if (!s) return 0;
-  if (s.endsAt) {
-    const t = new Date(s.endsAt).getTime();
-    if (!isNaN(t) && t > 0) return t;
-  }
-  const start = getStartMs(s);
-  const durationMs = (s.durationMinutes || 60) * 60 * 1000;
-  return start + durationMs;
-}
-
-function overlaps(a: ScheduleSession, b: ScheduleSession): boolean {
-  const startA = getStartMs(a);
-  const endA = getEndMs(a);
-  const startB = getStartMs(b);
-  const endB = getEndMs(b);
-
-  if (!startA || !endA || !startB || !endB) return false;
-
-  // Strict time overlap: Session A starts before Session B ends AND Session B starts before Session A ends
-  return startA < endB && startB < endA;
-}
+/** One shared empty list, so an empty hour is the same value every time. */
+const NO_SESSIONS: ScheduleSession[] = [];
 
 @Component({
   selector: 'app-weekly-schedule',
@@ -231,39 +207,7 @@ export class WeeklyScheduleComponent {
     return map;
   });
 
-  readonly conflictIds = computed(() => {
-    const ids = new Set<number>();
-    const all = this.sessions();
-    for (let i = 0; i < all.length; i++) {
-      for (let j = i + 1; j < all.length; j++) {
-        const a = all[i];
-        const b = all[j];
-
-        // 1. Ignore cancelled sessions
-        const statusA = (a.status ?? '').toLowerCase();
-        const statusB = (b.status ?? '').toLowerCase();
-        if (statusA.includes('cancel') || statusB.includes('cancel')) continue;
-
-        // 2. Conflicts ONLY apply when the SAME instructor is double-booked
-        const nameA = (a.instructorName || '').trim().toLowerCase();
-        const nameB = (b.instructorName || '').trim().toLowerCase();
-        if (!nameA || nameA === 'unassigned' || !nameB || nameB === 'unassigned') continue;
-
-        const sameInstructor =
-          (a.instructorId && b.instructorId && a.instructorId === b.instructorId) ||
-          nameA === nameB;
-
-        if (!sameInstructor) continue;
-
-        // 3. Check strict time overlap
-        if (overlaps(a, b)) {
-          ids.add(a.id);
-          ids.add(b.id);
-        }
-      }
-    }
-    return ids;
-  });
+  readonly conflictIds = computed(() => conflictingSessionIds(this.sessions()));
 
   readonly filteredSessions = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -518,10 +462,23 @@ export class WeeklyScheduleComponent {
     timelineHours(this.dayColumns().flatMap((col) => col.sessions))
   );
 
+  /** Each day's sessions by the hour they start, worked out once per change. */
+  private readonly sessionsByDayAndHour = computed(() => {
+    const byDay = new Map<DayColumn, Map<number, ScheduleSession[]>>();
+    for (const col of this.dayColumns()) {
+      const byHour = new Map<number, ScheduleSession[]>();
+      for (const s of col.sessions) {
+        const h = new Date(s.startsAt).getHours();
+        const list = byHour.get(h);
+        if (list) list.push(s);
+        else byHour.set(h, [s]);
+      }
+      byDay.set(col, byHour);
+    }
+    return byDay;
+  });
+
   getTimelineSessionsForHour(col: DayColumn, hour: number): ScheduleSession[] {
-    return col.sessions.filter((s) => {
-      const h = new Date(s.startsAt).getHours();
-      return h === hour;
-    });
+    return this.sessionsByDayAndHour().get(col)?.get(hour) ?? NO_SESSIONS;
   }
 }
