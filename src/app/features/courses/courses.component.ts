@@ -15,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { Topic } from '../../core/interfaces/Topic';
 import { CourseLevel } from '../../core/interfaces/CourseLevel';
 import { Role } from '../../core/interfaces/Role';
@@ -44,6 +45,7 @@ export class CoursesComponent implements OnInit {
   private notify = inject(NotificationService);
   private platformId = inject(PLATFORM_ID);
   private auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
 
   topics = signal<Topic[]>([]);
   loading = signal<boolean>(false);
@@ -54,17 +56,10 @@ export class CoursesComponent implements OnInit {
   // Modals
   showTopicModal = signal(false);
   showLevelModal = signal(false);
-  showDeleteModal = signal(false);
 
   editingTopic = signal<Topic | null>(null);
   selectedTopic = signal<Topic | null>(null);
   editingLevel = signal<CourseLevel | null>(null);
-  deletingTarget = signal<{
-    type: 'topic' | 'level';
-    id: number;
-    topicId?: number;
-    name: string;
-  } | null>(null);
 
   // Topic Form
   topicCode = signal('');
@@ -181,14 +176,20 @@ export class CoursesComponent implements OnInit {
     this.showLevelModal.set(true);
   }
 
-  openDeleteModal(target: {
+  async askToDelete(target: {
     type: 'topic' | 'level';
     id: number;
     topicId?: number;
     name: string;
-  }): void {
-    this.deletingTarget.set(target);
-    this.showDeleteModal.set(true);
+  }): Promise<void> {
+    const confirmed = await this.confirm.ask({
+      header: 'Confirm Delete',
+      message: `Are you sure you want to delete this ${target.type}: ${target.name}? This action cannot be undone.`,
+      acceptLabel: `Delete ${target.type === 'topic' ? 'Topic' : 'Level'}`,
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.delete(target);
   }
 
   saveTopic(): void {
@@ -267,10 +268,12 @@ export class CoursesComponent implements OnInit {
     }
   }
 
-  confirmDelete(): void {
-    const target = this.deletingTarget();
-    if (!target) return;
-
+  private delete(target: {
+    type: 'topic' | 'level';
+    id: number;
+    topicId?: number;
+    name: string;
+  }): void {
     this.saving.set(true);
 
     if (target.type === 'topic') {
@@ -278,8 +281,6 @@ export class CoursesComponent implements OnInit {
         next: () => {
           this.notify.showSuccess(`Topic "${target.name}" deleted.`);
           this.saving.set(false);
-          this.showDeleteModal.set(false);
-          this.deletingTarget.set(null);
           this.loadTopics();
         },
         error: () => this.saving.set(false),
@@ -289,8 +290,6 @@ export class CoursesComponent implements OnInit {
         next: () => {
           this.notify.showSuccess(`Course level deleted.`);
           this.saving.set(false);
-          this.showDeleteModal.set(false);
-          this.deletingTarget.set(null);
           this.loadTopics();
         },
         error: () => this.saving.set(false),

@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   OnInit,
@@ -129,8 +128,6 @@ export class GroupsComponent implements OnInit {
   ]);
 
   // Delete modal signals
-  showDeleteConfirmModal = signal(false);
-  groupToDelete = signal<Group | null>(null);
 
   // Instructor Reassignment confirmation signals
   editingGroup = signal<Group | null>(null);
@@ -711,34 +708,30 @@ export class GroupsComponent implements OnInit {
     }
   }
 
-  confirmDelete(group: Group): void {
-    this.groupToDelete.set(group);
-    this.showDeleteConfirmModal.set(true);
+  async confirmDelete(group: Group): Promise<void> {
+    const confirmed = await this.confirm.ask({
+      header: 'Delete Group',
+      message:
+        `Are you sure you want to delete group ${group.name}? This will delete all sessions, ` +
+        'schedules, and enrollments linked to this group.',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.deleteGroup(group);
   }
 
-  deleteGroup(): void {
-    const group = this.groupToDelete();
-    if (!group) return;
-
+  deleteGroup(group: Group): void {
     this.saving.set(true);
     this.lmsService.deleteGroup(group.id).subscribe({
       next: () => {
         this.notify.showSuccess(`Group ${group.name} deleted.`);
         this.saving.set(false);
-        this.showDeleteConfirmModal.set(false);
-        this.groupToDelete.set(null);
         this.loadGroups();
       },
       // A group that has taught anything is refused (409); the interceptor gives
       // the server's reason, which points to stopping or archiving it instead.
-      // Asking again would only be refused again, so the question closes.
-      error: (err: unknown) => {
-        this.saving.set(false);
-        if (err instanceof HttpErrorResponse && err.status === 409) {
-          this.showDeleteConfirmModal.set(false);
-          this.groupToDelete.set(null);
-        }
-      },
+      error: () => this.saving.set(false),
     });
   }
 

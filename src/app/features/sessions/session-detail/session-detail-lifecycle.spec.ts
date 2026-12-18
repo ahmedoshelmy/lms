@@ -170,12 +170,10 @@ describe('Deleting a taught class', () => {
     );
     Object.assign(TestBed.inject(LmsService), { deleteSession });
 
-    page.showDeleteModal.set(true);
     page.confirmDeleteSession();
 
     expect(deleteSession).toHaveBeenCalledWith(7);
     expect(navigate).not.toHaveBeenCalled();
-    expect(page.showDeleteModal()).toBe(false);
     expect(page.deleting()).toBe(false);
     expect(page.session()?.status).toBe('Scheduled');
   });

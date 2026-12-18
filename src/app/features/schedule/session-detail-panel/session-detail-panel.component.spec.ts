@@ -272,12 +272,10 @@ describe('deleting a taught class from the panel', () => {
     panel.sessionDeleted.subscribe((id) => deleted.push(id));
     panel.closed.subscribe((v) => closed.push(v));
 
-    panel.showDeleteConfirmModal.set(true);
     panel.confirmDelete();
 
     expect(deleteSession).toHaveBeenCalledWith(7);
     expect(deleted).toEqual([]);
     expect(closed).toEqual([]);
-    expect(panel.showDeleteConfirmModal()).toBe(false);
   });
 });

@@ -16,7 +16,6 @@ import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, of } from 'rxjs';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -213,7 +212,6 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
 
   /** Names the class in the cancellation dialog, so nobody cancels the wrong one. */
   readonly cancelLabel = computed(() => cancelLabel(this.session()));
-  showDeleteModal = signal<boolean>(false);
 
   readonly isInstructor = computed(() => this.auth.hasRole(Role.Instructor));
   readonly canEdit = computed(() => this.auth.hasRole(Role.Admin));
@@ -931,6 +929,22 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
+  async askToDelete(): Promise<void> {
+    const s = this.session();
+    if (!s || this.deleting()) return;
+    const confirmed = await this.confirm.ask({
+      header: 'Delete Session',
+      message:
+        `Are you sure you want to delete session "${s.topic}"? Note: If this session already ` +
+        'has recorded attendance, it will be safely marked as Cancelled instead of permanently ' +
+        'deleted to preserve student attendance history.',
+      acceptLabel: 'Delete Session',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.confirmDeleteSession();
+  }
+
   confirmDeleteSession(): void {
     const s = this.session();
     if (!s) return;
@@ -938,7 +952,6 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     this.lms.deleteSession(s.id).subscribe({
       next: (res) => {
         this.deleting.set(false);
-        this.showDeleteModal.set(false);
         // A class with a register is kept and called off instead. Leaving for
         // the timetable would say it is gone when it is still there.
         if (deleteOutcome(res) === 'cancelled') {
@@ -955,14 +968,8 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
         this.router.navigate(['/schedule']);
       },
       // A taught class with a register is refused (409) and its reason shown by
-      // the error interceptor. The class is still here, so the page stays on it;
-      // the dialog closes, since asking again would only be refused again.
-      error: (err: unknown) => {
-        this.deleting.set(false);
-        if (err instanceof HttpErrorResponse && err.status === 409) {
-          this.showDeleteModal.set(false);
-        }
-      },
+      // the error interceptor. The class is still here, so the page stays on it.
+      error: () => this.deleting.set(false),
     });
   }
 

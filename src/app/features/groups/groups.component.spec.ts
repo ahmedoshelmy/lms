@@ -136,7 +136,7 @@ describe('GroupsComponent saving', () => {
 });
 
 describe('GroupsComponent deleting a group that has taught', () => {
-  it('keeps the group listed and closes the question when the server refuses', () => {
+  it('keeps the group listed when the server refuses', () => {
     const deleteGroup = vi.fn(() =>
       throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Archive it.' } }))
     );
@@ -162,13 +162,9 @@ describe('GroupsComponent deleting a group that has taught', () => {
       ],
     });
     const page = TestBed.createComponent(GroupsComponent).componentInstance;
-    page.groupToDelete.set({ id: 3, name: 'PY-084' } as never);
-    page.showDeleteConfirmModal.set(true);
-
-    page.deleteGroup();
+    page.deleteGroup({ id: 3, name: 'PY-084' } as never);
 
     expect(deleteGroup).toHaveBeenCalledWith(3);
-    expect(page.showDeleteConfirmModal()).toBe(false);
     expect(page.saving()).toBe(false);
     expect(getGroups).not.toHaveBeenCalled();
   });

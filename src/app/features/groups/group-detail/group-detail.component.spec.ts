@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -90,7 +91,7 @@ describe('GroupDetailComponent Manage Group dialog', () => {
 
     component.removeCourseFromUnifiedEdit(0);
 
-    expect(component.showRemoveCourseModal()).toBe(true);
+    expect(TestBed.inject(ConfirmService).pending()?.header).toBe('Remove Course from Group');
     expect(component.editCourseItems().length).toBe(1);
   });
 

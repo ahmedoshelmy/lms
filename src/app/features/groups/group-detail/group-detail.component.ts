@@ -19,6 +19,7 @@ import { SelectModule } from 'primeng/select';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { Role, parseRole } from '../../../core/interfaces/Role';
 import {
   CancelUpcomingSessionsPayload,
@@ -132,6 +133,7 @@ export class GroupDetailComponent implements OnInit {
   private notify = inject(NotificationService);
   private auth = inject(AuthService);
   private certificates = inject(CertificateService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly isAdmin = computed(() => this.auth.hasRole(Role.Admin));
 
@@ -255,22 +257,12 @@ export class GroupDetailComponent implements OnInit {
   addingStudent = signal<boolean>(false);
 
   showEditStudentModal = signal<boolean>(false);
-  showRemoveStudentModal = signal<boolean>(false);
   selectedGroupStudent = signal<GroupStudent | null>(null);
   allGroups = signal<GroupSummary[]>([]);
   editFormName = signal<string>('');
   editFormEmail = signal<string>('');
   editFormGroupId = signal<number>(0);
   savingStudent = signal<boolean>(false);
-  readdingStudent = signal<boolean>(false);
-
-  // Remove Course Confirmation
-  showRemoveCourseModal = signal<boolean>(false);
-  removingCourseId = signal<number>(0);
-  removingCourseTitle = signal<string>('');
-  removingCourseSessionCount = signal<number>(0);
-  removingCourseTaughtCount = signal<number>(0);
-  removingCourse = signal<boolean>(false);
 
   protected readonly Math = Math;
 
@@ -770,7 +762,7 @@ export class GroupDetailComponent implements OnInit {
 
     const saved = this.group()?.courses.find((c) => c.id === item.groupCourseId);
     if (saved) {
-      this.openRemoveCourseModal(saved.courseId);
+      void this.askToRemoveCourse(saved.courseId);
     }
   }
 
@@ -960,7 +952,7 @@ export class GroupDetailComponent implements OnInit {
     const course = this.selectedCourseForManagement();
     if (!course) return;
     this.showManageCourseModal.set(false);
-    this.openRemoveCourseModal(course.courseId);
+    void this.askToRemoveCourse(course.courseId);
   }
 
   getStatusCss(status: string): string {
@@ -1115,26 +1107,25 @@ export class GroupDetailComponent implements OnInit {
       });
   }
 
-  openRemoveStudentModal(s: GroupStudent): void {
-    this.selectedGroupStudent.set(s);
-    this.showRemoveStudentModal.set(true);
+  async askToRemoveStudent(s: GroupStudent): Promise<void> {
+    const confirmed = await this.confirm.ask({
+      header: 'Remove Student from Group',
+      message:
+        `Are you sure you want to remove ${s.studentName} from ${this.group()?.name}? ` +
+        'The student will be marked as "Left" but their account and attendance records will ' +
+        'remain intact.',
+      acceptLabel: 'Remove from Group',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.removeStudent(s);
   }
 
-  confirmRemoveStudent(): void {
-    const s = this.selectedGroupStudent();
-    if (!s) return;
-
-    this.readdingStudent.set(true);
+  removeStudent(s: GroupStudent): void {
     this.lmsService.removeStudentFromGroup(this.groupId(), s.studentId).subscribe({
       next: (updated) => {
         this.notify.showSuccess(`${s.studentName} has been removed from ${this.group()?.name}.`);
-        this.readdingStudent.set(false);
-        this.showRemoveStudentModal.set(false);
-        this.selectedGroupStudent.set(null);
         this.applyGroup(updated);
-      },
-      error: () => {
-        this.readdingStudent.set(false);
       },
     });
   }
@@ -1160,49 +1151,57 @@ export class GroupDetailComponent implements OnInit {
     this.showCourseSessionsModal.set(true);
   }
 
-  openRemoveCourseModal(courseId: number): void {
+  async askToRemoveCourse(courseId: number): Promise<void> {
     const grp = this.group();
     if (!grp) return;
     const course = grp.courses.find((c) => c.courseId === courseId);
     if (!course) return;
 
-    this.removingCourseId.set(courseId);
-    this.removingCourseTitle.set(course.title);
-
     // Every class the removal deletes, not only the ones still to come. A
     // course whose classes have all been cancelled has none still to come, and
     // counting only those was how WEB-011 came to show the button that cannot
     // work: the server refused all fourteen, eight times over.
-    this.removingCourseSessionCount.set(
-      course.timetabledSessionCount ?? course.scheduledSessionCount
-    );
-    this.removingCourseTaughtCount.set(course.taughtSessionCount ?? 0);
+    const classes = course.timetabledSessionCount ?? course.scheduledSessionCount;
+    const taught = course.taughtSessionCount ?? 0;
 
-    this.showRemoveCourseModal.set(true);
+    let message = `Are you sure you want to remove ${course.title} from this group?`;
+    if (classes > 0) {
+      message +=
+        ` This course has ${classes} ${classes === 1 ? 'class' : 'classes'} on the timetable,` +
+        ' cancelled ones included. Removing it deletes them.';
+      if (taught > 0) {
+        message +=
+          ` ${taught} of them ${taught === 1 ? 'has' : 'have'} been taught, so the` +
+          ` ${taught === 1 ? 'register' : 'registers'} taken` +
+          ` ${taught === 1 ? 'for it goes' : 'for them go'} too.`;
+      }
+    }
+
+    const confirmed = await this.confirm.ask({
+      header: 'Remove Course from Group',
+      message,
+      acceptLabel: classes > 0 ? 'Remove & Delete Sessions' : 'Remove Course',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.removeCourse(courseId, classes > 0);
   }
 
-  confirmRemoveCourse(forceDelete: boolean): void {
+  removeCourse(courseId: number, forceDelete: boolean): void {
     const groupId = this.groupId();
-    const courseId = this.removingCourseId();
     if (!groupId || !courseId) return;
     const removedGroupCourseId = this.group()?.courses.find((c) => c.courseId === courseId)?.id;
 
-    this.removingCourse.set(true);
     this.lmsService.removeCourseFromGroup(groupId, courseId, forceDelete).subscribe({
       next: (updated) => {
         this.notify.showSuccess('Course removed from group.');
-        this.removingCourse.set(false);
         // Asked for from the Manage Group dialog, which is still open behind.
         this.editCourseItems.update((items) =>
           items.filter((i) => !removedGroupCourseId || i.groupCourseId !== removedGroupCourseId)
         );
-        this.showRemoveCourseModal.set(false);
         this.applyGroup(updated);
         this.loadGroupHistory(groupId);
         this.loadScheduleSessions();
-      },
-      error: () => {
-        this.removingCourse.set(false);
       },
     });
   }

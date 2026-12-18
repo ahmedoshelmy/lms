@@ -17,6 +17,7 @@ import { DialogModule } from 'primeng/dialog';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { Role } from '../../../core/interfaces/Role';
 import { InstructorDetails, InstructorStats } from '../../../core/interfaces/InstructorDetails';
 import { latestRequest } from '../../../core/utils/latest-request';
@@ -52,6 +53,7 @@ export class InstructorDetailComponent implements OnInit {
   private lmsService = inject(LmsService);
   private notify = inject(NotificationService);
   private auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly isAdmin = computed(() => this.auth.hasRole(Role.Admin));
 
@@ -91,8 +93,6 @@ export class InstructorDetailComponent implements OnInit {
   });
 
   // Delete modal
-  showDeleteModal = signal<boolean>(false);
-  deleting = signal<boolean>(false);
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -143,24 +143,25 @@ export class InstructorDetailComponent implements OnInit {
     this.router.navigate(['/instructors']);
   }
 
-  openDeleteModal(): void {
-    this.showDeleteModal.set(true);
-  }
-
-  confirmDelete(): void {
+  async askToDelete(): Promise<void> {
     const inst = this.instructor();
     if (!inst) return;
 
-    this.deleting.set(true);
+    const confirmed = await this.confirm.ask({
+      header: 'Confirm Delete',
+      message:
+        `Are you sure you want to delete ${inst.name}? This action cannot be undone. ` +
+        'All assigned sessions and groups will be unlinked.',
+      acceptLabel: 'Delete Instructor',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     this.lmsService.deleteUser(inst.id).subscribe({
       next: () => {
         this.notify.showSuccess(`Instructor ${inst.name} deleted.`);
-        this.deleting.set(false);
-        this.showDeleteModal.set(false);
         this.router.navigate(['/instructors']);
-      },
-      error: () => {
-        this.deleting.set(false);
       },
     });
   }

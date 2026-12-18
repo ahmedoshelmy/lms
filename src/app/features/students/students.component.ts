@@ -14,6 +14,7 @@ import { ButtonModule } from 'primeng/button';
 import { runBulk } from '../../core/utils/bulk.utils';
 import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { Role } from '../../core/interfaces/Role';
 import { Group, GroupSummary, seatsOverBy, toGroupOptions } from '../../core/interfaces/Group';
 import { latestRequest } from '../../core/utils/latest-request';
@@ -45,6 +46,7 @@ import { displayDate } from '../../core/utils/date.utils';
 export class StudentsComponent implements OnInit {
   private lms = inject(LmsService);
   private notify = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
   private router = inject(Router);
 
   /** Groups arranged for choosing between, searchable by name or instructor. */
@@ -85,16 +87,12 @@ export class StudentsComponent implements OnInit {
 
   // Dialog control
   showStudentModal = signal(false);
-  showDeleteModal = signal(false);
   showBulkModal = signal(false);
   editingStudent = signal<User | null>(null);
-  deletingStudent = signal<User | null>(null);
 
   // Bulk assign & delete controls
   bulkTargetGroupId = signal<number>(0);
   bulkAssigning = signal(false);
-  showBulkDeleteModal = signal(false);
-  bulkDeleting = signal(false);
 
   // Form fields
   formName = signal('');
@@ -544,9 +542,15 @@ export class StudentsComponent implements OnInit {
     this.showStudentModal.set(true);
   }
 
-  openDeleteModal(student: User): void {
-    this.deletingStudent.set(student);
-    this.showDeleteModal.set(true);
+  async askToDelete(student: User): Promise<void> {
+    const confirmed = await this.confirm.ask({
+      header: 'Confirm Delete',
+      message: `Are you sure you want to delete ${student.name}? This action cannot be undone.`,
+      acceptLabel: 'Delete Student',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.deleteStudent(student);
   }
 
   saveStudent(): void {
@@ -623,35 +627,38 @@ export class StudentsComponent implements OnInit {
     }
   }
 
-  openBulkDeleteModal(): void {
-    if (this.selectedVisible().length === 0) return;
-    this.showBulkDeleteModal.set(true);
+  async askToBulkDelete(): Promise<void> {
+    const count = this.selectedVisible().length;
+    if (count === 0) return;
+    const students = `${count} Student${count !== 1 ? 's' : ''}`;
+    const confirmed = await this.confirm.ask({
+      header: 'Confirm Bulk Delete',
+      message:
+        `Are you sure you want to delete ${count} selected student${count !== 1 ? 's' : ''}? ` +
+        'This action cannot be undone.',
+      acceptLabel: `Delete ${students}`,
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.confirmBulkDelete();
   }
 
   confirmBulkDelete(): void {
     const selectedIds = this.selectedVisible().map((s) => s.id);
     if (selectedIds.length === 0) return;
 
-    this.bulkDeleting.set(true);
     runBulk(selectedIds, (id) => this.lms.deleteUser(id)).subscribe(({ succeeded, failed }) => {
-      this.bulkDeleting.set(false);
-      this.showBulkDeleteModal.set(false);
       this.reportBulk('deleted', succeeded, failed);
       this.loadData();
     });
   }
 
-  confirmDelete(): void {
-    const student = this.deletingStudent();
-    if (!student) return;
-
+  private deleteStudent(student: User): void {
     this.saving.set(true);
     this.lms.deleteUser(student.id).subscribe({
       next: () => {
         this.notify.showSuccess(`Student ${student.name} deleted.`);
         this.saving.set(false);
-        this.showDeleteModal.set(false);
-        this.deletingStudent.set(null);
 
         // Remove from selection if present
         const currentSet = new Set(this.selectedStudentIds());

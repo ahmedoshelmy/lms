@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../core/services/confirm.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -87,6 +88,29 @@ describe('StudentsComponent creating a student', () => {
     // never touched, so she stays selected too, for when the filter shows her.
     expect([...component.selectedStudentIds()].sort()).toEqual([2, 3]);
     expect(notify.showWarn).toHaveBeenCalled();
+  });
+
+  it('asks in the shared dialog before deleting the selected students', async () => {
+    const component = TestBed.createComponent(StudentsComponent).componentInstance;
+    const deleteUser = vi.fn(() => of(null));
+    Object.assign(lms, { deleteUser });
+    component.students.set([
+      { id: 1, name: 'Sara' },
+      { id: 2, name: 'Omar' },
+    ] as never);
+    component.selectedStudentIds.set(new Set([1, 2]));
+    const confirm = TestBed.inject(ConfirmService);
+
+    const backedOut = component.askToBulkDelete();
+    expect(confirm.pending()?.acceptLabel).toBe('Delete 2 Students');
+    confirm.pending()!.answer(false);
+    await backedOut;
+    expect(deleteUser).not.toHaveBeenCalled();
+
+    const agreed = component.askToBulkDelete();
+    confirm.pending()!.answer(true);
+    await agreed;
+    expect(deleteUser).toHaveBeenCalledTimes(2);
   });
 });
 

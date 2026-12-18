@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   input,
@@ -92,7 +91,6 @@ export class SessionDetailPanelComponent {
 
   showCancelDialog = signal<boolean>(false);
   showFutureWeekConfirmModal = signal<boolean>(false);
-  showDeleteConfirmModal = signal<boolean>(false);
 
   /** True when the pending status is Cancelled */
   readonly isCancelled = computed(() => isCancelledStatus(this.editStatus()));
@@ -290,6 +288,22 @@ export class SessionDetailPanelComponent {
     });
   }
 
+  async askToDelete(): Promise<void> {
+    const s = this.session();
+    if (!s || this.deleting()) return;
+    const confirmed = await this.confirm.ask({
+      header: 'Delete Session',
+      message:
+        `Are you sure you want to delete session "${s.topic}"? Note: If this session already ` +
+        'has recorded attendance, it will be safely cancelled instead of permanently deleted ' +
+        'to preserve student records.',
+      acceptLabel: 'Delete Session',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (confirmed) this.confirmDelete();
+  }
+
   confirmDelete(): void {
     const s = this.session();
     if (!s) return;
@@ -297,7 +311,6 @@ export class SessionDetailPanelComponent {
     this.lms.deleteSession(s.id).subscribe({
       next: (res) => {
         this.deleting.set(false);
-        this.showDeleteConfirmModal.set(false);
         // A class with a register is kept and called off instead. Taking it
         // off the timetable here would hide a class the server still holds.
         if (deleteOutcome(res) === 'cancelled') {
@@ -311,13 +324,8 @@ export class SessionDetailPanelComponent {
         this.closed.emit();
       },
       // Refused (409) for a taught class with a register: the interceptor says
-      // why, the class stays on the timetable, and asking again would not help.
-      error: (err: unknown) => {
-        this.deleting.set(false);
-        if (err instanceof HttpErrorResponse && err.status === 409) {
-          this.showDeleteConfirmModal.set(false);
-        }
-      },
+      // why, and the class stays on the timetable.
+      error: () => this.deleting.set(false),
     });
   }
 

@@ -132,7 +132,7 @@
                   [attr.aria-label]="'Delete ' + topic.name"
                   type="button"
                   (click)="
-                    openDeleteModal({ type: 'topic', id: topic.id, name: topic.name });
+                    askToDelete({ type: 'topic', id: topic.id, name: topic.name });
                     $event.stopPropagation()
                   "
                   class="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-error-foreground hover:bg-error-background transition-colors cursor-pointer"
@@ -222,7 +222,7 @@
                           [attr.aria-label]="'Delete level ' + level.level + ', ' + level.title"
                           type="button"
                           (click)="
-                            openDeleteModal({
+                            askToDelete({
                               type: 'level',
                               id: level.id,
                               topicId: topic.id,
@@ -450,47 +450,6 @@
             <i class="pi pi-spinner pi-spin"></i>
           }
           {{ editingLevel() ? 'Save Changes' : 'Create Level' }}
-        </button>
-      </div>
-    </ng-template>
-  </p-dialog>
-
-  <!-- Delete Confirmation Modal -->
-  <p-dialog
-    [(visible)]="showDeleteModal"
-    header="Confirm Delete"
-    [modal]="true"
-    [style]="{ width: '100%', maxWidth: '440px' }"
-    [draggable]="false"
-    [resizable]="false"
-  >
-    <div class="py-2">
-      <p class="text-sm text-[var(--color-text-primary)]">
-        Are you sure you want to delete this {{ deletingTarget()?.type }}:
-        <strong class="text-[var(--color-brand-text)]">{{ deletingTarget()?.name }}</strong
-        >? This action cannot be undone.
-      </p>
-    </div>
-
-    <ng-template pTemplate="footer">
-      <div class="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
-        <button
-          type="button"
-          (click)="showDeleteModal.set(false)"
-          class="px-4 py-2 text-sm font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          (click)="confirmDelete()"
-          [disabled]="saving()"
-          class="inline-flex items-center gap-2 px-5 py-2 bg-error-solid hover:bg-error-solid/85 text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-50"
-        >
-          @if (saving()) {
-            <i class="pi pi-spinner pi-spin"></i>
-          }
-          Delete {{ deletingTarget()?.type | titlecase }}
         </button>
       </div>
     </ng-template>

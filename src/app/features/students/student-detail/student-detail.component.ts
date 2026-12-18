@@ -17,6 +17,7 @@ import { DialogModule } from 'primeng/dialog';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { Role } from '../../../core/interfaces/Role';
 import { StudentDetails } from '../../../core/interfaces/StudentDetails';
 import { CertificateCandidate, CertificateStudentRef } from '../../../core/interfaces/Certificate';
@@ -61,6 +62,7 @@ export class StudentDetailComponent implements OnInit {
   private lmsService = inject(LmsService);
   private notify = inject(NotificationService);
   private auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
   private certificates = inject(CertificateService);
 
   readonly isAdmin = computed(() => this.auth.hasRole(Role.Admin));
@@ -82,8 +84,6 @@ export class StudentDetailComponent implements OnInit {
   formGroupId = signal<number>(0);
 
   // Delete modal
-  showDeleteModal = signal<boolean>(false);
-  deleting = signal<boolean>(false);
 
   // Certificates
   showCertificateDialog = signal<boolean>(false);
@@ -209,10 +209,6 @@ export class StudentDetailComponent implements OnInit {
       });
   }
 
-  openDeleteModal(): void {
-    this.showDeleteModal.set(true);
-  }
-
   /**
    * Opens the certificate dialog and resolves which completed course levels
    * this student qualifies for. Candidates are recomputed on every open so a
@@ -238,20 +234,25 @@ export class StudentDetailComponent implements OnInit {
     });
   }
 
-  confirmDelete(): void {
+  async askToDelete(): Promise<void> {
     const s = this.student();
     if (!s) return;
 
-    this.deleting.set(true);
+    const confirmed = await this.confirm.ask({
+      header: 'Confirm Delete',
+      message:
+        `Are you sure you want to delete ${s.name}? This action cannot be undone. ` +
+        'All attendance records will be permanently removed.',
+      acceptLabel: 'Delete Student',
+      rejectLabel: 'Cancel',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     this.lmsService.deleteUser(s.id).subscribe({
       next: () => {
         this.notify.showSuccess(`Student ${s.name} deleted.`);
-        this.deleting.set(false);
-        this.showDeleteModal.set(false);
         this.router.navigate(['/students']);
-      },
-      error: () => {
-        this.deleting.set(false);
       },
     });
   }

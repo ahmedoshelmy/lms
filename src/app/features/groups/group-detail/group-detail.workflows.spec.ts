@@ -211,11 +211,9 @@ describe('GroupDetailComponent workflows', () => {
   });
 
   it('removes a student only from this group, and shows the group again', () => {
-    page.openRemoveStudentModal({ studentId: 21, studentName: 'Sara Ahmed' } as GroupStudent);
-    page.confirmRemoveStudent();
+    page.removeStudent({ studentId: 21, studentName: 'Sara Ahmed' } as GroupStudent);
 
     expect(lms['removeStudentFromGroup']).toHaveBeenCalledWith(5, 21);
-    expect(page.showRemoveStudentModal()).toBe(false);
     expect(page.group()).toEqual(UPDATED);
     expect(reloads).toBe(0);
   });
