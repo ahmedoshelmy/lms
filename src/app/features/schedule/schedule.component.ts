@@ -37,6 +37,7 @@ import { CancelSessionDialogComponent } from '../../shared/components/cancel-ses
 import { CancelSessionPayload } from '../../core/interfaces/History';
 import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 import { conflictingSessionIds } from '../../core/utils/schedule-conflicts.utils';
+import { cancelledMessage } from '../../core/utils/session-form.utils';
 
 export type ExtendedViewMode =
   | 'weekly'
@@ -399,11 +400,7 @@ export class ScheduleComponent implements OnInit {
         this.cancelling.set(false);
         this.showCancelDialog.set(false);
         this.cancelTarget.set(null);
-        this.notify.showSuccess(
-          payload.shiftUpcomingSchedule
-            ? 'Class cancelled, and the rest of the course moved back a week.'
-            : 'Class cancelled.'
-        );
+        this.notify.showSuccess(cancelledMessage(payload.shiftUpcomingSchedule));
 
         // Read back rather than patched in place: cancelling can move every
         // later class of the group, and the week on screen would be a week old.

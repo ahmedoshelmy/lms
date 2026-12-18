@@ -144,16 +144,19 @@ export const RESTORE_QUESTION: ConfirmOptions = {
   header: 'Put this class back on?',
   message:
     'It goes back to scheduled, the register opens, and everyone on it is told ' +
-    'it is going ahead after all. If cancelling it also moved the rest of the ' +
-    'course back a week, that stays moved.',
+    'it is going ahead after all. If cancelling it also moved the later classes ' +
+    'back by one class, they stay moved.',
   acceptLabel: 'Put it back on',
   rejectLabel: 'Leave it cancelled',
 };
 
-/** What is said once a class is cancelled. */
+/**
+ * What is said once a class is cancelled. A shift moves each later class to
+ * the next one's slot, which is a week only for a group that meets weekly.
+ */
 export function cancelledMessage(shiftedTheRest: boolean | undefined): string {
   return shiftedTheRest
-    ? 'Class cancelled, and the rest of the course moved back a week.'
+    ? 'Class cancelled, and the later classes moved back by one class.'
     : 'Class cancelled.';
 }
 

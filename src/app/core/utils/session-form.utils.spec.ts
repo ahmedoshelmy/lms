@@ -4,7 +4,9 @@ import { ScheduleSession } from '../interfaces/ScheduleSession';
 import {
   buildSessionTimes,
   cancelLabel,
+  cancelledMessage,
   movesToLaterWeek,
+  RESTORE_QUESTION,
   restorePayload,
   sessionStatusToApiEnum,
   sessionToForm,
@@ -140,5 +142,21 @@ describe('cancelLabel', () => {
   it('names the group and the day', () => {
     expect(cancelLabel(session())).toContain('PY-099 on');
     expect(cancelLabel(null)).toBe('This class');
+  });
+});
+
+describe('cancelledMessage', () => {
+  // A group that meets twice a week moves by half a week, so "a week" was wrong for it.
+  it('says the later classes moved back by one class, not by a week', () => {
+    expect(cancelledMessage(true)).toBe(
+      'Class cancelled, and the later classes moved back by one class.'
+    );
+    expect(cancelledMessage(true)).not.toContain('week');
+    expect(RESTORE_QUESTION.message).not.toContain('week');
+  });
+
+  it('says only that the class is cancelled when nothing moved', () => {
+    expect(cancelledMessage(false)).toBe('Class cancelled.');
+    expect(cancelledMessage(undefined)).toBe('Class cancelled.');
   });
 });

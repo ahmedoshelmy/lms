@@ -43,7 +43,7 @@ export class CancelSessionDialogComponent {
   /** What is being cancelled, for the sentence at the top. */
   sessionLabel = input('this class');
 
-  /** Whether the group has later classes that could move back a week. */
+  /** Whether the group has later classes that could each move back by one class. */
   canShift = input(true);
 
   saving = input(false);
