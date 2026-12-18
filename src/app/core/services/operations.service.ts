@@ -4,6 +4,9 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { LmsService } from './lms.service';
 import { AuthService } from './auth.service';
+import { Role } from '../interfaces/Role';
+import { silentRequest } from '../interceptors/silent-statuses.token';
+import { latestRequest } from '../utils/latest-request';
 import {
   CancellationCauseName,
   OperationsRota,
@@ -53,19 +56,74 @@ export class OperationsService {
   }
 
   /**
+   * How often a change of page may ask again. Every click used to: a morning of
+   * moving round the timetable was a request per page for a list that changes
+   * when a register is saved, not when somebody opens another page.
+   */
+  static readonly NavigationRefreshMs = 30_000;
+
+  /** When the list was last asked for; 0 for never. */
+  private lastAskedAt = 0;
+
+  /** Only the newest question is answered, and signing out drops it. */
+  private readonly outstanding = latestRequest();
+
+  /**
+   * Whether this person can have anything outstanding at all. Registers and
+   * claims are for instructors and operations; the server answers nothing for
+   * a student or for sales, so asking only costs a request on every page.
+   */
+  private applies(): boolean {
+    return this.auth.hasAnyRole([Role.Admin, Role.Instructor]);
+  }
+
+  /**
    * Asks what is outstanding. Quiet about failure: a network blip must not put
    * an error toast in front of somebody every time they change page, and the
    * worst case is that the window does not appear until the next navigation.
+   * Marked as a background request so the error interceptor agrees.
    */
   refresh(): void {
-    if (!isPlatformBrowser(this.platformId) || !this.auth.isLoggedIn()) {
+    if (!isPlatformBrowser(this.platformId) || !this.auth.isLoggedIn() || !this.applies()) {
       return;
     }
 
-    this.http.get<OutstandingWork>(`${this.base}/outstanding`).subscribe({
-      next: (work) => this.work.set(work),
-      error: () => this.work.set(null),
-    });
+    this.lastAskedAt = Date.now();
+
+    // An answer is only for whoever asked. One that lands after they signed
+    // out -- or after somebody else signed in -- would put their work in front
+    // of the next person.
+    const askedBy = this.auth.getUserId();
+    const stillTheirs = () => this.auth.isLoggedIn() && this.auth.getUserId() === askedBy;
+
+    this.http
+      .get<OutstandingWork>(`${this.base}/outstanding`, { context: silentRequest() })
+      .pipe(this.outstanding.latest())
+      .subscribe({
+        next: (work) => stillTheirs() && this.work.set(work),
+        error: () => stillTheirs() && this.work.set(null),
+      });
+  }
+
+  /**
+   * They have landed on another page. Asked again if they were off dealing
+   * with one of these -- that is what takes the item off the list -- and
+   * otherwise at most once every {@link NavigationRefreshMs}.
+   */
+  navigated(now = Date.now()): void {
+    const wasWorking = this.workingOn() !== null;
+    if (wasWorking) {
+      this.workingOn.set(null);
+    }
+
+    if (wasWorking || now - this.lastAskedAt >= OperationsService.NavigationRefreshMs) {
+      this.refresh();
+    }
+  }
+
+  /** A register was just saved, so whatever it settled comes off the list now. */
+  registerSaved(): void {
+    this.refresh();
   }
 
   /** Stand aside while they go and do one of them. */
@@ -73,15 +131,9 @@ export class OperationsService {
     this.workingOn.set(sessionId);
   }
 
-  /** They have gone somewhere else, so ask again. */
-  doneWorking(): void {
-    if (this.workingOn() !== null) {
-      this.workingOn.set(null);
-    }
-    this.refresh();
-  }
-
   clear(): void {
+    this.outstanding.cancel();
+    this.lastAskedAt = 0;
     this.work.set(null);
     this.workingOn.set(null);
     this.snoozed.set(false);

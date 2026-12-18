@@ -146,9 +146,10 @@ export class OutstandingWorkComponent implements OnInit {
   ngOnInit(): void {
     this.operations.refresh();
 
-    // Asked again whenever they land somewhere new, which is what makes an
-    // item disappear once it has been dealt with: the way out of this window
-    // is a page, and coming back from it is a navigation.
+    // Asked again when they land somewhere new, which is what makes an item
+    // disappear once it has been dealt with: the way out of this window is a
+    // page, and coming back from it is a navigation. The service decides how
+    // often that is worth a request, and for whom.
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -165,7 +166,7 @@ export class OutstandingWorkComponent implements OnInit {
           return;
         }
 
-        this.operations.doneWorking();
+        this.operations.navigated();
       });
   }
 

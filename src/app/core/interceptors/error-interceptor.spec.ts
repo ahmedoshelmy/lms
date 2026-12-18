@@ -1,6 +1,15 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { describe, expect, it } from 'vitest';
-import { REPEAT_QUIET_MS, RepeatFilter, errorMessage } from './error-interceptor';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { NotificationService } from '../services/notification.service';
+import { REPEAT_QUIET_MS, RepeatFilter, errorInterceptor, errorMessage } from './error-interceptor';
+import { silentRequest } from './silent-statuses.token';
 
 describe('errorMessage', () => {
   it("uses the server's own message when there is one", () => {
@@ -48,5 +57,47 @@ describe('RepeatFilter', () => {
     filter.shouldShow('Room is full.', 1_000);
 
     expect(filter.shouldShow('Room is full.', 1_000 + REPEAT_QUIET_MS + 1)).toBe(true);
+  });
+});
+
+describe('errorInterceptor', () => {
+  function setUp() {
+    const showError = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: NotificationService, useValue: { showError } },
+      ],
+    });
+    return {
+      http: TestBed.inject(HttpClient),
+      backend: TestBed.inject(HttpTestingController),
+      showError,
+    };
+  }
+
+  it('says nothing about a background request that fails, but still fails it', () => {
+    const { http, backend, showError } = setUp();
+    let failed = false;
+    http.get('/api/poll', { context: silentRequest() }).subscribe({ error: () => (failed = true) });
+
+    backend
+      .expectOne('/api/poll')
+      .flush({ message: 'Background poll broke.' }, { status: 503, statusText: 'Unavailable' });
+
+    expect(failed).toBe(true);
+    expect(showError).not.toHaveBeenCalled();
+  });
+
+  it('still reports the same failure on an ordinary request', () => {
+    const { http, backend, showError } = setUp();
+    http.get('/api/page').subscribe({ error: () => undefined });
+
+    backend
+      .expectOne('/api/page')
+      .flush({ message: 'Page load broke.' }, { status: 503, statusText: 'Unavailable' });
+
+    expect(showError).toHaveBeenCalledWith('Page load broke.');
   });
 });

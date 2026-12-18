@@ -1,7 +1,8 @@
 import { DOCUMENT, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { catchError, finalize, of } from 'rxjs';
+import { Subscription, catchError, finalize, of } from 'rxjs';
+import { silentRequest } from '../interceptors/silent-statuses.token';
 import { AppNotification, NotificationFeed } from '../interfaces/Notification';
 import { AuthService } from './auth.service';
 import { LmsService } from './lms.service';
@@ -31,6 +32,9 @@ export class NotificationCenterService {
   private readonly feed = signal<NotificationFeed>({ items: [], unreadCount: 0 });
   private timer: ReturnType<typeof setInterval> | null = null;
   private inFlight = false;
+
+  /** The poll in flight, so signing out can drop it. */
+  private polling?: Subscription;
 
   readonly items = computed<AppNotification[]>(() => this.feed().items);
   readonly unreadCount = computed(() => this.feed().unreadCount);
@@ -74,9 +78,17 @@ export class NotificationCenterService {
       return;
     }
 
+    // Only for whoever asked: an answer landing after they signed out, or
+    // after somebody else signed in, is somebody else's bell.
+    const askedBy = this.auth.getUserId();
+
     this.inFlight = true;
-    this.http
-      .get<NotificationFeed>(`${this.apiUrl()}/notifications`)
+    this.polling = this.http
+      .get<NotificationFeed>(`${this.apiUrl()}/notifications`, {
+        // A poll nobody is waiting on; see SILENT_REQUEST. The interceptor
+        // used to toast before the catchError below could keep it quiet.
+        context: silentRequest(),
+      })
       .pipe(
         catchError(() => of(null)),
 
@@ -89,7 +101,7 @@ export class NotificationCenterService {
         })
       )
       .subscribe((feed) => {
-        if (feed) {
+        if (feed && this.auth.isLoggedIn() && this.auth.getUserId() === askedBy) {
           this.feed.set(feed);
         }
       });
@@ -105,7 +117,12 @@ export class NotificationCenterService {
     this.applyLocally(notification.id);
 
     this.http
-      .post<NotificationFeed>(`${this.apiUrl()}/notifications/${notification.id}/read`, {})
+      .post<NotificationFeed>(
+        `${this.apiUrl()}/notifications/${notification.id}/read`,
+        {},
+        // Already shown as read; a failure costs nothing worth a toast.
+        { context: silentRequest() }
+      )
       .pipe(catchError(() => of(null)))
       .subscribe((feed) => feed && this.feed.set(feed));
   }
@@ -131,6 +148,7 @@ export class NotificationCenterService {
 
   /** Empties the bell on sign-out, so the next person does not see it. */
   clear(): void {
+    this.polling?.unsubscribe();
     this.feed.set({ items: [], unreadCount: 0 });
   }
 

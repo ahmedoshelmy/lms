@@ -47,7 +47,7 @@ describe('OutstandingWorkComponent', () => {
     workingOn: ReturnType<typeof signal<number | null>>;
     snoozed: ReturnType<typeof signal<boolean>>;
     refresh: () => void;
-    doneWorking: () => void;
+    navigated: () => void;
     startWorkingOn: ReturnType<typeof vi.fn>;
     snooze: () => void;
     clear: ReturnType<typeof vi.fn>;
@@ -66,7 +66,7 @@ describe('OutstandingWorkComponent', () => {
       workingOn: signal<number | null>(null),
       snoozed: signal(false),
       refresh: () => undefined,
-      doneWorking: () => undefined,
+      navigated: () => undefined,
       startWorkingOn: vi.fn(),
       snooze: () => operations.snoozed.set(true),
       clear: vi.fn(),
@@ -121,14 +121,14 @@ describe('OutstandingWorkComponent', () => {
     expect(button('Mark the register')).toBeDefined();
   });
 
-  it('can always sign out from inside it', () => {
+  it('can always sign out from inside it', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const { button } = render([register(false)]);
 
     button('Sign out')!.click();
 
     // Clearing what the session left behind is SessionService's job, tested there.
-    expect(auth.logout).toHaveBeenCalled();
+    await vi.waitFor(() => expect(auth.logout).toHaveBeenCalled());
     expect(navigate).toHaveBeenCalledWith(['/login']);
   });
 });

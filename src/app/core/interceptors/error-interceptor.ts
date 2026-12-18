@@ -4,7 +4,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
 import { NotificationService } from '../services/notification.service';
-import { SILENT_STATUSES } from './silent-statuses.token';
+import { SILENT_REQUEST, SILENT_STATUSES } from './silent-statuses.token';
 
 /**
  * What to tell the person. When the request never reached the server (status
@@ -51,7 +51,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      const handledByCaller = req.context.get(SILENT_STATUSES).includes(error.status);
+      const handledByCaller =
+        req.context.get(SILENT_REQUEST) || req.context.get(SILENT_STATUSES).includes(error.status);
 
       if (error.status !== 401 && !handledByCaller && !req.url.includes('/auth/')) {
         const message = errorMessage(error);
