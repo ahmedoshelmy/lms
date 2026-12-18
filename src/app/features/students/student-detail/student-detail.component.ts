@@ -18,12 +18,11 @@ import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Role } from '../../../core/interfaces/Role';
-import { Group } from '../../../core/interfaces/Group';
 import { StudentDetails } from '../../../core/interfaces/StudentDetails';
 import { CertificateCandidate, CertificateStudentRef } from '../../../core/interfaces/Certificate';
 import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificateDialogComponent } from '../../../shared/components/certificate-dialog/certificate-dialog.component';
-import { toGroupOptions } from '../../../core/interfaces/Group';
+import { GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
 import { SelectModule } from 'primeng/select';
 import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
@@ -67,7 +66,7 @@ export class StudentDetailComponent implements OnInit {
   studentId = signal<number>(0);
   student = signal<StudentDetails | null>(null);
   loading = signal<boolean>(true);
-  groups = signal<Group[]>([]);
+  groups = signal<GroupSummary[]>([]);
 
   activeTab = signal<'attendance' | 'groups' | 'upcoming'>('attendance');
 
@@ -140,7 +139,8 @@ export class StudentDetailComponent implements OnInit {
   }
 
   loadGroups(): void {
-    this.lmsService.getGroups().subscribe({
+    // Only what the group picker needs, not every group with its roll.
+    this.lmsService.getGroupOptions().subscribe({
       next: (data) => this.groups.set(data || []),
       error: () => {},
     });

@@ -72,10 +72,10 @@ test('a long option does not push a dropdown off a phone screen', async ({ page 
   await page.setViewportSize({ width: 360, height: 780 });
   await signIn(page, 'Admin');
 
-  const base = FIXTURES['GET /groups'] as Record<string, unknown>[];
+  const base = FIXTURES['GET /groups/options'] as Record<string, unknown>[];
   await mockApi(page, {
     'GET /students': [{ id: 20, name: 'Sara Ahmed', email: 'sara@example.test', role: 'Student' }],
-    'GET /groups': [
+    'GET /groups/options': [
       ...base,
       { ...base[0], id: 99, name: 'Python Level 1 — Saturday morning, Maadi branch' },
     ],

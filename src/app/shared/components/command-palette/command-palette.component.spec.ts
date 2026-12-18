@@ -11,7 +11,7 @@ describe('CommandPaletteComponent', () => {
   it('fetches students, groups and courses on first open, not at sign-in', () => {
     const lms = {
       getStudents: vi.fn(() => of([{ id: 4, name: 'Sara Ahmed', email: 's@x' }])),
-      getGroups: vi.fn(() => of([])),
+      getGroupOptions: vi.fn(() => of([])),
       getCourses: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({
@@ -31,7 +31,7 @@ describe('CommandPaletteComponent', () => {
     // The pages are there at once, without asking the server for anything.
     expect(palette.allItems().some((i) => i.category === 'Navigation')).toBe(true);
     expect(lms.getStudents).not.toHaveBeenCalled();
-    expect(lms.getGroups).not.toHaveBeenCalled();
+    expect(lms.getGroupOptions).not.toHaveBeenCalled();
     expect(lms.getCourses).not.toHaveBeenCalled();
 
     palette.open();
@@ -40,7 +40,7 @@ describe('CommandPaletteComponent', () => {
 
     // Once, however often it is opened.
     expect(lms.getStudents).toHaveBeenCalledTimes(1);
-    expect(lms.getGroups).toHaveBeenCalledTimes(1);
+    expect(lms.getGroupOptions).toHaveBeenCalledTimes(1);
     expect(lms.getCourses).toHaveBeenCalledTimes(1);
     expect(palette.allItems().some((i) => i.label === 'Sara Ahmed')).toBe(true);
   });

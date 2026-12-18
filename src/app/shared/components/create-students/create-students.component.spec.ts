@@ -22,7 +22,7 @@ function render(opts: { lockedGroupName?: string | null; defaultGroupId?: number
     providers: [
       {
         provide: LmsService,
-        useValue: { getGroups: () => of(GROUPS), createStudents },
+        useValue: { getGroupOptions: () => of(GROUPS), createStudents },
       },
       { provide: NotificationService, useValue: notify },
     ],
@@ -89,11 +89,11 @@ describe('Creating several students at once', () => {
   });
 
   it('does not ask for the group list when the form belongs to one group', () => {
-    const getGroups = vi.fn(() => of(GROUPS));
+    const getGroupOptions = vi.fn(() => of(GROUPS));
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: LmsService, useValue: { getGroups, createStudents: () => of({}) } },
+        { provide: LmsService, useValue: { getGroupOptions, createStudents: () => of({}) } },
         {
           provide: NotificationService,
           useValue: { showSuccess: vi.fn(), showWarn: vi.fn(), showError: vi.fn() },
@@ -104,7 +104,7 @@ describe('Creating several students at once', () => {
     fixture.componentRef.setInput('lockedGroupName', 'MA-120');
     fixture.detectChanges();
 
-    expect(getGroups).not.toHaveBeenCalled();
+    expect(getGroupOptions).not.toHaveBeenCalled();
   });
 
   it('keeps the last row rather than leaving nothing to type in', () => {
@@ -122,7 +122,7 @@ describe('Creating several students at once', () => {
         {
           provide: LmsService,
           useValue: {
-            getGroups: () => of(GROUPS),
+            getGroupOptions: () => of(GROUPS),
             createStudents: () => throwError(() => ({ error: { message } })),
           },
         },

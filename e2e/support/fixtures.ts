@@ -93,6 +93,14 @@ export const FIXTURES: Record<string, unknown> = {
     currentCourseRemainingSessions: 8,
     nextSessionAt: '2026-11-28T08:00:00Z',
   },
+  'GET /groups/options': [
+    {
+      id: 3,
+      name: 'Python L1 – Saturday morning',
+      status: 'Running',
+      defaultInstructorName: 'Mona Abdelrahman',
+    },
+  ],
   'GET /groups': [
     {
       id: 3,

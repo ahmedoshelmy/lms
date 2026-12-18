@@ -153,7 +153,7 @@
             class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white text-[var(--color-primary)] hover:bg-white/90 text-xs font-extrabold rounded-xl transition-colors cursor-pointer shadow w-full sm:w-auto"
           >
             <i class="pi pi-users text-xs"></i>
-            Bulk Assign Group
+            Add to group
           </button>
 
           <button
@@ -571,7 +571,7 @@
   <!-- Bulk Group Assignment Modal -->
   <p-dialog
     [(visible)]="showBulkModal"
-    header="Bulk Change / Assign Group"
+    header="Add to group"
     [modal]="true"
     [style]="{ width: '100%', maxWidth: '480px' }"
     [draggable]="false"
@@ -588,8 +588,8 @@
           >
         </p>
         <p class="text-[var(--color-text-muted)] mt-1">
-          Select the new group to assign all selected students. Choose "-- Unassign --" to remove
-          them from their current group.
+          Everyone selected joins the group you choose. Nobody leaves a group they are already in;
+          that is done from the group's own page.
         </p>
       </div>
 
@@ -599,17 +599,17 @@
           for="students-bulk-target-group-id"
           class="block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider mb-1.5"
         >
-          Select Target Group
+          Group to add them to
         </label>
         <p-select
           inputId="students-bulk-target-group-id"
           ariaLabelledBy="students-bulk-target-group-id-label"
-          [options]="groupOptions()"
+          [options]="bulkGroupOptions()"
           [ngModel]="bulkTargetGroupId()"
-          (ngModelChange)="bulkTargetGroupId.set($event)"
+          (ngModelChange)="bulkTargetGroupId.set($event); chooseGroup($event)"
           optionLabel="label"
           optionValue="id"
-          placeholder="Unassign (no group)"
+          placeholder="Choose a group"
           [filter]="true"
           filterBy="label"
           filterPlaceholder="Type a group or instructor"
@@ -636,13 +636,13 @@
         <button
           type="button"
           (click)="executeBulkAssign()"
-          [disabled]="bulkAssigning()"
+          [disabled]="bulkAssigning() || !bulkTargetGroupId()"
           class="inline-flex items-center gap-2 px-5 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50 shadow-sm"
         >
           @if (bulkAssigning()) {
             <i class="pi pi-spinner pi-spin"></i>
           }
-          Assign {{ selectedVisible().length }} Student(s)
+          Add {{ selectedVisible().length }} student(s)
         </button>
       </div>
     </ng-template>
@@ -752,7 +752,7 @@
           ariaLabelledBy="students-group-id-label"
           [options]="groupOptions()"
           [ngModel]="formGroupId()"
-          (ngModelChange)="formGroupId.set($event)"
+          (ngModelChange)="formGroupId.set($event); chooseGroup($event)"
           optionLabel="label"
           optionValue="id"
           placeholder="Unassigned"

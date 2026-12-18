@@ -322,11 +322,10 @@ export class CommandPaletteComponent implements OnInit {
       this.allItems.set([...catalog]);
     }
 
-    // Load Groups — operations only. A group carries every student in it, so
-    // sales and students are refused, and asking anyway put an error in front
-    // of them on a page they had only just opened.
+    // Load Groups — for those who can open the Groups page. The options list
+    // is names and standing only, not every group with its roll and courses.
     if (this.canSeeGroups) {
-      this.lms.getGroups().subscribe({
+      this.lms.getGroupOptions().subscribe({
         next: (groups) => {
           (groups || []).forEach((g) => {
             catalog.push({

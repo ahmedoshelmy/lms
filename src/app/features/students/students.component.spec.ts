@@ -15,7 +15,7 @@ describe('StudentsComponent creating a student', () => {
   let lms: {
     createUser: ReturnType<typeof vi.fn>;
     getStudents: () => unknown;
-    getGroups: () => unknown;
+    getGroupOptions: () => unknown;
   };
   let notify: { showWarn: ReturnType<typeof vi.fn>; showSuccess: ReturnType<typeof vi.fn> };
 
@@ -23,7 +23,7 @@ describe('StudentsComponent creating a student', () => {
     lms = {
       createUser: vi.fn(() => of({})),
       getStudents: () => of([]),
-      getGroups: () => of([]),
+      getGroupOptions: () => of([]),
     };
     notify = { showWarn: vi.fn(), showSuccess: vi.fn() };
 
@@ -99,7 +99,7 @@ describe('StudentsComponent table headers', () => {
           provide: LmsService,
           useValue: {
             getStudents: () => of([{ id: 4, name: 'Sara Ahmed', email: 's@example.test' }]),
-            getGroups: () => of([]),
+            getGroupOptions: () => of([]),
           },
         },
         { provide: NotificationService, useValue: { showWarn: vi.fn(), showSuccess: vi.fn() } },
@@ -135,7 +135,7 @@ describe('StudentsComponent editing a student', () => {
         provideRouter([]),
         {
           provide: LmsService,
-          useValue: { updateUser, getStudents: () => of([]), getGroups: () => of([]) },
+          useValue: { updateUser, getStudents: () => of([]), getGroupOptions: () => of([]) },
         },
         { provide: NotificationService, useValue: { showWarn: vi.fn(), showSuccess: vi.fn() } },
       ],
@@ -155,5 +155,90 @@ describe('StudentsComponent editing a student', () => {
     const sent = (updateUser.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
     expect(sent['phone']).toBeNull();
     expect(sent['email']).toBe('sara@example.test');
+  });
+});
+
+/**
+ * "Bulk Assign Group" sent one PUT per child with a groupId: the server adds a
+ * place for that, so nobody left their old group, and "Unassign (no group)"
+ * sent nothing it read -- while the page reported success for everyone.
+ */
+describe('StudentsComponent adding selected students to a group', () => {
+  function setUp() {
+    const lms = {
+      getStudents: () => of([]),
+      getGroupOptions: () =>
+        of([
+          { id: 9, name: 'PY-084', status: 'Running', defaultInstructorName: 'Mona' },
+          { id: 10, name: 'SC-012', status: 'Running', defaultInstructorName: 'Ali' },
+        ]),
+      getGroup: vi.fn(() =>
+        of({ id: 9, name: 'PY-084', studentCount: 11, roomStudentCapacity: 12, roomName: 'Room 2' })
+      ),
+      addStudentsToGroup: vi.fn(() => of({})),
+      updateUser: vi.fn(() => of({})),
+    };
+    const notify = { showWarn: vi.fn(), showSuccess: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LmsService, useValue: lms },
+        { provide: NotificationService, useValue: notify },
+      ],
+    });
+    const page = TestBed.createComponent(StudentsComponent).componentInstance;
+    page.ngOnInit();
+    page.students.set([
+      { id: 1, name: 'Sara' },
+      { id: 2, name: 'Omar' },
+    ] as never);
+    page.selectedStudentIds.set(new Set([1, 2]));
+    return { page, lms, notify };
+  }
+
+  it('sends everyone in one request to the endpoint that adds them', () => {
+    const { page, lms, notify } = setUp();
+    page.openBulkAssignModal();
+    page.bulkTargetGroupId.set(9);
+
+    page.executeBulkAssign();
+
+    expect(lms.addStudentsToGroup).toHaveBeenCalledTimes(1);
+    const [groupId, ids] = lms.addStudentsToGroup.mock.calls[0] as unknown as [number, number[]];
+    expect(groupId).toBe(9);
+    expect([...ids].sort()).toEqual([1, 2]);
+    expect(lms.updateUser).not.toHaveBeenCalled();
+    expect(notify.showSuccess.mock.calls[0][0]).toContain('added to PY-084');
+  });
+
+  it('does nothing without a group, and offers no "no group" to pick', () => {
+    const { page, lms } = setUp();
+    page.openBulkAssignModal();
+
+    page.executeBulkAssign();
+
+    expect(lms.addStudentsToGroup).not.toHaveBeenCalled();
+    expect(page.bulkGroupOptions().some((o) => o.id === 0)).toBe(false);
+  });
+
+  it('keeps everyone selected when the server refuses the list', () => {
+    const { page, lms, notify } = setUp();
+    lms.addStudentsToGroup.mockReturnValue(throwError(() => new Error('refused')));
+    page.openBulkAssignModal();
+    page.bulkTargetGroupId.set(9);
+
+    page.executeBulkAssign();
+
+    expect(notify.showSuccess).not.toHaveBeenCalled();
+    expect([...page.selectedStudentIds()]).toEqual([1, 2]);
+    expect(page.bulkAssigning()).toBe(false);
+  });
+
+  it('warns about seats from the chosen group itself', () => {
+    const { page, lms } = setUp();
+    page.chooseGroup(9);
+
+    expect(lms.getGroup).toHaveBeenCalledWith(9);
+    expect(page.roomWarning(9, 2)).toContain('1 over');
   });
 });

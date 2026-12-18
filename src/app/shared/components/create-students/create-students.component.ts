@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
-import { Group } from '../../../core/interfaces/Group';
+import { GroupSummary } from '../../../core/interfaces/Group';
 import { NewStudentRow, StudentsCreated } from '../../../core/interfaces/User';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -61,7 +61,7 @@ export class CreateStudentsComponent implements OnInit {
   rows = signal<DraftRow[]>([]);
   saving = signal<boolean>(false);
   refusal = signal<string | null>(null);
-  groups = signal<Group[]>([]);
+  groups = signal<GroupSummary[]>([]);
 
   private nextKey = 1;
 
@@ -88,7 +88,8 @@ export class CreateStudentsComponent implements OnInit {
 
     if (this.lockedGroupName()) return;
 
-    this.lms.getGroups().subscribe({
+    // Names for the dropdown, not every group with its roll.
+    this.lms.getGroupOptions().subscribe({
       next: (groups) => this.groups.set(groups ?? []),
       error: () => this.groups.set([]),
     });

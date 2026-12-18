@@ -15,7 +15,8 @@ import { runBulk } from '../../core/utils/bulk.utils';
 import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Role } from '../../core/interfaces/Role';
-import { Group, seatsOverBy, toGroupOptions } from '../../core/interfaces/Group';
+import { Group, GroupSummary, seatsOverBy, toGroupOptions } from '../../core/interfaces/Group';
+import { latestRequest } from '../../core/utils/latest-request';
 import { StudentMembership, User } from '../../core/interfaces/User';
 import { SelectModule } from 'primeng/select';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
@@ -47,6 +48,9 @@ export class StudentsComponent implements OnInit {
   /** Groups arranged for choosing between, searchable by name or instructor. */
   readonly groupOptions = computed(() => toGroupOptions(this.groups(), true));
 
+  /** For "Add to group", where a group has to be chosen. */
+  readonly bulkGroupOptions = computed(() => toGroupOptions(this.groups()));
+
   /** The same list, behind the two choices the filter row needs first. */
   readonly groupFilterOptions = computed(() => [
     { id: -1, name: 'All', label: 'All Groups', running: true },
@@ -55,7 +59,15 @@ export class StudentsComponent implements OnInit {
   ]);
 
   students = signal<User[]>([]);
-  groups = signal<Group[]>([]);
+  groups = signal<GroupSummary[]>([]);
+
+  /**
+   * The group the room warning is about, read whole when it is picked: the
+   * options list carries no roll or seats, and fetching every group with its
+   * roll for one warning was the price the page used to pay on every visit.
+   */
+  private readonly chosenGroup = signal<Group | null>(null);
+  private readonly chosenGroupRequest = latestRequest();
   loading = signal(false);
   saving = signal(false);
   searchQuery = signal('');
@@ -315,12 +327,30 @@ export class StudentsComponent implements OnInit {
       },
     });
 
-    this.lms.getGroups().subscribe({
+    // Only what the pickers and the filter need.
+    this.lms.getGroupOptions().subscribe({
       next: (groups) => {
         this.groups.set(groups || []);
       },
       error: () => {},
     });
+  }
+
+  /** Reads the group just picked, for the room warning. */
+  chooseGroup(groupId: number | null): void {
+    const id = Number(groupId) || 0;
+    if (this.chosenGroup()?.id === id) return;
+    this.chosenGroup.set(null);
+    this.chosenGroupRequest.cancel();
+    if (!id) return;
+    this.lms
+      .getGroup(id)
+      .pipe(this.chosenGroupRequest.latest())
+      .subscribe({
+        next: (group) => this.chosenGroup.set(group),
+        // No warning is not worth an error: the choice itself still works.
+        error: () => undefined,
+      });
   }
 
   /**
@@ -330,8 +360,8 @@ export class StudentsComponent implements OnInit {
    * a surprise on the morning.
    */
   roomWarning(groupId: number | string, joining: number): string | null {
-    const group = this.groups().find((g) => g.id === Number(groupId));
-    if (!group || group.roomStudentCapacity == null) return null;
+    const group = this.chosenGroup();
+    if (!group || group.id !== Number(groupId) || group.roomStudentCapacity == null) return null;
 
     const over = group.studentCount + joining - group.roomStudentCapacity;
     if (over <= 0) return null;
@@ -416,43 +446,45 @@ export class StudentsComponent implements OnInit {
     return visible.every((s) => this.selectedStudentIds().has(s.id));
   }
 
-  // Bulk Assign Modal & Execution
+  // Bulk "Add to group"
   openBulkAssignModal(): void {
     if (this.selectedVisible().length === 0) {
       this.notify.showWarn('Please select at least one student.');
       return;
     }
     this.bulkTargetGroupId.set(0);
+    this.chooseGroup(0);
     this.showBulkModal.set(true);
   }
 
+  /**
+   * Adds everyone selected to the chosen group, in one request.
+   *
+   * What it does is what it says. It used to be "assign", sent one PUT per
+   * child with a groupId: the server adds a place for that, so nobody left
+   * their old group, and "Unassign (no group)" sent nothing the server read
+   * at all -- and reported success for every child. A group must now be
+   * chosen; leaving a group is done from the group's own page. The server
+   * takes the whole list or none of it, so there is no partial outcome.
+   */
   executeBulkAssign(): void {
     const selected = this.selectedVisible();
-    if (selected.length === 0) return;
+    const targetGroupId = Number(this.bulkTargetGroupId()) || 0;
+    if (selected.length === 0 || !targetGroupId || this.bulkAssigning()) return;
 
-    const targetGroupId = this.bulkTargetGroupId() || undefined;
-    const groupName = this.groups().find((g) => g.id === targetGroupId)?.name ?? 'no group';
+    const ids = selected.map((s) => s.id);
+    const groupName = this.groups().find((g) => g.id === targetGroupId)?.name ?? 'the group';
     this.bulkAssigning.set(true);
 
-    runBulk(selected, (student) =>
-      this.lms.updateUser(student.id, {
-        name: student.name || '',
-        email: student.email || '',
-        // Sent back unchanged: the update replaces the record, and leaving the
-        // phone out may clear it.
-        phone: student.phone || undefined,
-        role: Role.Student,
-        groupId: targetGroupId,
-      })
-    ).subscribe(({ succeeded, failed }) => {
-      this.bulkAssigning.set(false);
-      this.reportBulk(
-        'assigned to ' + groupName,
-        succeeded.map((s) => s.id),
-        failed.map((s) => s.id)
-      );
-      if (!failed.length) this.showBulkModal.set(false);
-      this.loadData();
+    this.lms.addStudentsToGroup(targetGroupId, ids).subscribe({
+      next: () => {
+        this.bulkAssigning.set(false);
+        this.reportBulk('added to ' + groupName, ids, []);
+        this.showBulkModal.set(false);
+        this.loadData();
+      },
+      // Nobody was added; the interceptor has said why, and they stay selected.
+      error: () => this.bulkAssigning.set(false),
     });
   }
 
@@ -493,6 +525,7 @@ export class StudentsComponent implements OnInit {
     this.formPhone.set('');
     this.formPassword.set('');
     this.formGroupId.set(0);
+    this.chooseGroup(0);
     this.showStudentModal.set(true);
   }
 
@@ -505,6 +538,7 @@ export class StudentsComponent implements OnInit {
     // Blank, because picking one here adds a place rather than replacing
     // whatever they already hold. Leaving a group is its own action.
     this.formGroupId.set(0);
+    this.chooseGroup(0);
     this.showStudentModal.set(true);
   }
 
