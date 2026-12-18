@@ -7,8 +7,10 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { LmsService } from '../../../core/services/lms.service';
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
+import { latestRequest } from '../../../core/utils/latest-request';
 import { AuthService } from '../../../core/services/auth.service';
 import { Role } from '../../../core/interfaces/Role';
 import {
@@ -30,7 +32,7 @@ import {
   selector: 'app-sales-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LoadErrorComponent],
   templateUrl: './sales-overview.component.html',
   styleUrl: './sales-overview.component.scss',
 })
@@ -39,6 +41,9 @@ export class SalesOverviewComponent implements OnInit {
   private auth = inject(AuthService);
 
   readonly loading = signal(true);
+  /** Either list could not be loaded: said, with a retry, not shown as an empty desk. */
+  readonly loadFailed = signal(false);
+  private readonly request = latestRequest();
   readonly holds = signal<SlotHold[]>([]);
   readonly candidates = signal<Candidate[]>([]);
 
@@ -113,21 +118,30 @@ export class SalesOverviewComponent implements OnInit {
     this.load();
   }
 
-  private load(): void {
+  load(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
 
-    this.lms
-      .getSlotHolds({ mineOnly: this.mineOnly })
-      .pipe(catchError(() => of([] as SlotHold[])))
-      .subscribe((holds) => {
-        this.holds.set(holds);
-        this.loading.set(false);
+    // Together: the figures at the top mix holds and candidates, so half an
+    // answer would show a desk that is not the real one.
+    forkJoin({
+      holds: this.lms.getSlotHolds({ mineOnly: this.mineOnly }),
+      candidates: this.lms.getCandidates({ mineOnly: this.mineOnly }),
+    })
+      .pipe(this.request.latest())
+      .subscribe({
+        next: ({ holds, candidates }) => {
+          this.holds.set(holds ?? []);
+          this.candidates.set(candidates ?? []);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.holds.set([]);
+          this.candidates.set([]);
+          this.loading.set(false);
+          this.loadFailed.set(true);
+        },
       });
-
-    this.lms
-      .getCandidates({ mineOnly: this.mineOnly })
-      .pipe(catchError(() => of([] as Candidate[])))
-      .subscribe((candidates) => this.candidates.set(candidates));
   }
 
   /** "in 2 days", "today", "3 days ago" — a countdown reads better than a date. */
