@@ -4,6 +4,8 @@
       <div class="loading-spinner"></div>
       <p>Loading session details...</p>
     </div>
+  } @else if (loadFailed()) {
+    <app-load-error title="This class could not be loaded" (retry)="retryLoad()" />
   } @else if (session(); as s) {
     <!-- Breadcrumb & Back -->
     <div class="breadcrumb-bar">

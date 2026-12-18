@@ -6,6 +6,7 @@ import {
   inject,
   effect,
   signal,
+  untracked,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -159,41 +160,47 @@ export class SessionDetailPanelComponent {
   });
 
   constructor() {
-    // Whenever the session changes, sync edit fields and load instructors
+    // Whenever the session changes, sync edit fields and load instructors.
+    // Only the session is tracked: this read the instructor list too, so the
+    // list arriving -- or anything else it touched changing -- ran it again and
+    // put back the fields somebody had already started to edit.
     effect(() => {
       const s = this.session();
       if (!s) return;
-
-      this.editInstructorId.set(s.instructorId ?? 0);
-      this.editStatus.set(s.status ?? 'Scheduled');
-
-      if (s.startsAt) {
-        const d = new Date(s.startsAt);
-        const dateStr = toIsoDate(d);
-        const h = d.getHours().toString().padStart(2, '0');
-        const m = d.getMinutes().toString().padStart(2, '0');
-        this.editStartTime.set(`${h}:${m}`);
-        this.editDate.set(dateStr);
-      }
-
-      if (s.endsAt) {
-        const d = new Date(s.endsAt);
-        const h = d.getHours().toString().padStart(2, '0');
-        const m = d.getMinutes().toString().padStart(2, '0');
-        this.editEndTime.set(`${h}:${m}`);
-      } else if (s.startsAt) {
-        const startMs = new Date(s.startsAt).getTime();
-        const endMs = startMs + (s.durationMinutes || 60) * 60 * 1000;
-        const d = new Date(endMs);
-        const h = d.getHours().toString().padStart(2, '0');
-        const m = d.getMinutes().toString().padStart(2, '0');
-        this.editEndTime.set(`${h}:${m}`);
-      }
-
-      if (this.isAdmin() && this.instructors().length === 0) {
-        this.loadInstructors();
-      }
+      untracked(() => this.syncEditFields(s));
     });
+  }
+
+  private syncEditFields(s: ScheduleSession): void {
+    this.editInstructorId.set(s.instructorId ?? 0);
+    this.editStatus.set(s.status ?? 'Scheduled');
+
+    if (s.startsAt) {
+      const d = new Date(s.startsAt);
+      const dateStr = toIsoDate(d);
+      const h = d.getHours().toString().padStart(2, '0');
+      const m = d.getMinutes().toString().padStart(2, '0');
+      this.editStartTime.set(`${h}:${m}`);
+      this.editDate.set(dateStr);
+    }
+
+    if (s.endsAt) {
+      const d = new Date(s.endsAt);
+      const h = d.getHours().toString().padStart(2, '0');
+      const m = d.getMinutes().toString().padStart(2, '0');
+      this.editEndTime.set(`${h}:${m}`);
+    } else if (s.startsAt) {
+      const startMs = new Date(s.startsAt).getTime();
+      const endMs = startMs + (s.durationMinutes || 60) * 60 * 1000;
+      const d = new Date(endMs);
+      const h = d.getHours().toString().padStart(2, '0');
+      const m = d.getMinutes().toString().padStart(2, '0');
+      this.editEndTime.set(`${h}:${m}`);
+    }
+
+    if (this.isAdmin() && this.instructors().length === 0) {
+      this.loadInstructors();
+    }
   }
 
   private loadInstructors(): void {

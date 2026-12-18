@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import { User } from '../../../core/interfaces/User';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { AuthService } from '../../../core/services/auth.service';
@@ -190,5 +191,57 @@ describe('putting a cancelled class back on', () => {
 
     expect(asked).toBe(0);
     expect(lms.updateSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('editing a class in the panel', () => {
+  it('keeps what was typed when the instructor list arrives', () => {
+    const instructors = new Subject<User[]>();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LmsService, useValue: { getInstructors: () => instructors } },
+        { provide: NotificationService, useValue: {} },
+        {
+          provide: AuthService,
+          useValue: { hasRole: () => true, getUserId: () => 1, canAccess: () => true },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(SessionDetailPanelComponent);
+    fixture.componentRef.setInput('session', SESSION);
+    TestBed.tick();
+    const panel = fixture.componentInstance;
+
+    panel.editStatus.set('Completed');
+    panel.editStartTime.set('18:00');
+    instructors.next([{ id: 3, name: 'Mona', email: 'm@x.test', role: 2 } as User]);
+    TestBed.tick();
+
+    expect(panel.editStatus()).toBe('Completed');
+    expect(panel.editStartTime()).toBe('18:00');
+  });
+
+  it("links to the class's own page to take the register", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LmsService, useValue: { getInstructors: () => of([]) } },
+        { provide: NotificationService, useValue: {} },
+        {
+          provide: AuthService,
+          useValue: { hasRole: () => true, getUserId: () => 1, canAccess: () => true },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(SessionDetailPanelComponent);
+    fixture.componentRef.setInput('session', SESSION);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('a')).find((a) =>
+      a.textContent?.includes('Take / View Attendance')
+    );
+    expect(link?.getAttribute('href')).toBe('/sessions/7');
   });
 });

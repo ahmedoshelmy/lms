@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   HostListener,
   OnInit,
   inject,
@@ -9,6 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
@@ -43,6 +45,9 @@ import { isSameSchoolWeek } from '../../../core/utils/week.utils';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { KEPT_AND_CANCELLED, deleteOutcome } from '../../../core/utils/session-delete.utils';
 import { StudentPickerComponent } from '../../../shared/components/student-picker/student-picker.component';
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
+import { OperationsService } from '../../../core/services/operations.service';
+import { latestRequest } from '../../../core/utils/latest-request';
 
 export type StudentStatus = RegisterMark;
 
@@ -69,6 +74,20 @@ function sessionStatusToApiEnum(statusStr: string): number {
   if (norm.includes('cancel')) return SessionStatus.Cancelled;
   if (norm.includes('completed')) return SessionStatus.Completed;
   return SessionStatus.Scheduled;
+}
+
+/** A line of the register as the server has it. */
+function rollRecord(a: SessionAttendanceItem): StudentAttendanceRecord {
+  return {
+    studentId: a.studentId,
+    studentName: a.studentName || `Student #${a.studentId}`,
+    studentEmail: a.studentEmail || '',
+    status: normalizeAttendanceStatus(a.status),
+    recordId: a.id,
+    isSaved: true,
+    taskDone: a.taskDone ?? null,
+    assignmentDone: a.assignmentDone ?? null,
+  };
 }
 
 function normalizeAttendanceStatus(raw: any): StudentStatus {
@@ -102,6 +121,7 @@ function normalizeAttendanceStatus(raw: any): StudentStatus {
     SessionSyllabusComponent,
     CancelSessionDialogComponent,
     StudentPickerComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './session-detail.component.html',
   styleUrls: [
@@ -120,11 +140,28 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirm = inject(ConfirmService);
+  private destroyRef = inject(DestroyRef);
+  private operations = inject(OperationsService);
+  private readonly sessionRequest = latestRequest();
 
   session = signal<ScheduleSession | null>(null);
   records = signal<StudentAttendanceRecord[]>([]);
   loading = signal(true);
   saving = signal(false);
+
+  /** The class could not be loaded; the page says so and offers to try again. */
+  readonly loadFailed = signal(false);
+
+  /** The class asked for, so a retry asks for the same one. */
+  private requestedId: number | null = null;
+
+  /**
+   * The register as the server last had it, which "Reset" goes back to. Kept
+   * up to date as the page changes it -- a save, a child added or taken off --
+   * rather than read off the session as first loaded: Reset after a save used
+   * to bring back the marks from before it, and children already taken off.
+   */
+  private savedRecords: StudentAttendanceRecord[] = [];
 
   getSessionCode(s: any): string {
     return getSessionCode(s);
@@ -330,6 +367,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
       next: () => {
         this.removingStudentId.set(null);
         this.records.update((rs) => rs.filter((r) => r.studentId !== record.studentId));
+        this.savedRecords = this.savedRecords.filter((r) => r.studentId !== record.studentId);
         this.notify.showSuccess(`${record.studentName} is off the roll from today.`);
       },
       // The error interceptor has already said so.
@@ -439,23 +477,12 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
    * register because somebody added a child to the class.
    */
   private mergeRoll(detail: ScheduleSession): void {
+    const roll = detail.attendances || [];
     const kept = new Map(this.records().map((r) => [r.studentId, r]));
+    const saved = new Map(this.savedRecords.map((r) => [r.studentId, r]));
 
-    this.records.set(
-      (detail.attendances || []).map(
-        (a) =>
-          kept.get(a.studentId) ?? {
-            studentId: a.studentId,
-            studentName: a.studentName || `Student #${a.studentId}`,
-            studentEmail: a.studentEmail || '',
-            status: normalizeAttendanceStatus(a.status),
-            recordId: a.id,
-            isSaved: true,
-            taskDone: a.taskDone ?? null,
-            assignmentDone: a.assignmentDone ?? null,
-          }
-      )
-    );
+    this.records.set(roll.map((a) => kept.get(a.studentId) ?? rollRecord(a)));
+    this.savedRecords = roll.map((a) => saved.get(a.studentId) ?? rollRecord(a));
   }
 
   /**
@@ -493,68 +520,78 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!id) {
-      this.router.navigate(['/schedule']);
-      return;
-    }
     if (this.canEdit() && this.instructors().length === 0) {
       this.loadInstructors();
     }
-    this.loadSession(id);
+
+    // Followed, not read once: moving from one class to another -- a link in
+    // the bell, the back button -- reuses this page, which used to go on
+    // showing the first class under the second one's address.
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = Number(params.get('id'));
+      if (!id) {
+        this.router.navigate(['/schedule']);
+        return;
+      }
+      this.loadSession(id);
+    });
+  }
+
+  retryLoad(): void {
+    if (this.requestedId) this.loadSession(this.requestedId);
   }
 
   private loadSession(id: number): void {
+    // Another class: nothing of the last one may show under its heading.
+    if (this.session()?.id !== id) {
+      this.session.set(null);
+      this.records.set([]);
+      this.savedRecords = [];
+      this.trials.set([]);
+      this.isEditing.set(false);
+      this.showRollPicker.set(false);
+      this.isDirty.set(false);
+    }
+
+    this.requestedId = id;
     this.loading.set(true);
-    let failed = false;
+    this.loadFailed.set(false);
     this.lms
       .getSessionDetails(id)
-      .pipe(
-        catchError(() => {
-          failed = true;
-          return of(null);
-        })
-      )
+      .pipe(this.sessionRequest.latest())
       .subscribe({
         next: (detail) => {
-          if (detail) {
-            this.session.set(detail);
-            this.buildRecords(detail);
-            this.loadTrials(detail);
-            if (this.canEditRoll()) this.loadStudentsForPicker();
-          } else {
-            // A failed request was already reported by the interceptor; an
-            // empty answer was not, and used to redirect without a word.
-            if (!failed) this.notify.showError('That class could not be found.');
+          this.loading.set(false);
+          if (!detail) {
+            // An empty answer was not reported by the interceptor, and used to
+            // redirect without a word.
+            this.notify.showError('That class could not be found.');
             this.router.navigate(['/schedule']);
+            return;
           }
-          this.loading.set(false);
+          this.session.set(detail);
+          this.buildRecords(detail);
+          this.loadTrials(detail);
+          if (this.canEditRoll()) this.loadStudentsForPicker();
         },
+        // Stays here, saying so, rather than sending them to the timetable:
+        // the class is still the one they meant to open, and a dropped
+        // connection is worth a second try.
         error: () => {
-          this.router.navigate(['/schedule']);
           this.loading.set(false);
+          this.loadFailed.set(true);
         },
       });
   }
 
   private buildRecords(session: ScheduleSession): void {
-    const atts: SessionAttendanceItem[] = session.attendances || [];
-    const recs: StudentAttendanceRecord[] = atts.map((a) => ({
-      studentId: a.studentId,
-      studentName: a.studentName || `Student #${a.studentId}`,
-      studentEmail: a.studentEmail || '',
-      status: normalizeAttendanceStatus(a.status),
-      recordId: a.id,
-      isSaved: true,
-      taskDone: a.taskDone ?? null,
-      assignmentDone: a.assignmentDone ?? null,
-    }));
-
     // The roster is the server's. A copy of every saved register used to be
     // kept in this browser and merged back in, which only ever added children
     // the server no longer listed -- ones who had left -- as "Student #12",
     // and the next save filed a mark for them.
+    const recs = (session.attendances || []).map(rollRecord);
     this.records.set(recs);
+    this.savedRecords = recs;
     this.isDirty.set(false);
   }
 
@@ -623,8 +660,8 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   resetChanges(): void {
-    const s = this.session();
-    if (s) this.buildRecords(s);
+    this.records.set(this.savedRecords);
+    this.isDirty.set(false);
   }
 
   saveAttendance(): void {
@@ -648,8 +685,13 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     // No per-student retry on failure. It used to resend the register one child
     // at a time after any error -- a refusal included -- which multiplied the
     // error by the size of the class and dropped the task and assignment marks.
+    const sent = recs;
     this.lms.saveBulkAttendance(s.id, bulkPayload).subscribe({
-      next: () => this.finishSave(false),
+      next: () => {
+        // What was sent is now what the server has, and what Reset returns to.
+        this.savedRecords = sent.map((r) => ({ ...r, isSaved: true }));
+        this.finishSave(false);
+      },
       error: () => this.finishSave(true),
     });
   }
@@ -669,6 +711,8 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
 
     if (!hasError) {
       this.notify.showSuccess('Attendance saved successfully!');
+      // Whatever this register settled comes off the outstanding-work list now.
+      this.operations.registerSaved();
     }
   }
 

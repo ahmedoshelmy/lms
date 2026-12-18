@@ -7,6 +7,7 @@ import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { LmsService } from '../../../core/services/lms.service';
+import { OperationsService } from '../../../core/services/operations.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailComponent } from './session-detail.component';
 
@@ -22,7 +23,10 @@ function render() {
       provideRouter([]),
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ id: '7900' }) } },
+        useValue: {
+          snapshot: { paramMap: convertToParamMap({ id: '7900' }) },
+          paramMap: of(convertToParamMap({ id: '7900' })),
+        },
       },
       {
         provide: LmsService,
@@ -46,6 +50,7 @@ function render() {
           applySessionForward,
         },
       },
+      { provide: OperationsService, useValue: { registerSaved: () => undefined } },
       { provide: NotificationService, useValue: { showSuccess: vi.fn(), showError: vi.fn() } },
       { provide: ConfirmService, useValue: { ask: vi.fn(() => Promise.resolve(true)) } },
       {

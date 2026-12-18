@@ -9,6 +9,7 @@ import { User } from '../../../core/interfaces/User';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { LmsService } from '../../../core/services/lms.service';
+import { OperationsService } from '../../../core/services/operations.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailComponent } from './session-detail.component';
 
@@ -86,7 +87,10 @@ function render(
       provideRouter([{ path: 'schedule', component: Blank }]),
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } },
+        useValue: {
+          snapshot: { paramMap: convertToParamMap({ id: '7' }) },
+          paramMap: of(convertToParamMap({ id: '7' })),
+        },
       },
       {
         provide: LmsService,
@@ -102,6 +106,7 @@ function render(
           removeSessionStudent,
         },
       },
+      { provide: OperationsService, useValue: { registerSaved: () => undefined } },
       { provide: NotificationService, useValue: notify },
       { provide: ConfirmService, useValue: { ask } },
       {

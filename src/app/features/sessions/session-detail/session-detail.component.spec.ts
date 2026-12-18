@@ -6,6 +6,7 @@ import { Role } from '../../../core/interfaces/Role';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { AuthService } from '../../../core/services/auth.service';
 import { LmsService } from '../../../core/services/lms.service';
+import { OperationsService } from '../../../core/services/operations.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailComponent } from './session-detail.component';
 
@@ -49,7 +50,10 @@ describe('SessionDetailComponent for a student', () => {
         provideRouter([{ path: 'schedule', children: [] }]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } },
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ id: '7' }) },
+            paramMap: of(convertToParamMap({ id: '7' })),
+          },
         },
         {
           provide: LmsService,
@@ -63,6 +67,7 @@ describe('SessionDetailComponent for a student', () => {
             deleteSession: () => of({}),
           },
         },
+        { provide: OperationsService, useValue: { registerSaved: () => undefined } },
         { provide: NotificationService, useValue: { showSuccess: () => undefined } },
         {
           provide: AuthService,
