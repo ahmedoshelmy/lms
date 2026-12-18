@@ -1,10 +1,14 @@
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { catchError, firstValueFrom, of, timeout } from 'rxjs';
 
 import { LmsService } from './lms.service';
 import { SERVICE_WORKER_ENABLED } from './pwa.service';
+import { silentRequest } from '../interceptors/silent-statuses.token';
+
+/** How long signing out waits for the server to forget a device. */
+const FORGET_TIMEOUT_MS = 5_000;
 
 /** What the server says about whether push is possible at all. */
 interface PushKeyResponse {
@@ -187,6 +191,42 @@ export class PushService {
     } finally {
       this.working.set(false);
     }
+  }
+
+  /**
+   * Takes this device off the account as somebody signs out.
+   *
+   * Devices here are shared. A subscription left behind went on receiving the
+   * last person's notifications -- a class moved, a child's report ready --
+   * on whatever the next person was doing. The server is told first, while
+   * there is still a token to tell it with; the browser's subscription goes
+   * either way, so a server that cannot be reached does not keep the device
+   * on. Never throws and never takes long: it is on the way out.
+   */
+  async forgetDevice(): Promise<void> {
+    if (!this.supported) {
+      return;
+    }
+
+    const subscription = await this.currentSubscription();
+    if (!subscription) {
+      return;
+    }
+
+    await firstValueFrom(
+      this.http
+        .request('delete', `${this.lms.getApiUrl()}/push/subscriptions`, {
+          body: { endpoint: subscription.endpoint },
+          context: silentRequest(),
+        })
+        .pipe(
+          timeout(FORGET_TIMEOUT_MS),
+          catchError(() => of(null))
+        )
+    );
+
+    await subscription.unsubscribe().catch(() => undefined);
+    this.state.set('off');
   }
 
   /**

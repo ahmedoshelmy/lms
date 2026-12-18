@@ -8,11 +8,18 @@ import { ConfirmService } from './confirm.service';
 import { LmsService } from './lms.service';
 import { NotificationCenterService } from './notification-center.service';
 import { OperationsService } from './operations.service';
+import { PushService } from './push.service';
 import { SessionService } from './session.service';
 
 describe('SessionService', () => {
   const loggedIn = signal(true);
-  let auth: { isLoggedIn: typeof loggedIn; getUserId: () => number; logout: () => void };
+  let auth: {
+    isLoggedIn: typeof loggedIn;
+    getUserId: () => number;
+    logout: () => void;
+    adoptStoredUser: ReturnType<typeof vi.fn>;
+  };
+  let push: { forgetDevice: ReturnType<typeof vi.fn> };
   let lms: { logout: ReturnType<typeof vi.fn> };
   let bell: { clear: ReturnType<typeof vi.fn> };
   let operations: { clear: ReturnType<typeof vi.fn> };
@@ -21,7 +28,13 @@ describe('SessionService', () => {
 
   beforeEach(() => {
     loggedIn.set(true);
-    auth = { isLoggedIn: loggedIn, getUserId: () => 7, logout: vi.fn(() => loggedIn.set(false)) };
+    auth = {
+      isLoggedIn: loggedIn,
+      getUserId: () => 7,
+      logout: vi.fn(() => loggedIn.set(false)),
+      adoptStoredUser: vi.fn(),
+    };
+    push = { forgetDevice: vi.fn(async () => undefined) };
     lms = { logout: vi.fn(() => of(undefined)) };
     bell = { clear: vi.fn() };
     operations = { clear: vi.fn() };
@@ -35,6 +48,7 @@ describe('SessionService', () => {
         { provide: NotificationCenterService, useValue: bell },
         { provide: OperationsService, useValue: operations },
         { provide: ConfirmService, useValue: { ask } },
+        { provide: PushService, useValue: push },
       ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -50,12 +64,35 @@ describe('SessionService', () => {
     return session;
   }
 
-  it('signs out with the server and sends them to sign in', () => {
-    start().signOut();
+  it('signs out with the server and sends them to sign in', async () => {
+    await start().signOut();
 
     expect(lms.logout).toHaveBeenCalled();
     expect(auth.logout).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('takes this device off their notifications first, while the session still exists', async () => {
+    const order: string[] = [];
+    push.forgetDevice.mockImplementation(async () => void order.push('device'));
+    lms.logout.mockImplementation(() => {
+      order.push('logout');
+      return of(undefined);
+    });
+
+    await start().signOut();
+
+    expect(order).toEqual(['device', 'logout']);
+    expect(auth.logout).toHaveBeenCalled();
+  });
+
+  it('still signs out when the device cannot be taken off', async () => {
+    push.forgetDevice.mockRejectedValue(new Error('no service worker'));
+
+    await start().signOut();
+
+    expect(lms.logout).toHaveBeenCalled();
+    expect(auth.logout).toHaveBeenCalled();
   });
 
   it('asks before a sign-out from the menu would lose unsaved work', async () => {
@@ -125,6 +162,20 @@ describe('SessionService', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: AUTH_STORAGE_KEY }));
 
     expect(reload).toHaveBeenCalled();
+  });
+
+  it('takes up the token another tab refreshed for the same person', () => {
+    const session = start();
+    const reload = vi
+      .spyOn(session as unknown as { reload: () => void }, 'reload')
+      .mockImplementation(() => undefined);
+
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ id: 7, accessToken: 'fresh' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: AUTH_STORAGE_KEY }));
+
+    expect(auth.adoptStoredUser).toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(auth.logout).not.toHaveBeenCalled();
   });
 
   it('ignores other storage changes', () => {

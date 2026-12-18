@@ -73,6 +73,22 @@ export class AuthService {
       .pipe(tap((user) => this.setStoredUser(user)));
   }
 
+  /**
+   * Takes up what another tab stored for the same person -- above all a token
+   * it has just refreshed. The refresh rotates the session cookie both tabs
+   * share, so a tab that kept its own old token would refresh with a cookie
+   * the server had already retired, and the server signs a reused cookie out
+   * everywhere. Read only, never written back, so two tabs cannot set each
+   * other off.
+   */
+  adoptStoredUser(): void {
+    const current = this.currentUserSignal();
+    const stored = this.getStoredUser();
+    if (current && stored && stored.id === current.id) {
+      this.currentUserSignal.set(stored);
+    }
+  }
+
   logout(): void {
     this.removeStoredUser();
     this.currentUserSignal.set(null);

@@ -33,3 +33,38 @@ describe('AuthService.login', () => {
     expect(JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY)!).id).toBe(4);
   });
 });
+
+describe('AuthService.adoptStoredUser', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('takes up the token another tab stored for the same person', () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ id: 4, role: 2, accessToken: 'old' }));
+    const auth = TestBed.inject(AuthService);
+
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ id: 4, role: 2, accessToken: 'new' }));
+    auth.adoptStoredUser();
+
+    expect(auth.getAccessToken()).toBe('new');
+  });
+
+  it('does not take up somebody else', () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ id: 4, role: 2, accessToken: 'mine' }));
+    const auth = TestBed.inject(AuthService);
+
+    localStorage.setItem(
+      AUTH_STORAGE_KEY,
+      JSON.stringify({ id: 9, role: 3, accessToken: 'theirs' })
+    );
+    auth.adoptStoredUser();
+
+    expect(auth.getAccessToken()).toBe('mine');
+    expect(auth.getUserId()).toBe(4);
+  });
+});

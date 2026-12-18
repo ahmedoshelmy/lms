@@ -15,6 +15,7 @@ import { NotificationCenterService } from './notification-center.service';
 import { OperationsService } from './operations.service';
 import { ReferenceCache } from './reference-cache.service';
 import { ConfirmService } from './confirm.service';
+import { PushService } from './push.service';
 import { hasUnsavedWork } from '../guards/unsaved-changes.guard';
 
 /**
@@ -41,6 +42,7 @@ export class SessionService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
   private readonly confirm = inject(ConfirmService);
+  private readonly push = inject(PushService);
 
   /** The page in the signed-in shell, told by its outlet. */
   private openPage: unknown = null;
@@ -85,13 +87,25 @@ export class SessionService {
       });
       if (!leave) return;
     }
-    this.signOut();
+    await this.signOut();
   }
 
-  /** The person chose to sign out: tell the server, then end it here. */
-  signOut(): void {
-    const finish = () => this.endHere();
-    this.lms.logout().subscribe({ next: finish, error: finish });
+  /**
+   * The person chose to sign out: take this device off their notifications,
+   * tell the server, then end it here.
+   *
+   * The device goes first, because removing it from the server needs the
+   * session that is about to end. Resolves once they are signed out.
+   */
+  async signOut(): Promise<void> {
+    await this.push.forgetDevice().catch(() => undefined);
+    await new Promise<void>((done) => {
+      const finish = () => {
+        this.endHere();
+        done();
+      };
+      this.lms.logout().subscribe({ next: finish, error: finish });
+    });
   }
 
   private endHere(): void {
@@ -106,7 +120,10 @@ export class SessionService {
     this.operations.clear();
   }
 
-  /** Another tab signed out, or signed in as somebody else. */
+  /**
+   * Another tab signed out, signed in as somebody else, or refreshed the
+   * session of the same person.
+   */
   private onStorage(event: StorageEvent): void {
     if (event.key !== AUTH_STORAGE_KEY && event.key !== null) return;
 
@@ -127,6 +144,13 @@ export class SessionService {
     // them rather than show one person's page with another's permissions.
     if (this.auth.isLoggedIn() && storedId !== this.auth.getUserId()) {
       this.reload();
+      return;
+    }
+
+    // The same person, with a token another tab has just refreshed: use it,
+    // rather than refresh again with a cookie that has since been replaced.
+    if (this.auth.isLoggedIn()) {
+      this.auth.adoptStoredUser();
     }
   }
 
