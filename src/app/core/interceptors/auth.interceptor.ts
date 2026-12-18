@@ -35,7 +35,18 @@ import { resolveApiUrl } from '../config/api-url';
  * the rest of the session. That is what a tab left open overnight ran into --
  * it was not slow, it was never coming back.
  */
-let refreshing: Observable<string | null> | null = null;
+let refreshing: Observable<RefreshOutcome> | null = null;
+
+/**
+ * What asking for a new token came to: the token, null when the server
+ * refused (the session is over), or the server's answer when it was only too
+ * busy to say -- a 429 from its rate limit -- and the session still stands.
+ */
+type RefreshOutcome = string | null | HttpErrorResponse;
+
+/** Said when the refresh was turned away for coming too often. */
+export const REFRESH_BUSY_MESSAGE =
+  'The server is busy just now. Wait a moment and try again; you are still signed in.';
 
 /** A refresh that never answers must not take the tab down with it. */
 const REFRESH_TIMEOUT_MS = 20_000;
@@ -94,6 +105,21 @@ function handle401Error(
 ): Observable<never> | ReturnType<HttpHandlerFn> {
   return refreshToken(backend, authService).pipe(
     switchMap((fresh) => {
+      // Rate-limited, not refused: the session is fine, this request is not.
+      // Signing out here would throw away a working session -- and whatever
+      // was being typed -- because several tabs asked at once.
+      if (fresh instanceof HttpErrorResponse) {
+        return throwError(
+          () =>
+            new HttpErrorResponse({
+              status: fresh.status,
+              statusText: fresh.statusText,
+              url: req.url,
+              error: { message: fresh.error?.message || REFRESH_BUSY_MESSAGE },
+            })
+        );
+      }
+
       if (!fresh) {
         endSession(authService, router);
 
@@ -130,22 +156,28 @@ function handle401Error(
  * must reach the code waiting for it rather than being handled a second time
  * as another expired request.
  */
-function refreshToken(backend: HttpBackend, authService: AuthService): Observable<string | null> {
+function refreshToken(backend: HttpBackend, authService: AuthService): Observable<RefreshOutcome> {
   refreshing ??= new HttpClient(backend)
     .post<LoginResponse>(`${apiUrl()}/auth/refresh`, {}, { withCredentials: true })
     .pipe(
       timeout(REFRESH_TIMEOUT_MS),
-      map((response) => response.accessToken || null),
+      map((response): RefreshOutcome => response.accessToken || null),
       tap((fresh) => {
-        if (fresh) {
+        if (typeof fresh === 'string') {
           authService.setAccessToken(fresh);
         }
       }),
 
-      // Every failure is the same answer: no token. Said plainly here so that
-      // nothing downstream has to tell a refusal from a timeout from a
-      // network that went away with the laptop lid.
-      catchError(() => of(null)),
+      // Every failure but one is the same answer: no token. Said plainly here
+      // so that nothing downstream has to tell a refusal from a timeout from a
+      // network that went away with the laptop lid. The exception is 429: the
+      // server's rate limit turning the question away is not the session
+      // ending, and is passed on as such.
+      catchError((error: unknown) =>
+        of<RefreshOutcome>(
+          error instanceof HttpErrorResponse && error.status === 429 ? error : null
+        )
+      ),
       finalize(() => {
         refreshing = null;
       }),

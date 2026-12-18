@@ -114,6 +114,35 @@ describe('authInterceptor', () => {
     backend.expectOne(`${API}/groups`).flush({});
   });
 
+  it('keeps the session when the refresh is turned away by the rate limit (429)', () => {
+    let status = 0;
+    let message = '';
+    http.get(`${API}/sessions`).subscribe({
+      error: (error) => {
+        status = error.status;
+        message = error.error?.message ?? '';
+      },
+    });
+
+    backend.expectOne(`${API}/sessions`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne(REFRESH_URL)
+      .flush({ message: 'Too many requests.' }, { status: 429, statusText: 'Too Many Requests' });
+
+    // That request fails; the session does not end.
+    expect(status).toBe(429);
+    expect(message).toBe('Too many requests.');
+    expect(auth.loggedOut).toBe(false);
+    expect(auth.token).toBe('stale');
+
+    // And the next expiry can ask again.
+    http.get(`${API}/groups`).subscribe({ error: () => undefined });
+    backend.expectOne(`${API}/groups`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(REFRESH_URL).flush({ accessToken: 'fresh' });
+    backend.expectOne(`${API}/groups`).flush({});
+    expect(auth.token).toBe('fresh');
+  });
+
   it('sends the token and the cookie to the API only', () => {
     auth.token = 'secret';
     http.get(`${API}/sessions`).subscribe();

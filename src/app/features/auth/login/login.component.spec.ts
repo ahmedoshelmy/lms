@@ -69,4 +69,24 @@ describe('LoginComponent', () => {
 
     expect(go).toHaveBeenCalledWith('/dashboard');
   });
+
+  it('does not blame the password for a rate limit, and shows a lockout in its own words', async () => {
+    const limited = vi.fn(() => throwError(() => ({ status: 429, error: null })));
+    const { fixture, el, page } = render(limited);
+    page.form.setValue({ email: 'a@example.test', password: 'pw' });
+    page.submit();
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Too many attempts');
+  });
+
+  it("shows the server's lockout message as it is", async () => {
+    const locked = vi.fn(() =>
+      throwError(() => ({ status: 423, error: { message: 'Locked for 15 minutes.' } }))
+    );
+    const { fixture, el, page } = render(locked);
+    page.form.setValue({ email: 'a@example.test', password: 'pw' });
+    page.submit();
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Locked for 15 minutes.');
+  });
 });

@@ -13,6 +13,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { safeReturnUrl } from '../../../core/utils/return-url.utils';
 
+/** What to say when a sign-in fails and the server gave no words of its own. */
+export function loginFailureMessage(status: number | undefined): string {
+  if (status === 429) return 'Too many attempts. Wait a minute, then try again.';
+  if (status === 0) return 'Could not reach the server. Check your connection and try again.';
+  if (status !== undefined && status >= 500) return 'Something went wrong. Try again in a moment.';
+  return 'Invalid email or password.';
+}
+
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +78,11 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Invalid email or password.');
+        // The server's own words first: a lockout says how long. A refusal
+        // without words is only "wrong password" when it is a 401 or 400; a
+        // rate limit or a server that cannot be reached is not the person's
+        // mistake, and telling them it was sends them to retype it.
+        this.error.set(err?.error?.message || loginFailureMessage(err?.status));
       },
     });
   }
