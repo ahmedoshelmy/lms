@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Group, GroupStudent } from '../../../core/interfaces/Group';
 import { Role } from '../../../core/interfaces/Role';
@@ -22,6 +22,9 @@ const GROUP = {
   students: [],
   courses: [],
 } as unknown as Group;
+
+/** The group as a write answers with it: the whole group, as GET /groups/{id} has it. */
+const UPDATED = { ...GROUP, name: 'Python L1 – Sat (updated)' } as Group;
 
 const SARA = {
   id: 21,
@@ -45,12 +48,17 @@ describe('GroupDetailComponent workflows', () => {
     lms = {
       getStudents: vi.fn(() => of([SARA, { ...SARA, id: 3, name: 'Mona', role: Role.Instructor }])),
       updateUser: vi.fn(() => of({})),
-      addStudentsToGroup: vi.fn(() => of({})),
+      addStudentsToGroup: vi.fn(() => of(UPDATED)),
       getStudentDetails: vi.fn(() => of({ id: 21, phone: '+20 100 000 0021' })),
-      getGroups: vi.fn(() => of([])),
+      getGroupOptions: vi.fn(() =>
+        of([
+          { id: 5, name: 'Python L1 – Sat', status: 'Running' },
+          { id: 8, name: 'Scratch L2 – Sun', status: 'Running' },
+        ])
+      ),
       getSchedule: vi.fn(() => of([])),
-      removeStudentFromGroup: vi.fn(() => of({})),
-      updateGroupSchedule: vi.fn(() => of({})),
+      removeStudentFromGroup: vi.fn(() => of(UPDATED)),
+      updateGroupSchedule: vi.fn(() => of(UPDATED)),
       cancelUpcomingGroupSessions: vi.fn(() =>
         of({ cancelledCount: 2, substitutesCreated: 2, shiftedCount: 6 })
       ),
@@ -104,7 +112,9 @@ describe('GroupDetailComponent workflows', () => {
     expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(5, [21, 22]);
     expect(lms['updateUser']).not.toHaveBeenCalled();
     expect(page.showAddStudentModal()).toBe(false);
-    expect(reloads).toBe(1);
+    // The answer is the whole group: shown as it came, not asked for again.
+    expect(page.group()).toEqual(UPDATED);
+    expect(reloads).toBe(0);
   });
 
   it('does nothing when nobody is ticked', () => {
@@ -114,32 +124,90 @@ describe('GroupDetailComponent workflows', () => {
     expect(lms['addStudentsToGroup']).not.toHaveBeenCalled();
   });
 
-  it("keeps the family's phone when a student is edited from the group page", () => {
-    page.openEditStudentModal({
-      studentId: 21,
-      studentName: 'Sara Ahmed',
-      studentEmail: 'sara@example.test',
-    } as GroupStudent);
+  const sara = {
+    studentId: 21,
+    studentName: 'Sara Ahmed',
+    studentEmail: 'sara@example.test',
+  } as GroupStudent;
+
+  it('renames a student without reading them first, and without a group the server ignores', () => {
+    page.openEditStudentModal(sara);
     page.editFormName.set('Sara A. Ahmed');
 
     page.saveStudentChanges();
 
-    // Read first: the group's list does not carry the phone.
-    expect(lms['getStudentDetails']).toHaveBeenCalledWith(21);
-    expect(lms['updateUser']).toHaveBeenCalledWith(
-      21,
-      expect.objectContaining({ name: 'Sara A. Ahmed', phone: '+20 100 000 0021' })
-    );
+    // The phone is left out, which the server now leaves alone.
+    expect(lms['getStudentDetails']).not.toHaveBeenCalled();
+    expect(lms['updateUser']).toHaveBeenCalledWith(21, {
+      name: 'Sara A. Ahmed',
+      email: 'sara@example.test',
+      role: Role.Student,
+    });
+    expect(lms['addStudentsToGroup']).not.toHaveBeenCalled();
+    expect(lms['removeStudentFromGroup']).not.toHaveBeenCalled();
   });
 
-  it("asks for this group's classes only, not the whole timetable", () => {
+  it('offers the group as what will happen: stay, leave, or also join another', () => {
+    page.openEditStudentModal(sara);
+
+    expect(page.editGroupOptions().map((o) => o.label)).toEqual([
+      'Stays in Python L1 – Sat',
+      'Leaves Python L1 – Sat',
+      'Also joins Scratch L2 – Sun',
+    ]);
+  });
+
+  it('takes them off this group when they leave it, which used to report success and do nothing', () => {
+    page.openEditStudentModal(sara);
+    page.editFormGroupId.set(GroupDetailComponent.LeaveGroup);
+
+    page.saveStudentChanges();
+
+    expect(lms['updateUser']).not.toHaveBeenCalled();
+    expect(lms['removeStudentFromGroup']).toHaveBeenCalledWith(5, 21);
+    expect(page.group()).toEqual(UPDATED);
+    expect(notify['showSuccess'].mock.calls[0][0]).toContain('has left');
+  });
+
+  it('adds them to another group as well, and says they stay in this one', () => {
+    page.openEditStudentModal(sara);
+    page.editFormGroupId.set(8);
+
+    page.saveStudentChanges();
+
+    expect(lms['addStudentsToGroup']).toHaveBeenCalledWith(8, [21]);
+    expect(lms['removeStudentFromGroup']).not.toHaveBeenCalled();
+    expect(notify['showSuccess'].mock.calls[0][0]).toContain('still in Python L1 – Sat');
+  });
+
+  it("asks for this group's classes, eight weeks back to twelve ahead", () => {
     // The real loader, not the stub the other tests use.
     const fresh = TestBed.createComponent(GroupDetailComponent).componentInstance;
     fresh.groupId.set(GROUP.id);
 
     fresh.loadScheduleSessions();
 
-    expect(lms['getSchedule']).toHaveBeenCalledWith(undefined, undefined, 5);
+    const [from, to, groupId] = lms['getSchedule'].mock.calls.at(-1)! as [Date, Date, number];
+    expect(groupId).toBe(5);
+    const weeks = (d: Date) => Math.round((d.getTime() - Date.now()) / (7 * 86_400_000));
+    expect(weeks(from)).toBe(-8);
+    expect(weeks(to)).toBe(12);
+    // Midnight, so the address is the same all day.
+    expect(from.getHours() + from.getMinutes() + from.getSeconds()).toBe(0);
+
+    fresh.showEarlierSessions();
+    const [earlier] = lms['getSchedule'].mock.calls.at(-1)! as [Date];
+    expect(weeks(earlier)).toBe(-20);
+  });
+
+  it('says the classes could not be loaded, rather than that there are none', () => {
+    lms['getSchedule'].mockReturnValue(throwError(() => new Error('down')));
+    const fresh = TestBed.createComponent(GroupDetailComponent).componentInstance;
+    fresh.groupId.set(GROUP.id);
+
+    fresh.loadScheduleSessions();
+
+    expect(fresh.scheduleFailed()).toBe(true);
   });
 
   it('removes a student only from this group, and shows the group again', () => {
@@ -148,7 +216,8 @@ describe('GroupDetailComponent workflows', () => {
 
     expect(lms['removeStudentFromGroup']).toHaveBeenCalledWith(5, 21);
     expect(page.showRemoveStudentModal()).toBe(false);
-    expect(reloads).toBe(1);
+    expect(page.group()).toEqual(UPDATED);
+    expect(reloads).toBe(0);
   });
 
   it('will not save a week with no class in it', () => {

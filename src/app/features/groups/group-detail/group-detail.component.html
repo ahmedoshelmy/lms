@@ -681,8 +681,25 @@
               Generated Sessions Feed ({{ groupSessions().length }})
             </h3>
             <p class="text-xs text-[var(--color-text-muted)]">
-              Complete chronological list of scheduled and past sessions.
+              Classes from {{ scheduleFrom() | date: 'MMM d, y' }} to
+              {{ scheduleTo() | date: 'MMM d, y' }}.
             </p>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button
+                type="button"
+                (click)="showEarlierSessions()"
+                class="px-3 py-1 rounded-lg border border-[var(--color-border)] text-[11px] font-bold text-[var(--color-text-secondary)] hover:bg-[var(--color-background-alt)] cursor-pointer"
+              >
+                <i class="pi pi-angle-double-up text-[10px]" aria-hidden="true"></i> Show earlier
+              </button>
+              <button
+                type="button"
+                (click)="showLaterSessions()"
+                class="px-3 py-1 rounded-lg border border-[var(--color-border)] text-[11px] font-bold text-[var(--color-text-secondary)] hover:bg-[var(--color-background-alt)] cursor-pointer"
+              >
+                <i class="pi pi-angle-double-down text-[10px]" aria-hidden="true"></i> Show later
+              </button>
+            </div>
           </div>
 
           @if (isAdmin() && group()?.courses?.length) {
@@ -695,16 +712,21 @@
           }
         </div>
 
-        @if (!groupSessions() || groupSessions().length === 0) {
+        @if (scheduleFailed()) {
+          <app-load-error
+            title="The classes could not be loaded"
+            (retry)="loadScheduleSessions()"
+          />
+        } @else if (!groupSessions() || groupSessions().length === 0) {
           <div
             class="text-center py-10 border-2 border-dashed border-[var(--color-border)] rounded-2xl"
           >
             <i class="pi pi-calendar-times text-3xl text-[var(--color-text-muted)] mb-2 block"></i>
             <p class="text-xs font-bold text-[var(--color-text-primary)]">
-              No sessions generated yet
+              No classes between these dates
             </p>
             <p class="text-[11px] text-[var(--color-text-muted)] mt-1">
-              Use "Generate Sessions" to populate recurring group sessions.
+              Show earlier or later ones, or use "Generate Sessions" to add the group's classes.
             </p>
           </div>
         } @else {
@@ -1256,23 +1278,26 @@
         id="group-detail-edit-form-group-id-label"
         for="group-detail-edit-form-group-id"
         class="block font-bold text-[var(--color-text-primary)] mb-1"
-        >Assign Group</label
+        >Group</label
       >
       <p-select
         inputId="group-detail-edit-form-group-id"
         ariaLabelledBy="group-detail-edit-form-group-id-label"
-        [options]="groupOptions()"
+        ariaDescribedBy="group-detail-edit-form-group-id-help"
+        [options]="editGroupOptions()"
         [ngModel]="editFormGroupId()"
         (ngModelChange)="editFormGroupId.set($event)"
         optionLabel="label"
         optionValue="id"
-        placeholder="Unassigned"
         [filter]="true"
         filterBy="label"
         filterPlaceholder="Type a group or instructor"
         appendTo="body"
         styleClass="w-full"
       ></p-select>
+      <p id="group-detail-edit-form-group-id-help" class="mt-1 text-[var(--color-text-muted)]">
+        Joining another group adds them to it; they stay in this one too.
+      </p>
     </div>
   </div>
 

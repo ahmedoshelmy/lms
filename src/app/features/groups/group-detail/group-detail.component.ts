@@ -8,7 +8,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,7 +41,7 @@ import { CertificateCandidate, CertificateStudentRef } from '../../../core/inter
 import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificateDialogComponent } from '../../../shared/components/certificate-dialog/certificate-dialog.component';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
-import { toGroupOptions } from '../../../core/interfaces/Group';
+import { GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
 import {
   nextSessionNumber,
   progressPercent,
@@ -91,13 +91,34 @@ export class GroupDetailComponent implements OnInit {
   readonly nextSession = nextSessionNumber;
   readonly progressOf = (course: GroupCourse): number => progressPercent([course]);
 
-  /** Groups arranged for choosing between, searchable by name or instructor. */
-  readonly groupOptions = computed(() => toGroupOptions(this.allGroups(), true));
+  /**
+   * What the Edit Student dialog offers for the group, said as what will
+   * happen. It used to be "Assign Group", sent as a groupId the server never
+   * read: choosing another group or none reported success and changed nothing.
+   * Joining another group is an addition -- they stay in this one -- and
+   * leaving this one is its own choice.
+   */
+  readonly editGroupOptions = computed(() => {
+    const here = this.group();
+    if (!here) return [];
+    return [
+      { id: here.id, label: `Stays in ${here.name}` },
+      { id: GroupDetailComponent.LeaveGroup, label: `Leaves ${here.name}` },
+      ...toGroupOptions(this.allGroups())
+        .filter((option) => option.id !== here.id)
+        .map((option) => ({ id: option.id, label: `Also joins ${option.label}` })),
+    ];
+  });
+
+  /** The Edit Student dialog's choice for "take them off this group". */
+  static readonly LeaveGroup = -1;
 
   /** Times read as 16:30 or 4:30 pm, whichever the reader chose. */
   protected readonly clock = inject(ClockFormatService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly detailRequest = latestRequest();
+  private readonly historyRequest = latestRequest();
+  private readonly scheduleRequest = latestRequest();
 
   /** The page could not be loaded; shown instead of a blank page. */
   readonly loadFailed = signal(false);
@@ -233,7 +254,7 @@ export class GroupDetailComponent implements OnInit {
   showEditStudentModal = signal<boolean>(false);
   showRemoveStudentModal = signal<boolean>(false);
   selectedGroupStudent = signal<GroupStudent | null>(null);
-  allGroups = signal<Group[]>([]);
+  allGroups = signal<GroupSummary[]>([]);
   editFormName = signal<string>('');
   editFormEmail = signal<string>('');
   editFormGroupId = signal<number>(0);
@@ -348,7 +369,7 @@ export class GroupDetailComponent implements OnInit {
   groupSessions = computed(() => {
     const grp = this.group();
     if (!grp) return [];
-    return this.sessions().filter((s) => s.groupId === grp.id || s.groupName === grp.name);
+    return this.sessions().filter((s) => s.groupId === grp.id);
   });
 
   overallProgressPercent = computed(() => progressPercent(this.group()?.courses));
@@ -393,6 +414,15 @@ export class GroupDetailComponent implements OnInit {
       if (idParam) {
         const id = parseInt(idParam, 10);
         if (!isNaN(id)) {
+          if (id !== this.groupId()) {
+            this.sessions.set([]);
+            this.scheduleFrom.set(
+              GroupDetailComponent.weeksFromToday(-GroupDetailComponent.WeeksBack)
+            );
+            this.scheduleTo.set(
+              GroupDetailComponent.weeksFromToday(GroupDetailComponent.WeeksAhead)
+            );
+          }
           this.groupId.set(id);
           this.loadGroupDetail(id);
           this.loadGroupHistory(id);
@@ -425,10 +455,30 @@ export class GroupDetailComponent implements OnInit {
   }
 
   loadGroupHistory(id: number): void {
-    this.lmsService.getGroupHistory(id).subscribe({
-      next: (data) => this.groupHistory.set(data),
-      error: () => {},
-    });
+    this.lmsService
+      .getGroupHistory(id)
+      .pipe(this.historyRequest.latest())
+      .subscribe({
+        next: (data) => this.groupHistory.set(data),
+        error: () => {},
+      });
+  }
+
+  /**
+   * The group as a write returned it. Every write to a group answers with the
+   * whole group, exactly as GET /groups/{id} has it, so asking again straight
+   * afterwards was a second request for what had just arrived. A read still in
+   * flight is dropped, so it cannot land on top with the older copy.
+   */
+  private applyGroup(updated: Group | null | undefined): void {
+    if (updated && updated.id === this.groupId()) {
+      this.detailRequest.cancel();
+      this.group.set(updated);
+      this.loading.set(false);
+      this.loadFailed.set(false);
+    } else {
+      this.loadGroupDetail(this.groupId());
+    }
   }
 
   loadCourses(): void {
@@ -463,11 +513,11 @@ export class GroupDetailComponent implements OnInit {
         autoGenerateSessions: true,
       })
       .subscribe({
-        next: () => {
+        next: (updated) => {
           this.notify.showSuccess('Group promoted to next level!');
           this.showPromoteModal.set(false);
           this.promoting.set(false);
-          this.loadGroupDetail(id);
+          this.applyGroup(updated);
           this.loadGroupHistory(id);
           this.loadScheduleSessions();
         },
@@ -561,13 +611,63 @@ export class GroupDetailComponent implements OnInit {
     });
   }
 
-  loadScheduleSessions(): void {
-    // This group's classes only. The list is still filtered here as well, for
-    // a backend that does not know groupId yet and answers with everything.
-    this.lmsService.getSchedule(undefined, undefined, this.groupId() || undefined).subscribe({
-      next: (data) => this.sessions.set(data || []),
-      error: () => {},
+  /** How far back and ahead the class list reaches at first, in weeks. */
+  static readonly WeeksBack = 8;
+  static readonly WeeksAhead = 12;
+  /** How much further each "earlier" or "later" press reaches. */
+  static readonly WeeksMore = 12;
+
+  /**
+   * The stretch of the timetable the class list shows. It used to download
+   * every class the group ever had or would have; a group two years old sent
+   * them all on every visit, for a list nobody scrolls to the bottom of.
+   */
+  readonly scheduleFrom = signal<Date>(
+    GroupDetailComponent.weeksFromToday(-GroupDetailComponent.WeeksBack)
+  );
+  readonly scheduleTo = signal<Date>(
+    GroupDetailComponent.weeksFromToday(GroupDetailComponent.WeeksAhead)
+  );
+  readonly scheduleFailed = signal(false);
+
+  /** Midnight today, moved by whole weeks, so the request is the same all day. */
+  private static weeksFromToday(weeks: number): Date {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() + weeks * 7);
+    return day;
+  }
+
+  showEarlierSessions(): void {
+    this.scheduleFrom.update((from) => {
+      const earlier = new Date(from);
+      earlier.setDate(earlier.getDate() - GroupDetailComponent.WeeksMore * 7);
+      return earlier;
     });
+    this.loadScheduleSessions();
+  }
+
+  showLaterSessions(): void {
+    this.scheduleTo.update((to) => {
+      const later = new Date(to);
+      later.setDate(later.getDate() + GroupDetailComponent.WeeksMore * 7);
+      return later;
+    });
+    this.loadScheduleSessions();
+  }
+
+  loadScheduleSessions(): void {
+    const groupId = this.groupId();
+    if (!groupId) return;
+    this.scheduleFailed.set(false);
+    this.lmsService
+      .getSchedule(this.scheduleFrom(), this.scheduleTo(), groupId)
+      .pipe(this.scheduleRequest.latest())
+      .subscribe({
+        next: (data) => this.sessions.set(data || []),
+        // Said, rather than shown as "No sessions generated yet".
+        error: () => this.scheduleFailed.set(true),
+      });
   }
 
   loadInstructors(): void {
@@ -738,11 +838,13 @@ export class GroupDetailComponent implements OnInit {
     };
 
     this.lmsService.updateGroup(id, payload).subscribe({
-      next: () => {
+      next: (updated) => {
         this.notify.showSuccess('All group details, curriculum, and schedules saved!');
         this.saving.set(false);
         this.showEditModal.set(false);
-        this.loadGroupDetail(id);
+        this.applyGroup(updated);
+        // The schedule and the courses may have moved classes.
+        this.loadScheduleSessions();
       },
       error: () => {
         this.saving.set(false);
@@ -791,11 +893,11 @@ export class GroupDetailComponent implements OnInit {
     };
 
     this.lmsService.updateGroup(grp.id, payload).subscribe({
-      next: () => {
+      next: (updated) => {
         this.notify.showSuccess(`Course settings for "${course.title}" updated.`);
         this.savingCourseManagement.set(false);
         this.showManageCourseModal.set(false);
-        this.loadGroupDetail(grp.id);
+        this.applyGroup(updated);
         this.loadScheduleSessions();
       },
       error: () => {
@@ -902,7 +1004,7 @@ export class GroupDetailComponent implements OnInit {
 
     this.addingStudent.set(true);
     this.lmsService.addStudentsToGroup(grp.id, ids).subscribe({
-      next: () => {
+      next: (updated) => {
         this.notify.showSuccess(
           ids.length === 1
             ? `Added 1 student to ${grp.name}`
@@ -910,7 +1012,7 @@ export class GroupDetailComponent implements OnInit {
         );
         this.addingStudent.set(false);
         this.showAddStudentModal.set(false);
-        this.loadGroupDetail(grp.id);
+        this.applyGroup(updated);
       },
       error: () => {
         this.addingStudent.set(false);
@@ -929,57 +1031,83 @@ export class GroupDetailComponent implements OnInit {
     this.editFormName.set(s.studentName);
     this.editFormEmail.set(s.studentEmail);
     this.editFormGroupId.set(this.groupId());
+    this.showEditStudentModal.set(true);
 
-    this.lmsService.getGroups().subscribe({
-      next: (groups) => {
-        this.allGroups.set(groups || []);
-        this.showEditStudentModal.set(true);
-      },
-      error: () => {
-        this.showEditStudentModal.set(true);
-      },
+    // Only what choosing a group needs. A failure leaves the choices this
+    // group offers (stay, leave), which is still a working dialog.
+    this.lmsService.getGroupOptions().subscribe({
+      next: (groups) => this.allGroups.set(groups || []),
+      error: () => {},
     });
   }
 
   saveStudentChanges(): void {
     const s = this.selectedGroupStudent();
-    if (!s) return;
+    const here = this.group();
+    if (!s || !here) return;
 
     const name = this.editFormName().trim();
     const email = this.editFormEmail().trim();
-    const groupId = this.editFormGroupId() || undefined;
+    const choice = Number(this.editFormGroupId()) || here.id;
 
     if (!name || !email) {
       this.notify.showWarn('Please enter name and email.');
       return;
     }
 
+    const renamed = name !== s.studentName || email !== s.studentEmail;
+    const joining = choice !== here.id && choice !== GroupDetailComponent.LeaveGroup;
+    const leaving = choice === GroupDetailComponent.LeaveGroup;
+    const joinName = this.allGroups().find((g) => g.id === choice)?.name ?? 'the other group';
+
+    if (!renamed && !joining && !leaving) {
+      this.showEditStudentModal.set(false);
+      return;
+    }
+
+    // Only what changed, and each change by the request that makes it. The
+    // phone is left out of the update, which the server now leaves alone, so
+    // it is no longer read first. The group is not sent with it: the server
+    // never read it there.
+    const update$: Observable<unknown> = renamed
+      ? this.lmsService.updateUser(s.studentId, { name, email, role: Role.Student })
+      : of(null);
+
     this.savingStudent.set(true);
-    // The group's list does not carry the phone, and the server clears a phone
-    // left out of an update, so it is read first and sent back unchanged.
-    // One request more, until the server only changes what it is sent (B-8).
-    this.lmsService
-      .getStudentDetails(s.studentId)
+    update$
       .pipe(
-        switchMap((stored) =>
-          this.lmsService.updateUser(s.studentId, {
-            name,
-            email,
-            phone: stored.phone || undefined,
-            role: Role.Student,
-            groupId,
-          })
+        switchMap(() =>
+          leaving
+            ? this.lmsService.removeStudentFromGroup(here.id, s.studentId)
+            : joining
+              ? this.lmsService
+                  .addStudentsToGroup(choice, [s.studentId])
+                  .pipe(switchMap(() => of(null)))
+              : of(null)
         )
       )
       .subscribe({
-        next: () => {
-          this.notify.showSuccess(`Student ${name} updated.`);
+        next: (updated) => {
+          this.notify.showSuccess(
+            leaving
+              ? `${name} has left ${here.name}.`
+              : joining
+                ? `${name} has joined ${joinName}, and is still in ${here.name}.`
+                : `Student ${name} updated.`
+          );
           this.savingStudent.set(false);
           this.showEditStudentModal.set(false);
-          this.loadGroupDetail(this.groupId());
+          if (updated) {
+            this.applyGroup(updated as Group);
+          } else {
+            this.loadGroupDetail(here.id);
+          }
         },
+        // A rename that went through before a refused group change is kept;
+        // reloading shows the roll as it really is.
         error: () => {
           this.savingStudent.set(false);
+          if (renamed) this.loadGroupDetail(here.id);
         },
       });
   }
@@ -995,12 +1123,12 @@ export class GroupDetailComponent implements OnInit {
 
     this.readdingStudent.set(true);
     this.lmsService.removeStudentFromGroup(this.groupId(), s.studentId).subscribe({
-      next: () => {
+      next: (updated) => {
         this.notify.showSuccess(`${s.studentName} has been removed from ${this.group()?.name}.`);
         this.readdingStudent.set(false);
         this.showRemoveStudentModal.set(false);
         this.selectedGroupStudent.set(null);
-        this.loadGroupDetail(this.groupId());
+        this.applyGroup(updated);
       },
       error: () => {
         this.readdingStudent.set(false);
@@ -1058,7 +1186,7 @@ export class GroupDetailComponent implements OnInit {
 
     this.removingCourse.set(true);
     this.lmsService.removeCourseFromGroup(groupId, courseId, forceDelete).subscribe({
-      next: () => {
+      next: (updated) => {
         this.notify.showSuccess('Course removed from group.');
         this.removingCourse.set(false);
         // Asked for from the Manage Group dialog, which is still open behind.
@@ -1066,7 +1194,7 @@ export class GroupDetailComponent implements OnInit {
           items.filter((i) => !removedGroupCourseId || i.groupCourseId !== removedGroupCourseId)
         );
         this.showRemoveCourseModal.set(false);
-        this.loadGroupDetail(groupId);
+        this.applyGroup(updated);
         this.loadGroupHistory(groupId);
         this.loadScheduleSessions();
       },
@@ -1201,11 +1329,11 @@ export class GroupDetailComponent implements OnInit {
     };
 
     this.lmsService.updateGroupSchedule(groupId, payload).subscribe({
-      next: () => {
+      next: (updated) => {
         this.notify.showSuccess('Schedule updated successfully.');
         this.savingSchedule.set(false);
         this.showEditScheduleModal.set(false);
-        this.loadGroupDetail(groupId);
+        this.applyGroup(updated);
         this.loadScheduleSessions();
       },
       error: () => {

@@ -35,11 +35,11 @@ const GROUP = {
 } as unknown as Group;
 
 describe('GroupDetailComponent Manage Group dialog', () => {
-  let lms: { updateGroup: ReturnType<typeof vi.fn> };
+  let lms: { updateGroup: ReturnType<typeof vi.fn>; getSchedule: ReturnType<typeof vi.fn> };
   let notify: { showError: ReturnType<typeof vi.fn>; showSuccess: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    lms = { updateGroup: vi.fn(() => of(GROUP)) };
+    lms = { updateGroup: vi.fn(() => of(GROUP)), getSchedule: vi.fn(() => of([])) };
     notify = { showError: vi.fn(), showSuccess: vi.fn() };
 
     TestBed.configureTestingModule({
@@ -92,5 +92,17 @@ describe('GroupDetailComponent Manage Group dialog', () => {
 
     expect(component.showRemoveCourseModal()).toBe(true);
     expect(component.editCourseItems().length).toBe(1);
+  });
+
+  it('shows the group the save answered with, rather than asking for it again', () => {
+    const component = openManageGroup();
+    let reloads = 0;
+    component.loadGroupDetail = () => void reloads++;
+    lms.updateGroup.mockReturnValue(of({ ...GROUP, name: 'Renamed' }));
+
+    component.saveGroup();
+
+    expect(component.group()?.name).toBe('Renamed');
+    expect(reloads).toBe(0);
   });
 });
