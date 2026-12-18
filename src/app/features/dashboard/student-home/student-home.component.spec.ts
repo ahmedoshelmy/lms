@@ -12,7 +12,10 @@ describe('StudentHomeComponent when a load fails', () => {
       providers: [
         provideRouter([]),
         { provide: LmsService, useValue: lms },
-        { provide: AuthService, useValue: { getUserId: () => 4, currentUser: () => null } },
+        {
+          provide: AuthService,
+          useValue: { getUserId: () => 4, currentUser: () => null, isLoggedIn: () => true },
+        },
       ],
     });
     const fixture = TestBed.createComponent(StudentHomeComponent);

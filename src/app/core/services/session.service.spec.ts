@@ -10,7 +10,6 @@ import { NotificationCenterService } from './notification-center.service';
 import { OperationsService } from './operations.service';
 import { PushService } from './push.service';
 import { SessionService } from './session.service';
-import { StudentRecordService } from './student-record.service';
 
 describe('SessionService', () => {
   const loggedIn = signal(true);
@@ -141,16 +140,6 @@ describe('SessionService', () => {
 
     expect(bell.clear).toHaveBeenCalled();
     expect(operations.clear).toHaveBeenCalled();
-  });
-
-  it("forgets the student's own record when the session ends", () => {
-    start();
-    const clear = vi.spyOn(TestBed.inject(StudentRecordService), 'clear');
-
-    loggedIn.set(false);
-    TestBed.tick();
-
-    expect(clear).toHaveBeenCalled();
   });
 
   it('signs this tab out when another tab signs out', () => {

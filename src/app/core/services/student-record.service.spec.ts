@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +8,7 @@ import { StudentRecordService } from './student-record.service';
 
 function setup() {
   let userId = 4;
+  const loggedIn = signal(true);
   const lms = {
     getMyStudentRecord: vi.fn(() => of({ id: userId, name: 'Laila' })),
     getStudentSessionSummaries: vi.fn(() => of([])),
@@ -14,13 +16,14 @@ function setup() {
   TestBed.configureTestingModule({
     providers: [
       { provide: LmsService, useValue: lms },
-      { provide: AuthService, useValue: { getUserId: () => userId } },
+      { provide: AuthService, useValue: { getUserId: () => userId, isLoggedIn: loggedIn } },
     ],
   });
   return {
     lms,
     records: TestBed.inject(StudentRecordService),
     signInAs: (id: number) => (userId = id),
+    signOut: () => loggedIn.set(false),
   };
 }
 
@@ -62,6 +65,20 @@ describe('StudentRecordService', () => {
 
     records.record().subscribe();
     records.clear();
+    records.record().subscribe();
+
+    expect(lms.getMyStudentRecord).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('StudentRecordService when the session ends', () => {
+  it('forgets what it kept', () => {
+    const { lms, records, signOut } = setup();
+    records.record().subscribe();
+    TestBed.tick();
+
+    signOut();
+    TestBed.tick();
     records.record().subscribe();
 
     expect(lms.getMyStudentRecord).toHaveBeenCalledTimes(2);

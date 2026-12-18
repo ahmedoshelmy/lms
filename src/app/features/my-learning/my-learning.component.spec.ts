@@ -58,7 +58,10 @@ describe('MyLearningComponent for a student in two groups', () => {
             getStudentSessionSummaries: () => of([]),
           },
         },
-        { provide: AuthService, useValue: { getUserId: () => 4, currentUser: () => null } },
+        {
+          provide: AuthService,
+          useValue: { getUserId: () => 4, currentUser: () => null, isLoggedIn: () => true },
+        },
         { provide: NotificationService, useValue: {} },
         { provide: CertificatePdfService, useValue: {} },
       ],
@@ -85,7 +88,10 @@ describe('MyLearningComponent for a student in two groups', () => {
             getStudentSessionSummaries: () => of([]),
           },
         },
-        { provide: AuthService, useValue: { getUserId: () => 4, currentUser: () => null } },
+        {
+          provide: AuthService,
+          useValue: { getUserId: () => 4, currentUser: () => null, isLoggedIn: () => true },
+        },
         { provide: NotificationService, useValue: { showSuccess: () => {}, showError: () => {} } },
         { provide: CertificatePdfService, useValue: { save } },
       ],
@@ -109,7 +115,10 @@ describe('MyLearningComponent when a load fails', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: LmsService, useValue: lms },
-        { provide: AuthService, useValue: { getUserId: () => 4, currentUser: () => null } },
+        {
+          provide: AuthService,
+          useValue: { getUserId: () => 4, currentUser: () => null, isLoggedIn: () => true },
+        },
         { provide: NotificationService, useValue: {} },
         { provide: CertificatePdfService, useValue: {} },
       ],

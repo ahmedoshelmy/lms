@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject, untracked } from '@angular/core';
 import { Observable, catchError, shareReplay, throwError } from 'rxjs';
 import { StudentSessionSummary } from '../interfaces/SessionSyllabus';
 import { StudentDetails } from '../interfaces/StudentDetails';
@@ -20,8 +20,11 @@ interface Entry<T> {
  *
  * Both pages asked for the same two things on every visit, so moving between
  * them downloaded the student's whole record each time. Kept for five minutes,
- * for the person who asked only, and emptied when the session ends
- * (SessionService). A failed answer is not kept, so a retry asks again.
+ * for the person who asked only, and emptied when the session ends. A failed
+ * answer is not kept, so a retry asks again.
+ *
+ * It empties itself rather than being emptied by SessionService, so that
+ * nothing about it is in the first download: only the student pages load it.
  */
 @Injectable({ providedIn: 'root' })
 export class StudentRecordService {
@@ -30,6 +33,12 @@ export class StudentRecordService {
 
   private recordEntry: Entry<StudentDetails> | null = null;
   private summariesEntry: Entry<StudentSessionSummary[]> | null = null;
+
+  constructor() {
+    effect(() => {
+      if (!this.auth.isLoggedIn()) untracked(() => this.clear());
+    });
+  }
 
   /** `GET /students/me`. */
   record(): Observable<StudentDetails> {

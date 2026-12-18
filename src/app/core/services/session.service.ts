@@ -14,7 +14,6 @@ import { LmsService } from './lms.service';
 import { NotificationCenterService } from './notification-center.service';
 import { OperationsService } from './operations.service';
 import { ReferenceCache } from './reference-cache.service';
-import { StudentRecordService } from './student-record.service';
 import { ConfirmService } from './confirm.service';
 import { PushService } from './push.service';
 import { hasUnsavedWork } from '../guards/unsaved-changes.guard';
@@ -44,7 +43,6 @@ export class SessionService {
   private readonly document = inject(DOCUMENT);
   private readonly confirm = inject(ConfirmService);
   private readonly push = inject(PushService);
-  private readonly studentRecord = inject(StudentRecordService);
 
   /** The page in the signed-in shell, told by its outlet. */
   private openPage: unknown = null;
@@ -120,7 +118,6 @@ export class SessionService {
     this.bell.clear();
     this.referenceCache.clear();
     this.operations.clear();
-    this.studentRecord.clear();
   }
 
   /**
