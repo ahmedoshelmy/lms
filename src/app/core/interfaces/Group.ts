@@ -78,11 +78,12 @@ export const STALLED_COPY: Record<StalledReason, { title: string; fix: string }>
   },
 };
 
+/**
+ * A group as `GET /groups` lists it. The list carries counts, not the roll:
+ * `students` and `defaultInstructorEmail` come only with one group
+ * (`GroupDetail`, from `GET /groups/{id}` and every write).
+ */
 export interface Group {
-  /** Something worth saying that is not a failure, such as a group created
-   *  without the classes it asked for. */
-  warning?: string | null;
-
   id: number;
   name: string;
   startDate: string;
@@ -91,7 +92,6 @@ export interface Group {
   location?: string;
   defaultInstructorId: number;
   defaultInstructorName: string;
-  defaultInstructorEmail?: string;
   studentCount: number;
   /** Set only when a running group has nothing coming up. */
   stalledReason?: StalledReason | null;
@@ -116,7 +116,6 @@ export interface Group {
   roomName?: string | null;
   /** How many that room seats. Null when nothing about it caps the group. */
   roomStudentCapacity?: number | null;
-  students?: GroupStudent[];
   schedules?: GroupSchedule[];
   courses: GroupCourse[];
   currentCourseTitle?: string;
@@ -125,6 +124,19 @@ export interface Group {
   nextCourseTitle?: string;
   nextCourseLevel?: string;
   nextCourseTotalSessions?: number;
+}
+
+/** One group, with its roll: `GET /groups/{id}`, and the answer to every write to a group. */
+export interface GroupDetail extends Group {
+  defaultInstructorEmail?: string;
+  students?: GroupStudent[];
+}
+
+/** The answer to creating a group. */
+export interface CreatedGroup extends GroupDetail {
+  /** Something worth saying that is not a failure, such as a group created
+   *  without the classes it asked for. */
+  warning?: string | null;
 }
 
 /**

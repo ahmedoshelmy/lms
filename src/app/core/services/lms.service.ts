@@ -30,6 +30,8 @@ import {
 } from '../interfaces/CourseLevel';
 import {
   Group,
+  GroupDetail,
+  CreatedGroup,
   CreateGroupPayload,
   UpdateGroupPayload,
   UpdateGroupSchedulePayload,
@@ -221,8 +223,10 @@ export class LmsService {
   }
 
   /** Puts several children who already exist onto a group in one request. */
-  addStudentsToGroup(groupId: number, studentIds: number[]): Observable<Group> {
-    return this.http.post<Group>(`${this.getApiUrl()}/groups/${groupId}/students`, { studentIds });
+  addStudentsToGroup(groupId: number, studentIds: number[]): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`${this.getApiUrl()}/groups/${groupId}/students`, {
+      studentIds,
+    });
   }
 
   deleteUser(id: number): Observable<void> {
@@ -427,8 +431,8 @@ export class LmsService {
     );
   }
 
-  getGroup(id: number): Observable<Group> {
-    return this.http.get<Group>(`${this.getApiUrl()}/groups/${id}`);
+  getGroup(id: number): Observable<GroupDetail> {
+    return this.http.get<GroupDetail>(`${this.getApiUrl()}/groups/${id}`);
   }
 
   /**
@@ -441,24 +445,26 @@ export class LmsService {
     });
   }
 
-  createGroup(payload: CreateGroupPayload): Observable<Group> {
-    return this.http.post<Group>(`${this.getApiUrl()}/groups`, payload);
+  createGroup(payload: CreateGroupPayload): Observable<CreatedGroup> {
+    return this.http.post<CreatedGroup>(`${this.getApiUrl()}/groups`, payload);
   }
 
-  updateGroup(id: number, payload: UpdateGroupPayload): Observable<Group> {
-    return this.http.put<Group>(`${this.getApiUrl()}/groups/${id}`, payload);
+  updateGroup(id: number, payload: UpdateGroupPayload): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(`${this.getApiUrl()}/groups/${id}`, payload);
   }
 
   deleteGroup(id: number): Observable<void> {
     return this.http.delete<void>(`${this.getApiUrl()}/groups/${id}`);
   }
 
-  removeStudentFromGroup(groupId: number, studentId: number): Observable<Group> {
-    return this.http.delete<Group>(`${this.getApiUrl()}/groups/${groupId}/students/${studentId}`);
+  removeStudentFromGroup(groupId: number, studentId: number): Observable<GroupDetail> {
+    return this.http.delete<GroupDetail>(
+      `${this.getApiUrl()}/groups/${groupId}/students/${studentId}`
+    );
   }
 
-  addCourseToGroup(groupId: number, courseLevelId: number): Observable<Group> {
-    return this.http.post<Group>(`${this.getApiUrl()}/groups/${groupId}/courses`, {
+  addCourseToGroup(groupId: number, courseLevelId: number): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`${this.getApiUrl()}/groups/${groupId}/courses`, {
       courseLevelId,
       courseId: courseLevelId,
     });
@@ -475,8 +481,8 @@ export class LmsService {
     groupId: number,
     groupCourseId: number,
     confirmDeleteSessions = false
-  ): Observable<Group> {
-    return this.http.delete<Group>(
+  ): Observable<GroupDetail> {
+    return this.http.delete<GroupDetail>(
       `${this.getApiUrl()}/groups/${groupId}/courses/${groupCourseId}`,
       {
         params: query({ confirmDeleteSessions: confirmDeleteSessions || undefined }),
@@ -488,8 +494,8 @@ export class LmsService {
     groupId: number,
     groupCourseId: number,
     totalSessions: number
-  ): Observable<Group> {
-    return this.http.put<Group>(
+  ): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(
       `${this.getApiUrl()}/groups/${groupId}/courses/${groupCourseId}/sessions`,
       { totalSessions }
     );
@@ -499,16 +505,16 @@ export class LmsService {
     groupId: number,
     groupCourseId: number,
     payload: UpdateCurrentSessionNumberDto
-  ): Observable<Group> {
-    return this.http.put<Group>(
+  ): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(
       `${this.getApiUrl()}/groups/${groupId}/courses/${groupCourseId}/session-number`,
       payload
     );
   }
 
   /** Creates the sessions a group's progress says remain. Admin only. */
-  generateMissingSessions(groupId: number): Observable<Group> {
-    return this.http.post<Group>(
+  generateMissingSessions(groupId: number): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(
       `${this.getApiUrl()}/groups/${groupId}/generate-missing-sessions`,
       {}
     );
@@ -516,16 +522,25 @@ export class LmsService {
 
   /** Moves unmarked past sessions forward onto the group's pattern. Admin only. */
   /** Sets a group's progress to what its delivered sessions say. Admin only. */
-  reconcileProgress(groupId: number): Observable<Group> {
-    return this.http.post<Group>(`${this.getApiUrl()}/groups/${groupId}/reconcile-progress`, {});
+  reconcileProgress(groupId: number): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(
+      `${this.getApiUrl()}/groups/${groupId}/reconcile-progress`,
+      {}
+    );
   }
 
-  rescheduleOverdueSessions(groupId: number): Observable<Group> {
-    return this.http.post<Group>(`${this.getApiUrl()}/groups/${groupId}/reschedule-overdue`, {});
+  rescheduleOverdueSessions(groupId: number): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(
+      `${this.getApiUrl()}/groups/${groupId}/reschedule-overdue`,
+      {}
+    );
   }
 
-  updateGroupSchedule(groupId: number, payload: UpdateGroupSchedulePayload): Observable<Group> {
-    return this.http.put<Group>(`${this.getApiUrl()}/groups/${groupId}/schedule`, payload);
+  updateGroupSchedule(
+    groupId: number,
+    payload: UpdateGroupSchedulePayload
+  ): Observable<GroupDetail> {
+    return this.http.put<GroupDetail>(`${this.getApiUrl()}/groups/${groupId}/schedule`, payload);
   }
 
   generateCustomSessions(payload: GenerateCustomSessionsPayload): Observable<{ message?: string }> {
@@ -752,8 +767,11 @@ export class LmsService {
 
   // ─── Group Promotion & History ─────────────────────────────────────────────
 
-  promoteGroupNextLevel(groupId: number, payload: PromoteGroupNextLevelPayload): Observable<Group> {
-    return this.http.post<Group>(`${this.getApiUrl()}/groups/${groupId}/promote`, payload);
+  promoteGroupNextLevel(
+    groupId: number,
+    payload: PromoteGroupNextLevelPayload
+  ): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`${this.getApiUrl()}/groups/${groupId}/promote`, payload);
   }
 
   getGroupHistory(groupId: number): Observable<GroupHistory> {

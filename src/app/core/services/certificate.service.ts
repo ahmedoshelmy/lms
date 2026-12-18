@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, of, catchError, map } from 'rxjs';
 import { LmsService } from './lms.service';
-import { Group } from '../interfaces/Group';
+import { GroupDetail } from '../interfaces/Group';
 import { GroupCourseHistoryItem, GroupHistory } from '../interfaces/History';
 import { StudentDetails } from '../interfaces/StudentDetails';
 import { User } from '../interfaces/User';
@@ -94,7 +94,7 @@ export class CertificateService {
    * revisit if groups ever grow past a few dozen students.
    */
   getCandidatesForGroup(
-    group: Group,
+    group: GroupDetail,
     history: GroupHistory | null
   ): Observable<CertificateCandidate[]> {
     const students = group.students || [];

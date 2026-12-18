@@ -25,7 +25,6 @@ import {
   GROUP_STATUS,
   GROUP_STATUS_OPTIONS,
   GenerateCustomSessionsPayload,
-  Group,
   GroupStudent,
   UpdateGroupPayload,
   UpdateGroupSchedulePayload,
@@ -41,7 +40,7 @@ import { CertificateCandidate, CertificateStudentRef } from '../../../core/inter
 import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificateDialogComponent } from '../../../shared/components/certificate-dialog/certificate-dialog.component';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
-import { GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
+import { GroupDetail, GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
 import {
   nextSessionNumber,
   progressPercent,
@@ -133,7 +132,7 @@ export class GroupDetailComponent implements OnInit {
   readonly isAdmin = computed(() => this.auth.hasRole(Role.Admin));
 
   groupId = signal<number>(0);
-  group = signal<Group | null>(null);
+  group = signal<GroupDetail | null>(null);
   loading = signal<boolean>(true);
 
   studentSearchQuery = signal<string>('');
@@ -470,7 +469,7 @@ export class GroupDetailComponent implements OnInit {
    * afterwards was a second request for what had just arrived. A read still in
    * flight is dropped, so it cannot land on top with the older copy.
    */
-  private applyGroup(updated: Group | null | undefined): void {
+  private applyGroup(updated: GroupDetail | null | undefined): void {
     if (updated && updated.id === this.groupId()) {
       this.detailRequest.cancel();
       this.group.set(updated);
@@ -574,7 +573,7 @@ export class GroupDetailComponent implements OnInit {
 
     this.addingCourse.set(true);
     this.lmsService.addCourseToGroup(id, courseId).subscribe({
-      next: (group: Group) => {
+      next: (group: GroupDetail) => {
         const addedCourse = group.courses?.find((c) => c.courseId === courseId);
         if (!addedCourse) {
           this.notify.showError('Course added but could not find group course entry.');
@@ -1098,7 +1097,7 @@ export class GroupDetailComponent implements OnInit {
           this.savingStudent.set(false);
           this.showEditStudentModal.set(false);
           if (updated) {
-            this.applyGroup(updated as Group);
+            this.applyGroup(updated as GroupDetail);
           } else {
             this.loadGroupDetail(here.id);
           }

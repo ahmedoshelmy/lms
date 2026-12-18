@@ -114,32 +114,6 @@ export const FIXTURES: Record<string, unknown> = {
       studentCount: 4,
       roomName: 'Room 2',
       roomStudentCapacity: 12,
-      students: [
-        {
-          studentId: 20,
-          studentName: 'Sara Ahmed',
-          studentEmail: 'sara@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 21,
-          studentName: 'Omar Ali',
-          studentEmail: 'omar@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 22,
-          studentName: 'Laila Mahmoud',
-          studentEmail: 'laila@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 23,
-          studentName: 'Nour El-Din Abdelrahman',
-          studentEmail: 'nour@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-      ],
       schedules: [
         {
           id: 1,
@@ -204,32 +178,6 @@ export const FIXTURES: Record<string, unknown> = {
       studentCount: 4,
       roomName: 'Room 2',
       roomStudentCapacity: 12,
-      students: [
-        {
-          studentId: 20,
-          studentName: 'Sara Ahmed',
-          studentEmail: 'sara@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 21,
-          studentName: 'Omar Ali',
-          studentEmail: 'omar@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 22,
-          studentName: 'Laila Mahmoud',
-          studentEmail: 'laila@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 23,
-          studentName: 'Nour El-Din Abdelrahman',
-          studentEmail: 'nour@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-      ],
       schedules: [
         {
           id: 1,
@@ -294,32 +242,6 @@ export const FIXTURES: Record<string, unknown> = {
       studentCount: 4,
       roomName: 'Room 2',
       roomStudentCapacity: 12,
-      students: [
-        {
-          studentId: 20,
-          studentName: 'Sara Ahmed',
-          studentEmail: 'sara@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 21,
-          studentName: 'Omar Ali',
-          studentEmail: 'omar@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 22,
-          studentName: 'Laila Mahmoud',
-          studentEmail: 'laila@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-        {
-          studentId: 23,
-          studentName: 'Nour El-Din Abdelrahman',
-          studentEmail: 'nour@example.test',
-          joinedAt: '2026-09-06T00:00:00Z',
-        },
-      ],
       schedules: [
         {
           id: 1,
