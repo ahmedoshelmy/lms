@@ -126,7 +126,6 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
     icon: 'pi pi-chart-bar',
     roles: [Role.Admin],
     showInMenu: true,
-    feature: 'instructorKpis',
   },
   {
     path: 'my-kpis',
@@ -134,7 +133,6 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
     icon: 'pi pi-chart-bar',
     roles: [Role.Instructor],
     showInMenu: true,
-    feature: 'instructorKpis',
   },
   {
     path: 'history',

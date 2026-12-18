@@ -12,7 +12,7 @@ import { LmsService, query } from './lms.service';
 
 /**
  * Instructor KPIs. The endpoints and the rules behind every figure are in
- * docs/instructor-kpis.api.md (environment.features.instructorKpis).
+ * docs/instructor-kpis.api.md.
  */
 @Injectable({ providedIn: 'root' })
 export class KpiService {

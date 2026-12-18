@@ -5,6 +5,7 @@ import { routes } from '../../app.routes';
 import { Role } from '../interfaces/Role';
 import { roleGuard } from '../guards/role.guard';
 import {
+  FeatureName,
   ROUTE_PERMISSIONS,
   canAccessPath,
   featureEnabled,
@@ -80,36 +81,29 @@ describe('the menu each role sees', () => {
 });
 
 describe('features waiting on the server', () => {
-  const saved = environment.features.instructorKpis;
-  afterEach(() => (environment.features.instructorKpis = saved));
+  // No feature is waiting today, so the switch is tried with a made-up one.
+  const features = environment.features as Record<string, boolean>;
+  const waiting = 'waiting' as FeatureName;
+  afterEach(() => delete features['waiting']);
 
-  function offered(on: boolean) {
-    environment.features.instructorKpis = on;
-    return {
-      admin: canAccessPath(Role.Admin, '/instructor-kpis'),
-      instructor: canAccessPath(Role.Instructor, '/my-kpis'),
-      adminMenu: getMenuItemsForRole(Role.Admin).some((m) => m.route === '/instructor-kpis'),
-      instructorMenu: getMenuItemsForRole(Role.Instructor).some((m) => m.route === '/my-kpis'),
-    };
-  }
-
-  it('are refused, and in no menu, while switched off', () => {
-    expect(offered(false)).toEqual({
-      admin: false,
-      instructor: false,
-      adminMenu: false,
-      instructorMenu: false,
-    });
+  it('are refused while switched off and offered once switched on', () => {
+    features['waiting'] = false;
+    expect(featureEnabled(waiting)).toBe(false);
+    features['waiting'] = true;
+    expect(featureEnabled(waiting)).toBe(true);
   });
 
-  it('are offered to their roles once switched on', () => {
-    expect(offered(true)).toEqual({
-      admin: true,
-      instructor: true,
-      adminMenu: true,
-      instructorMenu: true,
-    });
-    // And to nobody else.
+  it('do not hold back a page that waits on nothing', () => {
+    expect(featureEnabled(undefined)).toBe(true);
+  });
+});
+
+describe('instructor KPIs', () => {
+  it('are offered to their roles, in the menu, and to nobody else', () => {
+    expect(canAccessPath(Role.Admin, '/instructor-kpis')).toBe(true);
+    expect(canAccessPath(Role.Instructor, '/my-kpis')).toBe(true);
+    expect(getMenuItemsForRole(Role.Admin).some((m) => m.route === '/instructor-kpis')).toBe(true);
+    expect(getMenuItemsForRole(Role.Instructor).some((m) => m.route === '/my-kpis')).toBe(true);
     expect(canAccessPath(Role.Instructor, '/instructor-kpis')).toBe(false);
     expect(canAccessPath(Role.Sales, '/my-kpis')).toBe(false);
   });

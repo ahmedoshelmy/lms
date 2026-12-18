@@ -1,8 +1,7 @@
 # Instructor KPIs — API contract
 
 The frontend for instructor KPIs is built against this contract, and the backend implements
-it (`KpisController`, backend commit cc476e8). It is switched by `features.instructorKpis` in
-`src/environments/`. Nothing is stored in the browser.
+it (`KpisController`, backend commit cc476e8). Nothing is stored in the browser.
 
 The server is the single source of every figure. It computes each indicator, the overall
 score and the band. The screens only display them, so a PDF, the CSV and the page can

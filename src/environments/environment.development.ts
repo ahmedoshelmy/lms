@@ -10,7 +10,5 @@ export const environment = {
   errorReportUrl: null as string | null,
 
   /** On while developing, to work on them; see environment.ts. */
-  features: {
-    instructorKpis: true,
-  },
+  features: {},
 };

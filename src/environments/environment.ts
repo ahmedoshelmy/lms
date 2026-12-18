@@ -17,18 +17,16 @@ export const environment = {
   allowApiUrlOverride: false,
 
   /**
-   * Features built ahead of the server endpoints they need. Each stays off here
-   * until its endpoints are live; nothing stands in for a missing one.
-   */
-  /**
    * Where the app reports errors nobody caught (docs/client-errors.api.md).
    * Null switches reporting off. Its host has to be allowed by connect-src in
    * nginx-security-headers.conf and vercel.json.
    */
   errorReportUrl: 'https://mv-api.inite.tech/api/client-errors' as string | null,
 
-  features: {
-    /** docs/instructor-kpis.api.md; the server has had it since backend cc476e8. */
-    instructorKpis: true,
-  },
+  /**
+   * Features built ahead of the server endpoints they need, by name. Each stays
+   * off here until its endpoints are live; nothing stands in for a missing one.
+   * None is waiting at the moment.
+   */
+  features: {},
 };
