@@ -41,6 +41,21 @@ export function fromIsoDate(value: string): Date | null {
 }
 
 /**
+ * A "YYYY-MM" month as the instants it starts and ends at here: local midnight
+ * on the 1st, and local midnight on the 1st of the next month. A month counted
+ * in UTC instead starts two or three hours late in Cairo, so a class taught on
+ * the evening of the last day landed in the next month's report.
+ */
+export function monthBounds(month: string): { from: Date; to: Date } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec((month ?? '').trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const index = Number(match[2]) - 1;
+  if (index < 0 || index > 11) return null;
+  return { from: new Date(year, index, 1), to: new Date(year, index + 1, 1) };
+}
+
+/**
  * The day of the month from which this month's reports are chased.
  *
  * The same number as `MonthlyReportChase.FromDay` on the server, which starts

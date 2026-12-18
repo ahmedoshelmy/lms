@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { LmsService } from '../../../core/services/lms.service';
 import { RegisterCompliance, RegisterComplianceReport } from '../../../core/interfaces/Attendance';
 import { latestRequest } from '../../../core/utils/latest-request';
+import { monthBounds } from '../../../core/utils/date.utils';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 
 /**
@@ -48,7 +49,8 @@ export class RegisterComplianceComponent implements OnInit {
     if (!report) return null;
 
     // Clamped when the answer starts later than the month asked for.
-    const asked = new Date(`${this.month()}-01T00:00:00Z`).getTime();
+    const asked = monthBounds(this.month())?.from.getTime();
+    if (asked === undefined) return null;
     return new Date(report.from).getTime() > asked ? report.from : null;
   });
 
@@ -98,9 +100,11 @@ export class RegisterComplianceComponent implements OnInit {
   }
 
   load(): void {
-    const [year, month] = this.month().split('-').map(Number);
-    const from = new Date(Date.UTC(year, month - 1, 1)).toISOString();
-    const to = new Date(Date.UTC(year, month, 1)).toISOString();
+    // The month as it runs here, not in Greenwich: see monthBounds.
+    const bounds = monthBounds(this.month());
+    if (!bounds) return;
+    const from = bounds.from.toISOString();
+    const to = bounds.to.toISOString();
 
     this.loading.set(true);
     this.loadFailed.set(false);

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   REPORTING_MONTH_FROM_DAY,
   fromIsoDate,
+  monthBounds,
   reportingMonth,
   toIsoDate,
   toIsoMonth,
@@ -87,5 +88,25 @@ describe('reportingMonth', () => {
     vi.setSystemTime(new Date(2026, 10, 29, 23, 40));
 
     expect(reportingMonth()).toBe('2026-11');
+  });
+});
+
+describe('monthBounds', () => {
+  it('runs from local midnight on the 1st to local midnight on the 1st of the next month', () => {
+    const bounds = monthBounds('2026-11')!;
+
+    expect(bounds.from.getTime()).toBe(new Date(2026, 10, 1).getTime());
+    expect(bounds.to.getTime()).toBe(new Date(2026, 11, 1).getTime());
+    expect(bounds.from.getHours()).toBe(0);
+    expect(bounds.to.getDate()).toBe(1);
+  });
+
+  it('crosses into the next year from December', () => {
+    expect(monthBounds('2026-12')!.to.getTime()).toBe(new Date(2027, 0, 1).getTime());
+  });
+
+  it('refuses anything that is not a month', () => {
+    expect(monthBounds('2026-13')).toBeNull();
+    expect(monthBounds('November')).toBeNull();
   });
 });

@@ -32,6 +32,27 @@ interface CategoryMeta {
   border: string;
 }
 
+/** The timeline always shows at least these hours, and more when a class falls outside them. */
+export const TIMELINE_FIRST_HOUR = 7;
+export const TIMELINE_LAST_HOUR = 22;
+
+/**
+ * The hours the timeline view lists: 07:00 to 22:00, stretched to take in every class,
+ * so a class that starts early or late is never left off the page.
+ */
+export function timelineHours(sessions: readonly Pick<ScheduleSession, 'startsAt'>[]): number[] {
+  let first = TIMELINE_FIRST_HOUR;
+  let last = TIMELINE_LAST_HOUR;
+  for (const s of sessions) {
+    const start = new Date(s.startsAt);
+    if (Number.isNaN(start.getTime())) continue;
+    const hour = start.getHours();
+    first = Math.min(first, hour);
+    last = Math.max(last, hour);
+  }
+  return Array.from({ length: last - first + 1 }, (_, i) => i + first);
+}
+
 interface DayColumn {
   date: Date;
   dayName: string;
@@ -534,9 +555,9 @@ export class WeeklyScheduleComponent {
     return this.clock.time(iso);
   }
 
-  getTimelineHours(): number[] {
-    return Array.from({ length: 14 }, (_, i) => i + 7);
-  }
+  readonly timelineHours = computed(() =>
+    timelineHours(this.dayColumns().flatMap((col) => col.sessions))
+  );
 
   getTimelineSessionsForHour(col: DayColumn, hour: number): ScheduleSession[] {
     return col.sessions.filter((s) => {

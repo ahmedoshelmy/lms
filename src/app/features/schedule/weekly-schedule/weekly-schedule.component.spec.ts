@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
-import { WeeklyScheduleComponent } from './weekly-schedule.component';
+import { WeeklyScheduleComponent, timelineHours } from './weekly-schedule.component';
 
 function session(id: number, instructorId: number, instructorName: string): ScheduleSession {
   return {
@@ -146,5 +146,27 @@ describe('a class whose group is on hold', () => {
     expect(fixture.componentInstance.getLeftAccentColor(called as ScheduleSession)).toBe(
       'var(--color-error)'
     );
+  });
+});
+
+describe('the timeline hours', () => {
+  const at = (hour: number) => ({ startsAt: new Date(2026, 10, 21, hour, 30).toISOString() });
+
+  it('run from 07:00 to 22:00 on a normal day', () => {
+    const hours = timelineHours([at(10), at(16)]);
+
+    expect(hours[0]).toBe(7);
+    expect(hours[hours.length - 1]).toBe(22);
+  });
+
+  it('take in a class that starts at nine in the evening', () => {
+    expect(timelineHours([at(21)])).toContain(21);
+  });
+
+  it('stretch to take in a class before seven or after ten', () => {
+    const hours = timelineHours([at(6), at(23)]);
+
+    expect(hours[0]).toBe(6);
+    expect(hours[hours.length - 1]).toBe(23);
   });
 });
