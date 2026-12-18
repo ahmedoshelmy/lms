@@ -208,7 +208,7 @@ import { NotificationService } from '../../core/services/notification.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      color: white;
+      color: var(--color-primary-content);
       font-size: 20px;
       flex-shrink: 0;
     }
