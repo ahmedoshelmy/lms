@@ -878,9 +878,9 @@ export class LmsService {
    * free", shared by the sales search and operations.
    */
   findAvailableSlots(search: SlotSearch): Observable<AvailableSlot[]> {
-    return this.http.get<AvailableSlot[]>(
-      `${this.getApiUrl()}/Availability/slots${slotSearchQuery(search)}`
-    );
+    return this.http.get<AvailableSlot[]>(`${this.getApiUrl()}/Availability/slots`, {
+      params: slotSearchQuery(search),
+    });
   }
 
   // ── Holds ─────────────────────────────────────────────────────────────────

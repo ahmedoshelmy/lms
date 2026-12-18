@@ -143,6 +143,17 @@ describe('LmsService requests', () => {
     ).toBe(`GET ${API}/Sales/candidates?holdId=2&status=Lead&mineOnly=true`);
   });
 
+  it('the slot finder', () => {
+    expect(sent(() => lms.findAvailableSlots({}))).toBe(`GET ${API}/Availability/slots`);
+    expect(
+      sent(() =>
+        lms.findAvailableSlots({ fromDate: '2026-12-19', daysOfWeek: [6, 0], startTime: '19:00' })
+      )
+    ).toBe(
+      `GET ${API}/Availability/slots?fromDate=2026-12-19&daysOfWeek=6&daysOfWeek=0&startTime=19:00`
+    );
+  });
+
   it('encodes values that are not plain words', () => {
     // A status or type with a space or an ampersand must not split the query.
     expect(sent(() => lms.getAvailabilityRequests('On hold&x=1'))).toBe(

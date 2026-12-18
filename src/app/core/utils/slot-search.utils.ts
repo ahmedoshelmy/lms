@@ -1,7 +1,8 @@
+import { HttpParams } from '@angular/common/http';
 import { SlotSearch } from '../interfaces/Sales';
 
 /**
- * The question the slot finder is asked, as a query string.
+ * The question the slot finder is asked, as query parameters.
  *
  * Built apart from the call so it can be tested. A field that never makes it
  * into the query is invisible on the way out: the page shows the filter set,
@@ -9,10 +10,10 @@ import { SlotSearch } from '../interfaces/Sales';
  * rather than a question nobody asked. That is how the start time went
  * missing -- the one filter the sales desk uses most.
  */
-export function slotSearchQuery(search: SlotSearch): string {
-  const params: string[] = [];
+export function slotSearchQuery(search: SlotSearch): HttpParams {
+  let params = new HttpParams();
   const add = (key: string, value: string | number | boolean): void => {
-    params.push(`${key}=${encodeURIComponent(value)}`);
+    params = params.append(key, String(value));
   };
 
   if (search.fromDate) add('fromDate', search.fromDate);
@@ -38,5 +39,5 @@ export function slotSearchQuery(search: SlotSearch): string {
   if (search.startTime) add('startTime', search.startTime);
   if (search.allStartTimes) add('allStartTimes', true);
 
-  return params.length ? `?${params.join('&')}` : '';
+  return params;
 }
