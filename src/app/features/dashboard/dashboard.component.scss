@@ -350,15 +350,6 @@
 .session-card__accent {
   width: 4px;
   flex-shrink: 0;
-  &--scheduled {
-    background: var(--color-info);
-  }
-  &--completed {
-    background: var(--color-success);
-  }
-  &--cancelled {
-    background: var(--color-error);
-  }
   .session-card:hover & {
     width: 5px;
   }

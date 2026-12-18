@@ -89,10 +89,6 @@
   background-color: color-mix(in srgb, var(--color-info) 8%, transparent);
   color: var(--color-info);
 }
-.status-ongoing-badge {
-  background-color: color-mix(in srgb, var(--color-warning) 8%, transparent);
-  color: var(--color-warning-foreground);
-}
 .status-completed-badge {
   background-color: color-mix(in srgb, var(--color-success) 8%, transparent);
   color: var(--color-success-foreground);

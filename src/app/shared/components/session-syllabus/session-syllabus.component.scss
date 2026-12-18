@@ -40,32 +40,6 @@
   }
 }
 
-.syllabus-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-secondary);
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    border-color: var(--color-secondary);
-    background: var(--color-info-background);
-  }
-}
-
-/* Two columns where there is room; concepts and activities read side by side. */
-.syllabus-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 18px;
-}
-
 .syllabus-label {
   margin: 0 0 6px;
   font-size: 10px;
@@ -100,10 +74,6 @@
     line-height: 1.55;
     color: var(--color-text-primary);
   }
-}
-
-.syllabus-steam {
-  margin-top: 16px;
 }
 
 .syllabus-chips {

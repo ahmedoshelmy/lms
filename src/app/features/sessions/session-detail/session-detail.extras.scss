@@ -71,14 +71,6 @@
   background: var(--color-background-alt);
 }
 
-.roll-bar__label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-}
-
 .roll-bar__controls {
   display: flex;
   flex-wrap: wrap;
@@ -119,21 +111,7 @@
   }
 }
 
-:host ::ng-deep .roll-bar__select {
-  min-width: 16rem;
-
-  .p-select {
-    border-radius: 10px;
-    border-color: var(--color-border);
-  }
-}
-
 @media (max-width: 640px) {
-  :host ::ng-deep .roll-bar__select {
-    min-width: 0;
-    width: 100%;
-  }
-
   .roll-bar__add {
     width: 100%;
     justify-content: center;

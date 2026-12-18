@@ -3,25 +3,6 @@
   width: 100%;
 }
 
-.group-avatar {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-}
-
-.filter-btn {
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-}
-.filter-btn:hover {
-  background: var(--color-background-alt);
-  color: var(--color-text-primary);
-}
-.filter-active {
-  background: var(--color-secondary) !important;
-  color: var(--color-secondary-content) !important;
-}
-
 .status-running {
   background: color-mix(in srgb, var(--color-success) 12%, transparent);
   color: var(--color-success-foreground);
@@ -37,36 +18,6 @@
 .status-archived {
   background: color-mix(in srgb, var(--color-text-muted) 8%, transparent);
   color: var(--color-text-muted);
-}
-
-.level-1 {
-  background: color-mix(in srgb, var(--color-secondary) 12%, transparent);
-  color: var(--color-secondary);
-}
-.level-2 {
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-  color: var(--color-success-foreground);
-}
-.level-default {
-  background: color-mix(in srgb, var(--color-text-muted) 10%, transparent);
-  color: var(--color-text-muted);
-}
-
-/* Filter dropdowns */
-.filter-dropdown-wrapper {
-  display: flex;
-  flex-direction: column;
-}
-
-.filter-select {
-  appearance: auto;
-  cursor: pointer;
-  &:hover {
-    border-color: var(--color-secondary);
-  }
-  &:focus {
-    border-color: var(--color-secondary);
-  }
 }
 
 /* ── Groups that have fallen off the schedule ───────────────────────────── */
