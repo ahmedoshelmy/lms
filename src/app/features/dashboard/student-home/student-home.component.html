@@ -7,7 +7,7 @@
       @if (loading()) {
         Loading your classes…
       } @else if (loadFailed()) {
-        Your record could not be loaded just now. Reload the page to try again.
+        Your record could not be loaded just now.
       } @else if (!group()) {
         You are not in a group yet. Once you are, your classes will show up here.
       } @else {
@@ -15,6 +15,10 @@
       }
     </p>
   </header>
+
+  @if (loadFailed()) {
+    <app-load-error title="Your record could not be loaded" (retry)="load()" />
+  }
 
   <!-- The one thing a student actually opens the page to find out. -->
   @if (nextSession(); as next) {
@@ -93,7 +97,9 @@
   </div>
 
   <!-- What we did last time, in the words written for home. -->
-  @if (lastSummary(); as last) {
+  @if (summariesFailed()) {
+    <app-load-error title="Your last class could not be loaded" (retry)="loadSummaries()" />
+  } @else if (lastSummary(); as last) {
     <section class="panel panel--wide">
       <h2 class="panel__title">
         <i class="pi pi-book"></i>

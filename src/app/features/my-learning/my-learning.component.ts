@@ -7,8 +7,8 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { catchError, of } from 'rxjs';
-import { LmsService } from '../../core/services/lms.service';
+import { StudentRecordService } from '../../core/services/student-record.service';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { CertificatePdfService } from '../../core/services/certificate-pdf.service';
@@ -57,13 +57,13 @@ interface CourseRow {
   selector: 'app-my-learning',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LoadErrorComponent],
   templateUrl: './my-learning.component.html',
   styleUrl: './my-learning.component.scss',
 })
 export class MyLearningComponent implements OnInit {
-  private lms = inject(LmsService);
   private auth = inject(AuthService);
+  private records = inject(StudentRecordService);
   private notify = inject(NotificationService);
   private pdf = inject(CertificatePdfService);
 
@@ -168,29 +168,42 @@ export class MyLearningComponent implements OnInit {
 
   /** The student's record could not be loaded; said, not shown as "no group". */
   readonly loadFailed = signal(false);
+  /** The class write-ups could not be loaded; said, not shown as "nothing written up". */
+  readonly summariesFailed = signal(false);
 
   ngOnInit(): void {
-    this.lms
-      .getMyStudentRecord()
-      .pipe(
-        // A failure used to read as "You are not in a group yet".
-        catchError(() => {
-          this.loadFailed.set(true);
-          return of(null);
-        })
-      )
-      .subscribe((record) => {
+    this.load();
+    this.loadSummaries();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.records.record().subscribe({
+      next: (record) => {
         this.record.set(record);
         this.loading.set(false);
-      });
+      },
+      // A failure used to read as "You are not in a group yet".
+      error: () => {
+        this.record.set(null);
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
+    });
+  }
 
+  loadSummaries(): void {
     const id = this.auth.getUserId();
-    if (id) {
-      this.lms
-        .getStudentSessionSummaries(id)
-        .pipe(catchError(() => of([] as StudentSessionSummary[])))
-        .subscribe((summaries) => this.summaries.set(summaries));
-    }
+    if (!id) return;
+    this.summariesFailed.set(false);
+    this.records.summaries(id).subscribe({
+      next: (summaries) => this.summaries.set(summaries ?? []),
+      error: () => {
+        this.summaries.set([]);
+        this.summariesFailed.set(true);
+      },
+    });
   }
 
   /**

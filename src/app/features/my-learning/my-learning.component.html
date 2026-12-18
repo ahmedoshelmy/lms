@@ -5,7 +5,7 @@
       @if (loading()) {
         Loading your record…
       } @else if (loadFailed()) {
-        Your record could not be loaded just now. Reload the page to try again.
+        Your record could not be loaded just now.
       } @else if (!group()) {
         You are not in a group yet, so there is nothing to show here.
       } @else {
@@ -13,6 +13,10 @@
       }
     </p>
   </header>
+
+  @if (loadFailed()) {
+    <app-load-error title="Your record could not be loaded" (retry)="load()" />
+  }
 
   <nav class="tabs">
     <button
@@ -165,7 +169,9 @@
 
   <!-- ── Classes ──────────────────────────────────────────────────────────── -->
   @if (tab() === 'classes') {
-    @if (!writtenUp().length) {
+    @if (summariesFailed()) {
+      <app-load-error title="Your classes could not be loaded" (retry)="loadSummaries()" />
+    } @else if (!writtenUp().length) {
       <p class="empty">
         Nothing written up yet. After each class your instructor publishes what was covered, and it
         appears here.

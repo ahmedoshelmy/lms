@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { Certificate } from '../../core/interfaces/Certificate';
 import { StudentDetails } from '../../core/interfaces/StudentDetails';
@@ -101,5 +101,58 @@ describe('MyLearningComponent for a student in two groups', () => {
     expect(certificate.groupId).toBe(2);
     expect(certificate.groupName).toBe('Robotics L2 – Mon');
     expect(certificate.key).toBe('2-21');
+  });
+});
+
+describe('MyLearningComponent when a load fails', () => {
+  function render(lms: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: LmsService, useValue: lms },
+        { provide: AuthService, useValue: { getUserId: () => 4, currentUser: () => null } },
+        { provide: NotificationService, useValue: {} },
+        { provide: CertificatePdfService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(MyLearningComponent);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('says the classes could not be loaded, rather than that nothing is written up', () => {
+    const getStudentSessionSummaries = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('down')))
+      .mockReturnValue(of([]));
+    const { fixture, el } = render({
+      getMyStudentRecord: () => of(RECORD),
+      getStudentSessionSummaries,
+    });
+
+    fixture.componentInstance.tab.set('classes');
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Your classes could not be loaded');
+    expect(el.textContent).not.toContain('Nothing written up yet');
+    el.querySelector<HTMLButtonElement>('.load-error__retry')!.click();
+    expect(getStudentSessionSummaries).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers to load the record again, rather than to reload the page', () => {
+    const getMyStudentRecord = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('down')))
+      .mockReturnValue(of(RECORD));
+    const { fixture, el } = render({
+      getMyStudentRecord,
+      getStudentSessionSummaries: () => of([]),
+    });
+
+    el.querySelector<HTMLButtonElement>('.load-error__retry')!.click();
+    fixture.detectChanges();
+
+    expect(getMyStudentRecord).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.loadFailed()).toBe(false);
+    expect(fixture.componentInstance.courses().length).toBeGreaterThan(0);
   });
 });

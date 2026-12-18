@@ -7,8 +7,8 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { LmsService } from '../../../core/services/lms.service';
+import { StudentRecordService } from '../../../core/services/student-record.service';
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   StudentCourse,
@@ -31,7 +31,7 @@ import { sessionsTaught } from '../../../core/utils/course-progress.utils';
   selector: 'app-student-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LoadErrorComponent],
   templateUrl: './student-home.component.html',
   styleUrl: './student-home.component.scss',
 })
@@ -39,8 +39,8 @@ export class StudentHomeComponent implements OnInit {
   /** Times read as 16:30 or 4:30 pm, whichever the reader chose. */
   protected readonly clock = inject(ClockFormatService);
 
-  private lms = inject(LmsService);
   private auth = inject(AuthService);
+  private records = inject(StudentRecordService);
 
   readonly loading = signal(true);
   readonly record = signal<StudentDetails | null>(null);
@@ -134,29 +134,42 @@ export class StudentHomeComponent implements OnInit {
 
   /** The student's record could not be loaded; said, not shown as "no group". */
   readonly loadFailed = signal(false);
+  /** The class write-ups could not be loaded; said, not shown as "nothing written up". */
+  readonly summariesFailed = signal(false);
 
   ngOnInit(): void {
-    this.lms
-      .getMyStudentRecord()
-      .pipe(
-        // A failure used to read as "You are not in a group yet".
-        catchError(() => {
-          this.loadFailed.set(true);
-          return of(null);
-        })
-      )
-      .subscribe((record) => {
+    this.load();
+    this.loadSummaries();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.records.record().subscribe({
+      next: (record) => {
         this.record.set(record);
         this.loading.set(false);
-      });
+      },
+      // A failure used to read as "You are not in a group yet".
+      error: () => {
+        this.record.set(null);
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
+    });
+  }
 
+  loadSummaries(): void {
     const id = this.auth.getUserId();
-    if (id) {
-      this.lms
-        .getStudentSessionSummaries(id)
-        .pipe(catchError(() => of([] as StudentSessionSummary[])))
-        .subscribe((summaries) => this.summaries.set(summaries));
-    }
+    if (!id) return;
+    this.summariesFailed.set(false);
+    this.records.summaries(id).subscribe({
+      next: (summaries) => this.summaries.set(summaries ?? []),
+      error: () => {
+        this.summaries.set([]);
+        this.summariesFailed.set(true);
+      },
+    });
   }
 
   /** "Tomorrow, 4:30 pm" reads better to a child than a date stamp. */
