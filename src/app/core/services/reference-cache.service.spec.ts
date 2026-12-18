@@ -66,6 +66,16 @@ describe('ReferenceCache', () => {
     expect(topics).toHaveBeenCalledTimes(2);
     expect(rooms).toHaveBeenCalledTimes(1);
   });
+
+  it('clears the group options after any write to a group', async () => {
+    const load = vi.fn(() => of([{ id: 1 }]));
+    await firstValueFrom(cache.get('groups:options:x', load));
+
+    cache.invalidateFor('http://api.test/groups/4/students');
+    await firstValueFrom(cache.get('groups:options:x', load));
+
+    expect(load).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('referenceCacheInterceptor', () => {

@@ -60,6 +60,13 @@ describe('LmsService requests', () => {
     expect(sent(() => lms.getSchedule(from, to))).toBe(
       `GET ${API}/schedule?from=2026-11-21T00:00:00.000Z&to=2026-11-28T00:00:00.000Z`
     );
+    // Only an admin's filter sends it, and the server honours it for an admin only.
+    expect(sent(() => lms.getSchedule(from, to, undefined, 3))).toBe(
+      `GET ${API}/schedule?from=2026-11-21T00:00:00.000Z&to=2026-11-28T00:00:00.000Z&instructorId=3`
+    );
+    expect(sent(() => lms.getSchedule(from, to, undefined, 0))).toBe(
+      `GET ${API}/schedule?from=2026-11-21T00:00:00.000Z&to=2026-11-28T00:00:00.000Z`
+    );
     expect(sent(() => lms.getSessionHistory())).toBe(`GET ${API}/Schedule/history`);
     expect(
       sent(() =>
@@ -77,6 +84,18 @@ describe('LmsService requests', () => {
     expect(sent(() => lms.getRegisterCompliance('2026-11-01', '2026-12-01'))).toBe(
       `GET ${API}/Attendance/compliance?from=2026-11-01&to=2026-12-01`
     );
+  });
+
+  it('the lists pickers choose from, each asked for once', () => {
+    lms.getGroupOptions().subscribe();
+    lms.getGroupOptions().subscribe();
+    http.expectOne(`${API}/groups/options`).flush([]);
+
+    // /instructors and /schedule/instructors were the same people, fetched and
+    // kept twice. One list now, without emails.
+    lms.getInstructors().subscribe();
+    lms.getInstructors().subscribe();
+    http.expectOne(`${API}/schedule/instructors`).flush([]);
   });
 
   it('availability', () => {

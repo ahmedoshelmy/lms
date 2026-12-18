@@ -191,7 +191,7 @@ export class SalesComponent implements OnInit {
   // ── Loading ──────────────────────────────────────────────────────────────
 
   private loadReference(): void {
-    this.lms.getScheduleInstructors().subscribe({
+    this.lms.getInstructors().subscribe({
       next: (users) =>
         this.instructors.set((users || []).filter((u) => parseRole(u.role) === Role.Instructor)),
       error: () => this.instructors.set([]),

@@ -12,7 +12,7 @@ interface Entry {
 
 /**
  * Lists that change rarely and are asked for on page after page: topics (and
- * the courses and levels read from them), instructors, rooms. Each used to be
+ * the courses and levels read from them), instructors, rooms, group options. Each used to be
  * fetched again on every page that needed it -- /topics alone from ten places.
  *
  * - Kept for five minutes; a failed request is not kept.
@@ -52,6 +52,8 @@ export class ReferenceCache {
     if (path.includes('/topics')) touched.push('topics');
     if (path.includes('/users') || path.includes('instructor')) touched.push('instructors');
     if (path.includes('/availability/rooms')) touched.push('rooms');
+    // A group created, renamed, stopped or deleted changes the pickers' list.
+    if (path.includes('/groups')) touched.push('groups');
     if (!touched.length) return;
     for (const key of [...this.entries.keys()]) {
       if (touched.some((t) => key.startsWith(t + ':'))) this.entries.delete(key);

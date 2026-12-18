@@ -873,7 +873,7 @@
           >
             <option [value]="0">Select Instructor</option>
             @for (inst of instructors(); track inst.id) {
-              <option [value]="inst.id">{{ inst.name }} ({{ inst.email }})</option>
+              <option [value]="inst.id">{{ inst.name }}</option>
             }
           </select>
         </div>

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule, ActivatedRoute } from '@angular/router';
+import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -22,7 +22,6 @@ import { ScheduleAnalyticsComponent } from './components/schedule-analytics/sche
 import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Role, parseRole } from '../../core/interfaces/Role';
 import { InstructorAvailability, InstructorTimeOff } from '../../core/interfaces/Availability';
@@ -73,11 +72,19 @@ export type ExtendedViewMode =
 export class ScheduleComponent implements OnInit {
   private lmsService = inject(LmsService);
   private readonly scheduleRequest = latestRequest();
+  private readonly timeOffRequest = latestRequest();
   private notify = inject(NotificationService);
   private auth = inject(AuthService);
-  private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+
+  /**
+   * The class a link asked to open (?sessionId=), read once on arrival. It
+   * used to be read again after every load, so the panel opened itself again
+   * after every week change, cancellation or retry.
+   */
+  private pendingSessionId: number | null = null;
 
   showStandaloneSessionModal = signal<boolean>(false);
 
@@ -211,16 +218,33 @@ export class ScheduleComponent implements OnInit {
    */
   readonly instructorsFailed = signal(false);
   readonly scheduleFailed = signal(false);
+
+  /**
+   * Declared hours or time off could not be loaded. Only the views drawn from
+   * them say so; they used to show every instructor as unavailable instead.
+   */
+  readonly availabilityFailed = signal(false);
+  private readonly showsAvailability = computed(() =>
+    ['daily-availability', 'instructor-availability'].includes(this.viewMode())
+  );
+
   readonly loadFailed = computed(
-    () => (this.viewsAllInstructors && this.instructorsFailed()) || this.scheduleFailed()
+    () =>
+      (this.viewsAllInstructors && this.instructorsFailed()) ||
+      this.scheduleFailed() ||
+      (this.availabilityFailed() && this.showsAvailability())
   );
 
   retryLoad(): void {
     if (this.viewsAllInstructors && this.instructorsFailed()) {
       this.loadInstructors();
-    } else {
-      this.loadSchedule();
+      return;
     }
+    if (this.availabilityFailed()) {
+      this.loadAvailability();
+    }
+    // The week, and the time off in it.
+    this.loadSchedule();
   }
   selectedSession = signal<ScheduleSession | null>(null);
   cancelledWarningDismissed = signal(false);
@@ -451,7 +475,14 @@ export class ScheduleComponent implements OnInit {
       return;
     }
 
-    this.loadInstructors();
+    const query = this.route.snapshot.queryParams;
+    this.pendingSessionId = Number(query['sessionId'] || query['id']) || null;
+
+    // Staff only: the list is who teaches, which a student has no use for, and
+    // the server answers a student with nothing.
+    if (this.isStaff) {
+      this.loadInstructors();
+    }
 
     // Asking for it as a student is a request that can only be refused, and a
     // refusal reaches them as a red toast on a page they did nothing wrong on.
@@ -488,31 +519,49 @@ export class ScheduleComponent implements OnInit {
   readonly timeOff = signal<InstructorTimeOff[]>([]);
 
   private loadAvailability(): void {
+    this.availabilityFailed.set(false);
     this.lmsService.getInstructorAvailability().subscribe({
       next: (windows) => this.availability.set(windows || []),
-      error: () => this.availability.set([]),
+      error: () => {
+        this.availability.set([]);
+        this.availabilityFailed.set(true);
+      },
     });
+  }
 
-    // A fortnight either side of now covers the week being looked at however
-    // the user navigates within a sitting.
-    const from = new Date();
-    from.setDate(from.getDate() - 14);
-    const to = new Date();
-    to.setDate(to.getDate() + 60);
+  /**
+   * Time off for the week on screen. It used to be read once, for a fixed
+   * window around the day the page opened, so a week further out showed
+   * everyone as free.
+   */
+  private loadTimeOff(): void {
+    if (!this.isStaff) return;
 
-    this.lmsService.getTimeOff(undefined, toIsoDate(from), toIsoDate(to)).subscribe({
-      next: (off) => this.timeOff.set(off || []),
-      error: () => this.timeOff.set([]),
-    });
+    const from = new Date(this.currentWeekStart());
+    const to = new Date(from);
+    to.setDate(to.getDate() + 6);
+
+    this.lmsService
+      .getTimeOff(undefined, toIsoDate(from), toIsoDate(to))
+      .pipe(this.timeOffRequest.latest())
+      .subscribe({
+        next: (off) => this.timeOff.set(off || []),
+        error: () => {
+          this.timeOff.set([]);
+          this.availabilityFailed.set(true);
+        },
+      });
   }
 
   loadInstructors(): void {
     this.loading.set(true);
     this.instructorsFailed.set(false);
-    this.lmsService.getScheduleInstructors().subscribe({
+    this.lmsService.getInstructors().subscribe({
       next: (users) => {
+        // Every row is an instructor; a role that says otherwise is left out,
+        // and one that is missing is not held against them.
         const filtered = (users || []).filter(
-          (u) => parseRole(u.role) === Role.Instructor || (u.role as any) === 'Instructor'
+          (u) => u.role === undefined || u.role === null || parseRole(u.role) === Role.Instructor
         );
         const options: User[] = [
           { id: 0, name: 'All Instructors', email: '', role: Role.Instructor },
@@ -536,69 +585,72 @@ export class ScheduleComponent implements OnInit {
   }
 
   loadSchedule(): void {
-    const userId = this.selectedInstructorId();
-
     this.loading.set(true);
     this.scheduleFailed.set(false);
     const fromDate = new Date(this.currentWeekStart());
     const toDate = new Date(this.currentWeekStart());
     toDate.setDate(toDate.getDate() + 7);
 
-    // Instants, not calendar dates, so toISOString is right here.
-    let params = new HttpParams()
-      .set('from', fromDate.toISOString())
-      .set('to', toDate.toISOString());
-    if (userId && userId !== 0) {
-      params = params.set('instructorId', userId).set('userId', userId);
-    }
+    this.loadTimeOff();
 
-    this.http
-      .get<ScheduleSession[]>(`${this.lmsService.getApiUrl()}/schedule`, { params })
+    // Through LmsService, with the server doing the scoping. The page used to
+    // send instructorId and userId for everybody -- the server read neither --
+    // and then filter by hand, which dropped an instructor's own group's class
+    // when a colleague covered it. Only an admin narrowing to one instructor
+    // sends instructorId now; for anybody else the server already sends only
+    // what is theirs.
+    const selected = this.selectedInstructorId();
+    const instructorId = this.isAdmin && selected ? selected : undefined;
+
+    this.lmsService
+      .getSchedule(fromDate, toDate, undefined, instructorId)
       .pipe(this.scheduleRequest.latest())
       .subscribe({
         next: (res) => {
-          let sessions = res || [];
-          if (userId && userId !== 0) {
-            const filtered = sessions.filter((s) => {
-              // By id. Matching names by substring put Alia's classes on Ali's week.
-              return s.instructorId === userId;
-            });
-            if (
-              filtered.length > 0 ||
-              sessions.some((s) => s.instructorId && s.instructorId !== userId)
-            ) {
-              sessions = filtered;
-            }
-          }
+          const sessions = res || [];
           this.sessions.set(sessions);
           this.loading.set(false);
-
-          // Check if query parameter specifies a target sessionId
-          const queryParams = this.route.snapshot.queryParams;
-          const targetId = Number(queryParams['sessionId'] || queryParams['id']);
-          if (targetId && !this.selectedSession()) {
-            const found = sessions.find((s) => s.id === targetId);
-            if (found) {
-              this.selectedSession.set(found);
-            } else {
-              this.lmsService.getSessionDetails(targetId).subscribe({
-                next: (detail) => {
-                  if (detail && detail.startsAt) {
-                    const d = new Date(detail.startsAt);
-                    this.currentWeekStart.set(this.getWeekStartForDate(d));
-                    this.selectedSession.set(detail);
-                    this.loadSchedule();
-                  }
-                },
-              });
-            }
-          }
+          this.openRequestedSession(sessions);
         },
         error: () => {
           this.scheduleFailed.set(true);
           this.loading.set(false);
         },
       });
+  }
+
+  /**
+   * Opens the class a link asked for, once. Taken off the address as it is
+   * used, so the back button and a reload do not open it again either.
+   */
+  private openRequestedSession(sessions: ScheduleSession[]): void {
+    const targetId = this.pendingSessionId;
+    if (!targetId) return;
+    this.pendingSessionId = null;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { sessionId: null, id: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+
+    const found = sessions.find((s) => s.id === targetId);
+    if (found) {
+      this.selectedSession.set(found);
+      return;
+    }
+
+    this.lmsService.getSessionDetails(targetId).subscribe({
+      next: (detail) => {
+        if (detail && detail.startsAt) {
+          this.currentWeekStart.set(this.getWeekStartForDate(new Date(detail.startsAt)));
+          this.selectedSession.set(detail);
+          this.loadSchedule();
+        }
+      },
+      // The interceptor has said why; the week stays as it is.
+      error: () => undefined,
+    });
   }
 
   previousDate(): void {

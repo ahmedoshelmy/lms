@@ -143,6 +143,18 @@ export function seatsOverBy(group: Group): number | null {
   return over > 0 ? over : null;
 }
 
+/**
+ * A group as GET /groups/options sends it: enough to choose one, without the
+ * roll, the courses or the timetable behind it.
+ */
+export interface GroupSummary {
+  id: number;
+  name: string;
+  status: Group['status'];
+  /** "Unassigned" when nobody is. */
+  defaultInstructorName?: string;
+}
+
 /** A group as a picker shows it. */
 export interface GroupOption {
   id: number;
@@ -165,7 +177,10 @@ export interface GroupOption {
  * person choosing usually knows whose class they mean. It is searched too, so
  * typing a name narrows to their groups.
  */
-export function toGroupOptions(groups: Group[], includeUnassigned = false): GroupOption[] {
+export function toGroupOptions(
+  groups: readonly GroupSummary[],
+  includeUnassigned = false
+): GroupOption[] {
   const unassigned: GroupOption[] = includeUnassigned
     ? [{ id: 0, name: '', label: 'No group', running: true }]
     : [];

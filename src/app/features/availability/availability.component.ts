@@ -254,7 +254,7 @@ export class AvailabilityComponent implements OnInit {
   // ── Loading ──────────────────────────────────────────────────────────────
 
   private loadInstructors(): void {
-    this.lms.getScheduleInstructors().subscribe({
+    this.lms.getInstructors().subscribe({
       next: (users) => {
         const list = (users || []).filter((u) => parseRole(u.role) === Role.Instructor);
         this.instructors.set(list);

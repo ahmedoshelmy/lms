@@ -168,12 +168,12 @@ export class CertificateService {
   /**
    * Instructors selectable as the signatory on a certificate.
    *
-   * Uses the schedule roster rather than /instructors because that endpoint is
-   * reachable by instructors as well as admins. A failure yields an empty list
-   * so the dialog degrades to "use the recorded instructor" instead of erroring.
+   * The shared instructor list, which instructors may read as well as admins.
+   * A failure yields an empty list so the dialog degrades to "use the recorded
+   * instructor" instead of erroring.
    */
   getInstructorOptions(): Observable<User[]> {
-    return this.lmsService.getScheduleInstructors().pipe(
+    return this.lmsService.getInstructors().pipe(
       map((users) => (users || []).filter((user) => !!user?.name)),
       catchError(() => of([]))
     );

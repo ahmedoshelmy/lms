@@ -76,7 +76,7 @@ export class CreateStandaloneSessionDialogComponent implements OnInit {
   }
 
   fetchInstructors(): void {
-    this.lmsService.getScheduleInstructors().subscribe({
+    this.lmsService.getInstructors().subscribe({
       next: (data) => {
         const list = (data || []).filter(
           (u) => parseRole(u.role) === Role.Instructor || (u.role as any) === 'Instructor'

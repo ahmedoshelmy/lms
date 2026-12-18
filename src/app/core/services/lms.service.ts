@@ -36,6 +36,7 @@ import {
   GenerateCustomSessionsPayload,
   CancelUpcomingSessionsPayload,
   CancelUpcomingSessionsResult,
+  GroupSummary,
 } from '../interfaces/Group';
 import { UpdateCurrentSessionNumberDto } from '../interfaces/GroupCourse';
 import { DashboardOverview } from '../interfaces/DashboardOverview';
@@ -186,14 +187,17 @@ export class LmsService {
     return this.http.get<User[]>(`${this.getApiUrl()}/students`);
   }
 
+  /**
+   * The instructors still working here, for every picker and filter: id, name
+   * and role, nothing else. Staff only (a student gets an empty list).
+   *
+   * One list, kept once. /instructors and /schedule/instructors used to be
+   * fetched and cached side by side for the same people; this is the one that
+   * carries no email or phone, which no picker needs. The instructors page,
+   * which manages the accounts, uses {@link getAllInstructorAccounts}.
+   */
   getInstructors(): Observable<User[]> {
     return this.cache.get(`instructors:${this.getApiUrl()}`, () =>
-      this.http.get<User[]>(`${this.getApiUrl()}/instructors`)
-    );
-  }
-
-  getScheduleInstructors(): Observable<User[]> {
-    return this.cache.get(`instructors:schedule:${this.getApiUrl()}`, () =>
       this.http.get<User[]>(`${this.getApiUrl()}/schedule/instructors`)
     );
   }
@@ -402,8 +406,24 @@ export class LmsService {
 
   // ─── Groups ──────────────────────────────────────────────────────────────
 
+  /**
+   * Every group with its standing, for the Groups page. Heavy: use
+   * {@link getGroupOptions} for anything that only needs to choose a group.
+   */
   getGroups(): Observable<Group[]> {
     return this.http.get<Group[]>(`${this.getApiUrl()}/groups`);
+  }
+
+  /**
+   * The groups this user may choose between -- id, name, status and
+   * instructor, sorted by name -- for dropdowns and pickers. Admin and sales
+   * get every group, an instructor the ones they teach. Kept with the other
+   * reference lists, and dropped by any write to a group.
+   */
+  getGroupOptions(): Observable<GroupSummary[]> {
+    return this.cache.get(`groups:options:${this.getApiUrl()}`, () =>
+      this.http.get<GroupSummary[]>(`${this.getApiUrl()}/groups/options`)
+    );
   }
 
   getGroup(id: number): Observable<Group> {
@@ -526,10 +546,25 @@ export class LmsService {
 
   // ─── Schedule & Sessions ──────────────────────────────────────────────────
 
-  /** The timetable the user may see; optionally between two dates, and for one group only. */
-  getSchedule(from?: Date, to?: Date, groupId?: number): Observable<ScheduleSession[]> {
+  /**
+   * The timetable the user may see; optionally between two dates, for one
+   * group, or for one instructor. The server honours instructorId for an
+   * admin only -- everybody else is already scoped to their own classes -- so
+   * only an admin's instructor filter should send it.
+   */
+  getSchedule(
+    from?: Date,
+    to?: Date,
+    groupId?: number,
+    instructorId?: number
+  ): Observable<ScheduleSession[]> {
     return this.http.get<ScheduleSession[]>(`${this.getApiUrl()}/schedule`, {
-      params: query({ from: from?.toISOString(), to: to?.toISOString(), groupId }),
+      params: query({
+        from: from?.toISOString(),
+        to: to?.toISOString(),
+        groupId,
+        instructorId: instructorId || undefined,
+      }),
     });
   }
 
