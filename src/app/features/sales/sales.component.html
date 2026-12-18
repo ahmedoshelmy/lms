@@ -240,6 +240,8 @@
 
     @if (searching()) {
       <div class="loading"><p-progressSpinner styleClass="w-8 h-8" strokeWidth="4" /></div>
+    } @else if (searchFailed()) {
+      <app-load-error title="The search could not be run" (retry)="runSearch()" />
     } @else if (searched() && !slots().length) {
       <div class="empty">
         <i class="pi pi-calendar-times"></i>

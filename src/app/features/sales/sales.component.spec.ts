@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Candidate, SlotHold } from '../../core/interfaces/Sales';
 import { AuthService } from '../../core/services/auth.service';
@@ -105,5 +105,61 @@ describe('SalesComponent actions', () => {
 
     expect(ask).toHaveBeenCalledTimes(1);
     expect(lms.deleteCandidate).not.toHaveBeenCalled();
+  });
+});
+
+describe('SalesComponent keeping the lists up to date', () => {
+  function setUp(lms: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: LmsService, useValue: lms },
+        { provide: NotificationService, useValue: { showSuccess: vi.fn() } },
+        { provide: AuthService, useValue: { hasRole: () => false, getUserId: () => 1 } },
+        { provide: ConfirmService, useValue: { ask: vi.fn(), askText: vi.fn() } },
+      ],
+    });
+    const sales = TestBed.createComponent(SalesComponent).componentInstance;
+    let reloads = 0;
+    sales.loadHolds = () => void reloads++;
+    sales.loadCandidates = () => void reloads++;
+    return { sales, reloads: () => reloads };
+  }
+
+  it('shows an extended hold from its answer, without reloading every hold', () => {
+    const extended = { id: 1, expiresAt: '2026-12-31' } as unknown as SlotHold;
+    const { sales, reloads } = setUp({ extendSlotHold: vi.fn(() => of(extended)) });
+    sales.holds.set([{ id: 1, expiresAt: '2026-12-17' } as unknown as SlotHold]);
+
+    sales.extendHold({ id: 1 } as SlotHold);
+
+    expect(sales.holds()).toEqual([extended]);
+    expect(reloads()).toBe(0);
+  });
+
+  it("records a trial's outcome on the candidate's row and in the hold that lists them", () => {
+    const omar = { id: 9, name: 'Omar', trialAttended: null } as unknown as Candidate;
+    const came = { ...omar, trialAttended: true } as Candidate;
+    const { sales, reloads } = setUp({ recordTrialOutcome: vi.fn(() => of(came)) });
+    sales.candidates.set([omar]);
+    sales.holds.set([{ id: 1, candidates: [omar] } as unknown as SlotHold]);
+
+    sales.recordTrialOutcome(omar, true);
+
+    expect(sales.candidates()[0].trialAttended).toBe(true);
+    expect(sales.holds()[0].candidates[0].trialAttended).toBe(true);
+    expect(reloads()).toBe(0);
+  });
+
+  it('clears the last results when a search fails, and says so', () => {
+    const { sales } = setUp({
+      findAvailableSlots: vi.fn(() => throwError(() => new Error('down'))),
+    });
+    sales.slots.set([{ instructorId: 3 } as never]);
+
+    sales.runSearch();
+
+    expect(sales.slots()).toEqual([]);
+    expect(sales.searchFailed()).toBe(true);
+    expect(sales.searching()).toBe(false);
   });
 });

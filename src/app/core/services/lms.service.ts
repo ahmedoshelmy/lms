@@ -876,10 +876,12 @@ export class LmsService {
     );
   }
 
-  recordTrialOutcome(candidateId: number, attended: boolean): Observable<unknown> {
-    return this.http.post(`${this.getApiUrl()}/Sales/candidates/${candidateId}/trial-outcome`, {
-      attended,
-    });
+  /** Whether a candidate came to their trial. Answers with the candidate as it now stands. */
+  recordTrialOutcome(candidateId: number, attended: boolean): Observable<Candidate> {
+    return this.http.post<Candidate>(
+      `${this.getApiUrl()}/Sales/candidates/${candidateId}/trial-outcome`,
+      { attended }
+    );
   }
 
   requestSlotException(payload: CreateSlotExceptionRequest): Observable<AvailabilityRequest> {

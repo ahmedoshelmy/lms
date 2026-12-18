@@ -94,6 +94,9 @@ export class SalesComponent implements OnInit {
   readonly saving = signal(false);
   readonly searched = signal(false);
 
+  /** The last search failed: said, rather than shown as "Nothing free". */
+  readonly searchFailed = signal(false);
+
   // ── Search ───────────────────────────────────────────────────────────────
   readonly search = signal({
     topicId: 0,
@@ -276,6 +279,7 @@ export class SalesComponent implements OnInit {
 
     this.searching.set(true);
     this.searched.set(true);
+    this.searchFailed.set(false);
     this.lms
       .findAvailableSlots({
         fromDate: form.fromDate,
@@ -297,7 +301,13 @@ export class SalesComponent implements OnInit {
           this.slots.set(slots || []);
           this.searching.set(false);
         },
-        error: () => this.searching.set(false),
+        // The last search's slots are not this search's answer: they go, and
+        // the page says the search failed rather than "nothing free".
+        error: () => {
+          this.slots.set([]);
+          this.searchFailed.set(true);
+          this.searching.set(false);
+        },
       });
   }
 
@@ -448,14 +458,41 @@ export class SalesComponent implements OnInit {
     });
   }
 
+  /** A hold as a write answered with it, in place of the old row. */
+  private patchHold(updated: SlotHold | null | undefined): void {
+    if (!updated) return;
+    this.holds.update((list) => list.map((h) => (h.id === updated.id ? updated : h)));
+  }
+
+  /**
+   * A candidate as a write answered with it: their row in the pipeline, and
+   * their line inside whichever hold lists them.
+   */
+  private patchCandidate(updated: Candidate | null | undefined): void {
+    if (!updated) return;
+    this.candidates.update((list) =>
+      list.some((c) => c.id === updated.id)
+        ? list.map((c) => (c.id === updated.id ? updated : c))
+        : [...list, updated]
+    );
+    this.holds.update((list) =>
+      list.map((h) =>
+        h.candidates?.some((c) => c.id === updated.id)
+          ? { ...h, candidates: h.candidates.map((c) => (c.id === updated.id ? updated : c)) }
+          : h
+      )
+    );
+  }
+
   extendHold(hold: SlotHold): void {
     if (!this.claim('hold', hold.id)) return;
     this.lms
       .extendSlotHold(hold.id, 14)
       .pipe(finalize(() => this.release('hold', hold.id)))
       .subscribe({
-        next: () => {
-          this.loadHolds();
+        // The hold comes back as it now stands; nothing else changed.
+        next: (updated) => {
+          this.patchHold(updated);
           this.notify.showSuccess('Held for another fortnight.');
         },
       });
@@ -478,8 +515,10 @@ export class SalesComponent implements OnInit {
       .releaseSlotHold(hold.id, reason || undefined)
       .pipe(finalize(() => this.release('hold', hold.id)))
       .subscribe({
-        next: () => {
-          this.loadHolds();
+        // The hold from its answer; the pipeline afresh, since everyone who
+        // was on the hold has moved back into it.
+        next: (updated) => {
+          this.patchHold(updated);
           this.loadCandidates();
           this.notify.showSuccess('Slot released. Anyone on it is back in the pipeline.');
         },
@@ -599,9 +638,8 @@ export class SalesComponent implements OnInit {
       .recordTrialOutcome(candidate.id, attended)
       .pipe(finalize(() => this.release('candidate', candidate.id)))
       .subscribe({
-        next: () => {
-          this.loadHolds();
-          this.loadCandidates();
+        next: (updated) => {
+          this.patchCandidate(updated);
           this.notify.showSuccess(
             attended ? `${candidate.name} attended.` : `${candidate.name} did not turn up.`
           );
