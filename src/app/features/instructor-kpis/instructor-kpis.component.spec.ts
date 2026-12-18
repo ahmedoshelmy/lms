@@ -7,7 +7,7 @@ import { KpiPdfService } from '../../core/services/kpi-pdf.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { KpiMonth } from '../../core/interfaces/InstructorKpi';
-import { kpiMonth, kpiRow } from '../../core/utils/kpi-test-data';
+import { kpiMonth, kpiRow } from '../../testing/kpi-test-data';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { InstructorKpisComponent } from './instructor-kpis.component';
 

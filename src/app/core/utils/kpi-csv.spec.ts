@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kpiMonthCsv } from './kpi-csv';
-import { kpiMonth, kpiRow } from './kpi-test-data';
+import { kpiMonth, kpiRow } from '../../testing/kpi-test-data';
 
 describe('kpiMonthCsv', () => {
   it('starts with a byte-order mark, so Excel reads Arabic names', () => {

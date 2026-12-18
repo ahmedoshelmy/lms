@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { KpiService } from '../../core/services/kpi.service';
-import { kpiRow } from '../../core/utils/kpi-test-data';
+import { kpiRow } from '../../testing/kpi-test-data';
 import { KpiOverrideDialogComponent } from './kpi-override-dialog.component';
 import { KpiSettingsDialogComponent } from './kpi-settings-dialog.component';
 

@@ -1,4 +1,4 @@
-import { InstructorKpi, KpiMonth } from '../interfaces/InstructorKpi';
+import { InstructorKpi, KpiMonth } from '../core/interfaces/InstructorKpi';
 
 /** Test data for the KPI specs: one instructor's month, adjustable per test. */
 export function kpiRow(overrides: Partial<InstructorKpi> = {}): InstructorKpi {

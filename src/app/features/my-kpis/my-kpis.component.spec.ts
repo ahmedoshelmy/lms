@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { InstructorKpi } from '../../core/interfaces/InstructorKpi';
 import { KpiService } from '../../core/services/kpi.service';
-import { kpiRow } from '../../core/utils/kpi-test-data';
+import { kpiRow } from '../../testing/kpi-test-data';
 import { MyKpisComponent } from './my-kpis.component';
 
 function render(rows: InstructorKpi[]) {

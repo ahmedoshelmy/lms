@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { describe, expect, it } from 'vitest';
 import { PAGE_HEIGHT, PAGE_WIDTH, contributions, drawMonthReport, stampPages } from './kpi-pdf';
-import { kpiMonth, kpiRow } from './kpi-test-data';
+import { kpiMonth, kpiRow } from '../../testing/kpi-test-data';
 
 /** An instructor whose month had nothing in it at all. */
 function nothingMeasured() {
