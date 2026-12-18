@@ -46,6 +46,7 @@ import {
 } from '../../../core/utils/session-form.utils';
 import { isCancelledStatus } from '../../../core/utils/session-slots.utils';
 import { initials } from '../../../core/utils/initials.utils';
+import { displayDate } from '../../../core/utils/date.utils';
 
 @Component({
   selector: 'app-session-detail-panel',
@@ -327,7 +328,7 @@ export class SessionDetailPanelComponent {
 
   formatDate(isoString: string): string {
     if (!isoString) return '';
-    return new Date(isoString).toLocaleDateString('en-US', {
+    return displayDate(isoString, {
       weekday: 'long',
       year: 'numeric',
       month: 'long',

@@ -23,6 +23,7 @@ import { LoadErrorComponent } from '../../shared/components/load-error/load-erro
 import { ariaSortFor } from '../../core/utils/sort.utils';
 import { CreateStudentsComponent } from '../../shared/components/create-students/create-students.component';
 import { initials } from '../../core/utils/initials.utils';
+import { displayDate } from '../../core/utils/date.utils';
 
 @Component({
   selector: 'app-students',
@@ -677,7 +678,7 @@ export class StudentsComponent implements OnInit {
 
   formatDate(iso?: string): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

@@ -102,7 +102,7 @@ describe('InstructorKpisComponent', () => {
     await fixture.whenStable();
 
     expect(el.textContent).toContain('Last registers still open');
-    expect(el.textContent).toContain('approval opens on 2 December');
+    expect(el.textContent).toContain('approval opens on December 2');
     expect(buttons()).not.toContain('Approve the month');
   });
 

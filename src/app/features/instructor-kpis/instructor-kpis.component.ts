@@ -33,6 +33,7 @@ import { kpiCsvFileName, kpiMonthCsv } from '../../core/utils/kpi-csv';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { KpiOverrideDialogComponent, KpiOverrideTarget } from './kpi-override-dialog.component';
 import { KpiSettingsDialogComponent } from './kpi-settings-dialog.component';
+import { displayDate } from '../../core/utils/date.utils';
 
 /**
  * Each instructor's month in three indicators -- monthly reports on time,
@@ -99,7 +100,7 @@ export class InstructorKpisComponent implements OnInit {
 
   /** When approval opens: the 2nd of the next month (see approvalOpens). */
   protected readonly approvalOpensOn = computed(() =>
-    approvalOpens(this.month()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+    displayDate(approvalOpens(this.month()), { day: 'numeric', month: 'long' })
   );
 
   protected readonly reviewDay = KPI_REVIEW_DAY;
@@ -133,7 +134,7 @@ export class InstructorKpisComponent implements OnInit {
   }
 
   protected shortDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-GB', {
+    return displayDate(iso, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',

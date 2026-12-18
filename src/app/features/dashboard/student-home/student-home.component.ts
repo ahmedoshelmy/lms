@@ -19,6 +19,7 @@ import { StudentSessionSummary } from '../../../core/interfaces/SessionSyllabus'
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { sessionsTaught } from '../../../core/utils/course-progress.utils';
 import { isCancelledStatus } from '../../../core/utils/session-slots.utils';
+import { displayDate } from '../../../core/utils/date.utils';
 
 /**
  * What a student lands on.
@@ -182,13 +183,13 @@ export class StudentHomeComponent implements OnInit {
     if (days === 0) return `Today, ${time}`;
     if (days === 1) return `Tomorrow, ${time}`;
 
-    const weekday = when.toLocaleDateString('en-GB', { weekday: 'long' });
+    const weekday = displayDate(when, { weekday: 'long' });
     if (days < 7) return `${weekday}, ${time}`;
 
-    return `${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${time}`;
+    return `${displayDate(when, { day: 'numeric', month: 'short' })}, ${time}`;
   }
 
   dateLabel(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return displayDate(iso, { day: 'numeric', month: 'short' });
   }
 }

@@ -1,6 +1,7 @@
 import { Role } from '../../../core/interfaces/Role';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { User } from '../../../core/interfaces/User';
+import { displayDate } from '../../../core/utils/date.utils';
 
 /** What the two one-day grids (classes, and who is free) have in common. */
 
@@ -17,7 +18,7 @@ export const DAY_MATRIX_HOURS: readonly TimeSlot[] = Array.from({ length: 13 }, 
 
 /** "Friday, Dec 18, 2026", for the grid's heading. */
 export function dayLabel(date: Date): string {
-  return new Date(date).toLocaleDateString('en-US', {
+  return displayDate(date, {
     weekday: 'long',
     month: 'short',
     day: 'numeric',

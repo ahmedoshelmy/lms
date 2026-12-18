@@ -1,5 +1,6 @@
 import { ScheduleSession } from '../interfaces/ScheduleSession';
 import { isCancelledSession } from './session-slots.utils';
+import { displayDate } from './date.utils';
 
 /** What one day of the loaded week actually holds. */
 export interface DaySummary {
@@ -51,7 +52,7 @@ export function summariseWeek(sessions: readonly ScheduleSession[], weekStart: D
 
     return {
       date,
-      dayName: date.toLocaleDateString('en-GB', { weekday: 'long' }),
+      dayName: displayDate(date, { weekday: 'long' }),
       classes: going.length,
       cancelled: onDay.length - going.length,
       instructors: new Set(going.map((s) => s.instructorId).filter((id) => !!id)).size,

@@ -19,6 +19,7 @@ import { MonthlyEvaluationSummary } from '../../core/interfaces/MonthlyEvaluatio
 import { MonthlyReportPdfService } from '../../core/services/monthly-report-pdf.service';
 import { latestRequest } from '../../core/utils/latest-request';
 import { reportingMonth } from '../../core/utils/date.utils';
+import { monthLabel, recentMonths } from '../../core/utils/kpi.utils';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 
 type StatusFilter = 'All' | 'NotStarted' | 'Draft' | 'Submitted' | 'Released' | 'Excused';
@@ -106,25 +107,12 @@ export class EvaluationsComponent implements OnInit {
    */
   protected month = signal(reportingMonth());
 
-  protected readonly monthLabel = computed(() =>
-    new Date(`${this.month()}-01T12:00:00`).toLocaleDateString('en-GB', {
-      month: 'long',
-      year: 'numeric',
-    })
-  );
+  protected readonly monthLabel = computed(() => monthLabel(this.month()));
 
   /** The twelve months up to this one, newest first. */
-  protected readonly monthOptions = computed(() => {
-    const now = new Date();
-    return Array.from({ length: 12 }, (_, i) => {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      return {
-        value,
-        label: date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
-      };
-    });
-  });
+  protected readonly monthOptions = computed(() =>
+    recentMonths(new Date(), 12).map((value) => ({ value, label: monthLabel(value) }))
+  );
 
   /**
    * The instructors with a child on this month's list.

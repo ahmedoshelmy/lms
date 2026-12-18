@@ -20,6 +20,7 @@ import { InstructorWorkload } from '../../core/interfaces/InstructorWorkload';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../core/utils/sort.utils';
 import { initials } from '../../core/utils/initials.utils';
+import { displayDate } from '../../core/utils/date.utils';
 
 @Component({
   selector: 'app-instructors',
@@ -391,7 +392,7 @@ export class InstructorsComponent implements OnInit {
 
   formatDate(iso?: string): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

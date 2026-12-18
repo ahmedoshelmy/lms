@@ -27,6 +27,7 @@ import {
 } from '../../../core/interfaces/MonthlyEvaluation';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { reportingMonth } from '../../../core/utils/date.utils';
+import { monthLabel } from '../../../core/utils/kpi.utils';
 import { latestRequest } from '../../../core/utils/latest-request';
 
 /**
@@ -93,12 +94,7 @@ export class EvaluationDetailComponent implements OnInit, HasUnsavedChanges {
 
   protected readonly monthLabel = computed(() => {
     const month = this.report()?.month;
-    return month
-      ? new Date(`${month.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', {
-          month: 'long',
-          year: 'numeric',
-        })
-      : '';
+    return month ? monthLabel(month.slice(0, 7)) : '';
   });
 
   /**

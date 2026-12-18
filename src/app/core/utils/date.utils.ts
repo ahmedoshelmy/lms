@@ -80,3 +80,17 @@ export function reportingMonth(today: Date = new Date()): string {
 
   return toIsoMonth(new Date(today.getFullYear(), today.getMonth() - 1, 1));
 }
+
+/**
+ * The one locale dates are shown in, so every page reads "Dec 18" and none
+ * "18 Dec". en-US, as most pages and Angular's date pipe already used.
+ */
+export const DISPLAY_LOCALE = 'en-US';
+
+/** A date as it is shown on a page or a printout, in {@link DISPLAY_LOCALE}. */
+export function displayDate(
+  value: Date | string | number,
+  options: Intl.DateTimeFormatOptions
+): string {
+  return new Date(value).toLocaleDateString(DISPLAY_LOCALE, options);
+}

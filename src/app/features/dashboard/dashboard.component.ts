@@ -24,6 +24,7 @@ import { LoadErrorComponent } from '../../shared/components/load-error/load-erro
 import { latestRequest } from '../../core/utils/latest-request';
 import { startOfSchoolWeek } from '../../core/utils/week.utils';
 import { isCancelledStatus } from '../../core/utils/session-slots.utils';
+import { displayDate } from '../../core/utils/date.utils';
 
 interface StatCard {
   label: string;
@@ -203,7 +204,7 @@ export class DashboardComponent implements OnInit {
     const v = this.activeView();
     if (v === 'today') {
       const d = new Date();
-      return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+      return displayDate(d, { weekday: 'long', month: 'short', day: 'numeric' });
     }
     if (v === 'week') {
       const sessions = this.intervalSessions();
@@ -214,7 +215,7 @@ export class DashboardComponent implements OnInit {
       return `${this.formatShortDate(from.toISOString())} - ${this.formatShortDate(to.toISOString())}`;
     }
     const now = new Date();
-    return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    return displayDate(now, { month: 'long', year: 'numeric' });
   });
 
   // ─── Interval Sessions (the sessions for the selected view) ──────────
@@ -532,7 +533,7 @@ export class DashboardComponent implements OnInit {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -540,7 +541,7 @@ export class DashboardComponent implements OnInit {
   }
 
   formatShortDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       month: 'short',
       day: 'numeric',
     });

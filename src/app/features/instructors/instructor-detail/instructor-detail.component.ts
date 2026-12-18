@@ -22,6 +22,7 @@ import { InstructorDetails, InstructorStats } from '../../../core/interfaces/Ins
 import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { initials } from '../../../core/utils/initials.utils';
+import { displayDate } from '../../../core/utils/date.utils';
 
 @Component({
   selector: 'app-instructor-detail',
@@ -170,7 +171,7 @@ export class InstructorDetailComponent implements OnInit {
 
   formatDateTime(iso?: string): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -181,7 +182,7 @@ export class InstructorDetailComponent implements OnInit {
 
   formatDate(iso?: string): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

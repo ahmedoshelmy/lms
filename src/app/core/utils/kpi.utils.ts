@@ -5,7 +5,7 @@ import {
   RegistersDetail,
   ReportsDetail,
 } from '../interfaces/InstructorKpi';
-import { toIsoMonth } from './date.utils';
+import { toIsoMonth, displayDate } from './date.utils';
 
 /** The day each month's review opens. */
 export const KPI_REVIEW_DAY = 29;
@@ -60,7 +60,7 @@ export function monthsBefore(month: string, n: number): string {
 /** "November 2026" */
 export function monthLabel(month: string): string {
   const [y, m] = month.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  return displayDate(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' });
 }
 
 /** "95%", "92.5%", or a dash when there was nothing to measure. */

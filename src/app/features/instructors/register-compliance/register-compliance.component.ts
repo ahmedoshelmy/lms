@@ -11,7 +11,8 @@ import { FormsModule } from '@angular/forms';
 import { LmsService } from '../../../core/services/lms.service';
 import { RegisterCompliance, RegisterComplianceReport } from '../../../core/interfaces/Attendance';
 import { latestRequest } from '../../../core/utils/latest-request';
-import { monthBounds } from '../../../core/utils/date.utils';
+import { monthBounds, displayDate, toIsoMonth } from '../../../core/utils/date.utils';
+import { monthLabel, monthsBefore } from '../../../core/utils/kpi.utils';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 
 /**
@@ -56,9 +57,7 @@ export class RegisterComplianceComponent implements OnInit {
 
   readonly partialLabel = computed(() => {
     const from = this.partialFrom();
-    return from
-      ? new Date(from).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
-      : null;
+    return from ? displayDate(from, { day: 'numeric', month: 'long' }) : null;
   });
 
   /**
@@ -69,19 +68,9 @@ export class RegisterComplianceComponent implements OnInit {
    * month of records behind it, and a page that greets you with nothing is
    * worse than one showing a month still in progress.
    */
-  readonly month = signal(RegisterComplianceComponent.monthOf(new Date()));
+  readonly month = signal(toIsoMonth(new Date()));
 
-  private static monthOf(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  }
-
-  readonly monthLabel = computed(() => {
-    const [year, month] = this.month().split('-').map(Number);
-    return new Date(year, month - 1, 1).toLocaleDateString('en-GB', {
-      month: 'long',
-      year: 'numeric',
-    });
-  });
+  readonly monthLabel = computed(() => monthLabel(this.month()));
 
   // ── The totals across everybody ──────────────────────────────────────────
 
@@ -126,16 +115,12 @@ export class RegisterComplianceComponent implements OnInit {
   }
 
   step(months: number): void {
-    const [year, month] = this.month().split('-').map(Number);
-    const moved = new Date(year, month - 1 + months, 1);
-    this.month.set(`${moved.getFullYear()}-${String(moved.getMonth() + 1).padStart(2, '0')}`);
+    this.month.set(monthsBefore(this.month(), -months));
     this.load();
   }
 
   /** Whether stepping forward would land on a month that has not happened. */
-  readonly atLatest = computed(
-    () => this.month() >= RegisterComplianceComponent.monthOf(new Date())
-  );
+  readonly atLatest = computed(() => this.month() >= toIsoMonth(new Date()));
 
   /**
    * Whether the month being looked at ended before anybody was being measured.
@@ -155,7 +140,7 @@ export class RegisterComplianceComponent implements OnInit {
   readonly measuredFromLabel = computed(() => {
     const from = this.report()?.measuredFrom;
     return from
-      ? new Date(from).toLocaleDateString('en-GB', {
+      ? displayDate(from, {
           day: 'numeric',
           month: 'long',
           year: 'numeric',

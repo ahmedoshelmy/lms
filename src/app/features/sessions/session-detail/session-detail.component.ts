@@ -65,6 +65,7 @@ import { StudentPickerComponent } from '../../../shared/components/student-picke
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { OperationsService } from '../../../core/services/operations.service';
 import { latestRequest } from '../../../core/utils/latest-request';
+import { displayDate } from '../../../core/utils/date.utils';
 
 export type StudentStatus = RegisterMark;
 
@@ -719,7 +720,7 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       weekday: 'long',
       month: 'short',
       day: 'numeric',

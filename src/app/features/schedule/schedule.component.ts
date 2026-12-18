@@ -30,7 +30,7 @@ import { ClockCheck } from '../../core/interfaces/ClockCheck';
 import { User } from '../../core/interfaces/User';
 import { DialogModule } from 'primeng/dialog';
 import { CreateStandaloneSessionDialogComponent } from './components/create-standalone-session-dialog/create-standalone-session-dialog.component';
-import { toIsoDate } from '../../core/utils/date.utils';
+import { toIsoDate, displayDate } from '../../core/utils/date.utils';
 import { latestRequest } from '../../core/utils/latest-request';
 import { startOfSchoolWeek } from '../../core/utils/week.utils';
 import { CancelSessionDialogComponent } from '../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
@@ -415,7 +415,7 @@ export class ScheduleComponent implements OnInit {
     }
 
     const when = session.startsAt
-      ? new Date(session.startsAt).toLocaleDateString('en-GB', {
+      ? displayDate(session.startsAt, {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
@@ -695,7 +695,7 @@ export class ScheduleComponent implements OnInit {
 
   getDateRangeString(): string {
     if (this.viewMode() === 'daily') {
-      return this.currentDate().toLocaleDateString('en-US', {
+      return displayDate(this.currentDate(), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -712,7 +712,7 @@ export class ScheduleComponent implements OnInit {
       month: 'short',
       year: 'numeric',
     };
-    return `${start.toLocaleDateString('en-US', formatOptions)} - ${end.toLocaleDateString('en-US', formatOptions)}`;
+    return `${displayDate(start, formatOptions)} - ${displayDate(end, formatOptions)}`;
   }
 
   clearAllFilters(): void {

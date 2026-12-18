@@ -27,6 +27,7 @@ import { SelectModule } from 'primeng/select';
 import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { initials } from '../../../core/utils/initials.utils';
+import { displayDate } from '../../../core/utils/date.utils';
 
 @Component({
   selector: 'app-student-detail',
@@ -261,7 +262,7 @@ export class StudentDetailComponent implements OnInit {
 
   formatDateTime(iso?: string): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -272,7 +273,7 @@ export class StudentDetailComponent implements OnInit {
 
   formatDate(iso?: string): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
+    return displayDate(iso, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

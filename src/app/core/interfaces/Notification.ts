@@ -1,3 +1,5 @@
+import { displayDate } from '../utils/date.utils';
+
 /**
  * Something that happened which this person needs to know about.
  *
@@ -97,5 +99,5 @@ export function timeAgo(iso: string): string {
   if (seconds < 172_800) return 'yesterday';
   if (seconds < 604_800) return `${Math.floor(seconds / 86_400)}d ago`;
 
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return displayDate(iso, { day: 'numeric', month: 'short' });
 }

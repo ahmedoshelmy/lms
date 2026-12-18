@@ -16,6 +16,7 @@ import {
 } from '../../../../core/utils/session-slots.utils';
 import { RouterLink } from '@angular/router';
 import { initials } from '../../../../core/utils/initials.utils';
+import { displayDate } from '../../../../core/utils/date.utils';
 
 export interface DayColumnMeta {
   dayName: string;
@@ -327,7 +328,7 @@ export class InstructorAvailabilityMatrixComponent {
       result.push({
         dayName: dayNames[i],
         date: d,
-        formattedDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        formattedDate: displayDate(d, { month: 'short', day: 'numeric' }),
       });
     }
     return result;

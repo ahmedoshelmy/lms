@@ -1,6 +1,7 @@
 import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { ScheduleSession } from '../../../../core/interfaces/ScheduleSession';
 import { busiestAndQuietest, summariseWeek } from '../../../../core/utils/week-summary.utils';
+import { displayDate } from '../../../../core/utils/date.utils';
 
 /**
  * The loaded week in numbers, counted from the sessions on screen and nothing
@@ -161,7 +162,7 @@ export class ScheduleAnalyticsComponent {
   readonly extremes = computed(() => busiestAndQuietest(this.days()));
 
   shortDate(date: Date): string {
-    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return displayDate(date, { day: 'numeric', month: 'short' });
   }
 
   hours(minutes: number): string {

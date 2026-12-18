@@ -20,6 +20,7 @@ import { ClockFormatService } from '../../../core/services/clock-format.service'
 import { isOnHold } from '../../../core/utils/cancellation.utils';
 import { isCancelledSession, isCancelledStatus } from '../../../core/utils/session-slots.utils';
 import { RouterLink } from '@angular/router';
+import { displayDate } from '../../../core/utils/date.utils';
 
 export type DensityMode = 'compact' | 'comfortable' | 'timeline';
 export type ViewMode = 'weekly' | 'daily';
@@ -321,7 +322,7 @@ export class WeeklyScheduleComponent {
     if (this.viewMode() === 'daily') {
       const curDate = new Date(this.currentDate());
       curDate.setHours(0, 0, 0, 0);
-      const dayName = curDate.toLocaleDateString('en-US', { weekday: 'long' });
+      const dayName = displayDate(curDate, { weekday: 'long' });
       const daySessions = sess
         .filter((s) => {
           const d = new Date(s.startsAt);
@@ -336,7 +337,7 @@ export class WeeklyScheduleComponent {
       days.push({
         date: curDate,
         dayName,
-        formattedDate: curDate.toLocaleDateString('en-US', {
+        formattedDate: displayDate(curDate, {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
@@ -374,7 +375,7 @@ export class WeeklyScheduleComponent {
         days.push({
           date: currentDate,
           dayName: weekdays[i],
-          formattedDate: currentDate.toLocaleDateString('en-US', {
+          formattedDate: displayDate(currentDate, {
             day: 'numeric',
             month: 'short',
           }),

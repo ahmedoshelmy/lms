@@ -27,6 +27,7 @@ import {
 import { StudentSessionSummary } from '../../core/interfaces/SessionSyllabus';
 import { sessionsTaught } from '../../core/utils/course-progress.utils';
 import { isCancelledStatus } from '../../core/utils/session-slots.utils';
+import { displayDate } from '../../core/utils/date.utils';
 
 type Tab = 'progress' | 'attendance' | 'classes';
 
@@ -292,7 +293,7 @@ export class MyLearningComponent implements OnInit {
   }
 
   dateLabel(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-GB', {
+    return displayDate(iso, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

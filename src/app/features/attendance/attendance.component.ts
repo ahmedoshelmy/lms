@@ -27,6 +27,7 @@ import { startOfSchoolWeek } from '../../core/utils/week.utils';
 import { latestRequest } from '../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { isCancelledStatus } from '../../core/utils/session-slots.utils';
+import { displayDate, toIsoDate } from '../../core/utils/date.utils';
 
 export type SessionStatusFilter = 'all' | 'scheduled' | 'completed' | 'cancelled';
 export type DateRangeFilter = 'today' | 'week' | 'month';
@@ -107,7 +108,7 @@ export class AttendanceComponent implements OnInit {
   readonly monthShown = signal(firstOfMonth(new Date()));
   /** "November 2026", for the month stepper. */
   readonly monthLabel = computed(() =>
-    this.monthShown().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    displayDate(this.monthShown(), { month: 'long', year: 'numeric' })
   );
   private readonly scheduleRequest = latestRequest();
   readonly dateRanges: readonly { value: DateRangeFilter; label: string }[] = [
@@ -201,13 +202,13 @@ export class AttendanceComponent implements OnInit {
     for (const s of list) {
       const sDate = new Date(s.startsAt || Date.now());
       const sDateDay = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate());
-      const key = `${sDateDay.getFullYear()}-${(sDateDay.getMonth() + 1).toString().padStart(2, '0')}-${sDateDay.getDate().toString().padStart(2, '0')}`;
+      const key = toIsoDate(sDateDay);
       const dayMs = sDateDay.getTime();
 
       const isToday = dayMs === todayMs;
       const isTomorrow = dayMs === tomorrowMs;
 
-      let dateLabel = sDate.toLocaleDateString('en-US', {
+      let dateLabel = displayDate(sDate, {
         weekday: 'long',
         month: 'short',
         day: 'numeric',
@@ -216,14 +217,14 @@ export class AttendanceComponent implements OnInit {
       let subLabel = '';
       if (isToday) {
         dateLabel = 'TODAY';
-        subLabel = sDate.toLocaleDateString('en-US', {
+        subLabel = displayDate(sDate, {
           weekday: 'long',
           month: 'short',
           day: 'numeric',
         });
       } else if (isTomorrow) {
         dateLabel = 'TOMORROW';
-        subLabel = sDate.toLocaleDateString('en-US', {
+        subLabel = displayDate(sDate, {
           weekday: 'long',
           month: 'short',
           day: 'numeric',

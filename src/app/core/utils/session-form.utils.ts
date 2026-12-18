@@ -1,7 +1,7 @@
 import { SessionStatus } from '../enums/SessionStatus';
 import { ScheduleSession, UpdateSessionPayload } from '../interfaces/ScheduleSession';
 import { ConfirmOptions } from '../services/confirm.service';
-import { fromIsoDate, toIsoDate } from './date.utils';
+import { fromIsoDate, toIsoDate, displayDate } from './date.utils';
 import { isCancelledStatus } from './session-slots.utils';
 import { isSameSchoolWeek } from './week.utils';
 
@@ -171,7 +171,7 @@ export function toggledCancelStatus(editStatus: string, original: string | undef
 export function cancelLabel(s: ScheduleSession | null | undefined): string {
   if (!s) return 'This class';
   const when = s.startsAt
-    ? new Date(s.startsAt).toLocaleDateString('en-GB', {
+    ? displayDate(s.startsAt, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',

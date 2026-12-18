@@ -4,6 +4,7 @@ import {
   EvaluationMetric,
   MonthlyEvaluation,
 } from '../interfaces/MonthlyEvaluation';
+import { displayDate } from './date.utils';
 
 /**
  * Draws the monthly report onto a jsPDF document.
@@ -555,7 +556,7 @@ function fit(doc: jsPDF, text: string, maxWidth: number, size: number): string {
 }
 
 function monthName(month: string): string {
-  return new Date(`${month.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', {
+  return displayDate(`${month.slice(0, 10)}T12:00:00`, {
     month: 'long',
     year: 'numeric',
   });

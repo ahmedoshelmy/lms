@@ -8,6 +8,7 @@ import {
   KpiMonth,
 } from '../interfaces/InstructorKpi';
 import { formatPercent, indicatorBasis, monthLabel } from './kpi.utils';
+import { displayDate } from './date.utils';
 
 /**
  * Instructor KPI sheets for the owner: one page per instructor, and for the
@@ -136,7 +137,7 @@ export function drawMonthReport(doc: jsPDF, month: KpiMonth): void {
 /** Page numbers and the date on every page; run once the pages are drawn. */
 export function stampPages(doc: jsPDF, generatedOn: Date): void {
   const pages = doc.getNumberOfPages();
-  const when = generatedOn.toLocaleDateString('en-GB', {
+  const when = displayDate(generatedOn, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -733,7 +734,7 @@ function fit(doc: jsPDF, text: string, width: number): string {
 }
 
 function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
+  return displayDate(iso, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
