@@ -2536,3 +2536,47 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
 - **Files:** `app.component.ts` (+ spec).
 - **Validation (whole review):** 86 files / 525 unit tests pass; 83 end-to-end tests pass
   (29 skipped, as before); format clean; lint 0 errors; production build passes.
+
+## Clean-up pass, December 2026
+
+- **Dead code removed:** seven uncalled `LmsService` methods (`getTopic`,
+  `updateGroupCourseSessions`, `updateGroupCurrentSessionNumber`, `upsertCourseLevelSession`,
+  `getSessionAttendance`, `createAttendance`, `updateAttendance`) and the interfaces only they
+  used (`Enrollment.ts`, the attendance DTOs, course and syllabus payloads, four `User` fields,
+  `GROUP_STATUS_LABELS`, `unmarkedCount`); the `instructorKpis` feature switch (the pages are
+  on everywhere; the `features` mechanism stays for the next page built ahead of its
+  endpoints); `purgeLegacyAttendanceCache`; unused component members across attendance,
+  groups, history, instructors, the weekly schedule, the class page, the schedule, the
+  certificate dialog, the student picker, the dashboard, unauthorized and the sidebar; and
+  82 style rules no template uses. `kpi-test-data.ts` moved to `src/app/testing/`.
+- **One copy instead of several:** `session-form.utils.ts` (the class edit form, its payloads,
+  the restore question and the cancel messages, shared by the class page and the schedule
+  panel); `initials()`; `isCancelledStatus()` for every "is this cancelled" check;
+  `day-matrix.utils.ts` for the two one-day grids; `DISPLAY_LOCALE` / `displayDate()` for every
+  displayed date, and the month helpers in `kpi.utils` reused by evaluations and register
+  compliance; the dashboard's status counts. Role filters on `/instructors`, which lists
+  instructors only, are gone.
+- **Rules:** every destructive question but one goes through `ConfirmService.ask()` (courses,
+  group detail, groups, instructor and student detail, students and bulk delete, the class page,
+  the schedule panel). The instructors page's "Remove instructor" dialog stays hand-built: it
+  offers Deactivate, Delete permanently or Cancel, which a yes/no question cannot. Palette
+  colours (`text-white`, `bg-white/..`, `bg-black/60`, `color: white`, a `#fff` fallback) are
+  tokens now; the new `--color-solid-content` is the text on the `*-solid` fills. The slot
+  finder's query goes as `HttpParams`.
+- **Accessibility:** the attendance TOMORROW badge was white on amber; it is on
+  `--color-warning-solid` now. (Group detail's "Remove from Group" button is the shared
+  dialog's danger button since the ConfirmService move.)
+- **Speed:** schedule conflicts (`core/utils/schedule-conflicts.utils.ts`) are found per
+  instructor by sorting and sweeping, not by comparing every pair by name; an instructor is
+  matched by id, by name only when a session has no id. The weekly timeline reads each cell
+  from a map built once. Rows being edited (availability windows, Manage Group courses and
+  slots, Edit Schedule slots, a new group's slots) are tracked by a key that survives edits
+  (`core/utils/row-keys.ts`) instead of `$index`.
+- **Wording:** cancelling with "move the rest" moves each later class into the next one's slot,
+  so the checkbox, the message and the put-back-on question say "back by one class", not
+  "back a week".
+- **Budget:** `session-detail.component.scss` is back under the 24 kB component-style budget
+  (about 23.5 kB) by sharing the mark buttons' and footer buttons' rules.
+- **Validation:** 90 files / 557 unit tests pass; 83 end-to-end tests pass (29 skipped, as
+  before); format clean; lint 0 errors, 15 warnings (39 before); production build passes with
+  no budget warning, initial total 588.89 kB (597.13 kB before).
