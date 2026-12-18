@@ -28,7 +28,6 @@ export class AppComponent {
     afterNextRender(() => {
       this.themeService.applyTheme();
 
-
       // Offline and update notices, the install offer, and the service worker.
       this.pwa.start();
 
