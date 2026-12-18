@@ -1,17 +1,14 @@
 import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { ScheduleSession } from '../../../../core/interfaces/ScheduleSession';
 import { User } from '../../../../core/interfaces/User';
+import { initials } from '../../../../core/utils/initials.utils';
+import { DAY_MATRIX_HOURS, dayLabel, instructorsOnShow, sessionsOnDay } from '../day-matrix.utils';
 import {
   InstructorAvailability,
   InstructorTimeOff,
 } from '../../../../core/interfaces/Availability';
 import { isDeclaredAvailable, isOnLeave } from '../../../../core/utils/availability.utils';
 import { indexSessionsBySlot, slotKey } from '../../../../core/utils/session-slots.utils';
-
-export interface TimeSlot {
-  label: string;
-  hour: number;
-}
 
 export type AvailabilityState = 'available' | 'booked' | 'leave' | 'off';
 
@@ -176,61 +173,15 @@ export class DailyAvailabilityMatrixComponent {
   availability = input<InstructorAvailability[]>([]);
   timeOff = input<InstructorTimeOff[]>([]);
 
-  readonly timeSlots: TimeSlot[] = [
-    { label: '08:00', hour: 8 },
-    { label: '09:00', hour: 9 },
-    { label: '10:00', hour: 10 },
-    { label: '11:00', hour: 11 },
-    { label: '12:00', hour: 12 },
-    { label: '13:00', hour: 13 },
-    { label: '14:00', hour: 14 },
-    { label: '15:00', hour: 15 },
-    { label: '16:00', hour: 16 },
-    { label: '17:00', hour: 17 },
-    { label: '18:00', hour: 18 },
-    { label: '19:00', hour: 19 },
-    { label: '20:00', hour: 20 },
-  ];
+  readonly timeSlots = DAY_MATRIX_HOURS;
 
-  readonly formattedDayLabel = computed(() => {
-    const d = new Date(this.selectedDate());
-    return d.toLocaleDateString('en-US', {
-      weekday: 'long',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  });
+  readonly formattedDayLabel = computed(() => dayLabel(this.selectedDate()));
 
-  readonly daySessions = computed(() => {
-    const target = new Date(this.selectedDate());
-    return this.sessions().filter((s) => {
-      const d = new Date(s.startsAt);
-      return (
-        d.getFullYear() === target.getFullYear() &&
-        d.getMonth() === target.getMonth() &&
-        d.getDate() === target.getDate()
-      );
-    });
-  });
+  readonly daySessions = computed(() => sessionsOnDay(this.sessions(), this.selectedDate()));
 
-  readonly activeInstructors = computed(() => {
-    const insts = this.instructors().filter((i) => i.id !== 0);
-    if (insts.length > 0) return insts;
-
-    const map = new Map<number, User>();
-    for (const s of this.sessions()) {
-      if (s.instructorId && !map.has(s.instructorId)) {
-        map.set(s.instructorId, {
-          id: s.instructorId,
-          name: s.instructorName || `Instructor ${s.instructorId}`,
-          email: s.instructorEmail || '',
-          role: 'Instructor' as any,
-        });
-      }
-    }
-    return Array.from(map.values());
-  });
+  readonly activeInstructors = computed(() =>
+    instructorsOnShow(this.instructors(), this.sessions())
+  );
 
   /**
    * The hours each instructor is teaching that day, worked out once. Every hour
@@ -271,11 +222,6 @@ export class DailyAvailabilityMatrixComponent {
   }
 
   getInitials(name: string): string {
-    return (name || 'I')
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name, 'I');
   }
 }
