@@ -10,8 +10,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import {
-  getSessionCode,
-  getSessionBaseCode,
+  SessionCodeSource,
   getSessionDisplayTopic,
   getSessionSequence,
   getSessionSequenceLabel,
@@ -19,6 +18,7 @@ import {
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 
 import { isOnHold } from '../../../core/utils/cancellation.utils';
+import { isCancelledSession, isCancelledStatus } from '../../../core/utils/session-slots.utils';
 import { RouterLink } from '@angular/router';
 
 export type DensityMode = 'compact' | 'comfortable' | 'timeline';
@@ -204,8 +204,9 @@ export class WeeklyScheduleComponent {
       return false;
     }
 
-    const status = (session.status ?? '').toLowerCase();
-    return !status.includes('cancel') && !status.includes('complet');
+    return (
+      !isCancelledSession(session) && !(session.status ?? '').toLowerCase().includes('complet')
+    );
   }
 
   /**
@@ -449,7 +450,7 @@ export class WeeklyScheduleComponent {
         icon: 'pi-pause-circle',
       };
     }
-    if (status.includes('cancel')) {
+    if (isCancelledStatus(s.status)) {
       return {
         label: 'Cancelled',
         short: 'Cancelled',
@@ -488,7 +489,7 @@ export class WeeklyScheduleComponent {
   getLeftAccentColor(s: ScheduleSession): string {
     const status = (s.status || '').toLowerCase();
     if (isOnHold(s.status, s.groupStatus)) return 'var(--color-disabled)';
-    if (status.includes('cancel')) return 'var(--color-error)';
+    if (isCancelledStatus(s.status)) return 'var(--color-error)';
     if (status.includes('completed')) return 'var(--color-secondary)';
     const att = this.getAttendanceBadge(s);
     if (att.label === 'Attendance Pending') return 'var(--color-warning)';
@@ -503,15 +504,7 @@ export class WeeklyScheduleComponent {
     return getSessionSequenceLabel(s);
   }
 
-  getSessionCode(s: any): string {
-    return getSessionCode(s);
-  }
-
-  getSessionBaseCode(s: any): string {
-    return getSessionBaseCode(s);
-  }
-
-  getSessionDisplayTopic(s: any): string {
+  getSessionDisplayTopic(s: SessionCodeSource): string {
     return getSessionDisplayTopic(s);
   }
 

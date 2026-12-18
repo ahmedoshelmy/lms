@@ -19,6 +19,7 @@ import { User } from '../../core/interfaces/User';
 import { InstructorWorkload } from '../../core/interfaces/InstructorWorkload';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../core/utils/sort.utils';
+import { initials } from '../../core/utils/initials.utils';
 
 @Component({
   selector: 'app-instructors',
@@ -385,12 +386,7 @@ export class InstructorsComponent implements OnInit {
   }
 
   initials(name: string): string {
-    return name
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name);
   }
 
   formatDate(iso?: string): string {

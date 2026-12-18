@@ -26,6 +26,7 @@ import {
 } from '../../core/interfaces/StudentDetails';
 import { StudentSessionSummary } from '../../core/interfaces/SessionSyllabus';
 import { sessionsTaught } from '../../core/utils/course-progress.utils';
+import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 
 type Tab = 'progress' | 'attendance' | 'classes';
 
@@ -138,7 +139,7 @@ export class MyLearningComponent implements OnInit {
   );
 
   private readonly counted = computed(() =>
-    this.attendance().filter((a) => !a.sessionStatus.toLowerCase().includes('cancel'))
+    this.attendance().filter((a) => !isCancelledStatus(a.sessionStatus))
   );
 
   readonly attendedCount = computed(
@@ -274,7 +275,7 @@ export class MyLearningComponent implements OnInit {
   }
 
   statusClass(record: StudentAttendanceRecord): string {
-    if (record.sessionStatus.toLowerCase().includes('cancel')) return 'tag--off';
+    if (isCancelledStatus(record.sessionStatus)) return 'tag--off';
     return (
       {
         Present: 'tag--good',
@@ -286,7 +287,7 @@ export class MyLearningComponent implements OnInit {
   }
 
   statusLabel(record: StudentAttendanceRecord): string {
-    if (record.sessionStatus.toLowerCase().includes('cancel')) return 'Cancelled';
+    if (isCancelledStatus(record.sessionStatus)) return 'Cancelled';
     return record.attendanceStatus;
   }
 

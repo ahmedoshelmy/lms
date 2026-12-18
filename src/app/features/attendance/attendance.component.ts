@@ -14,14 +14,19 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { LmsService } from '../../core/services/lms.service';
 
 import { AuthService } from '../../core/services/auth.service';
-import { Role, parseRole } from '../../core/interfaces/Role';
+import { Role } from '../../core/interfaces/Role';
 import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { User } from '../../core/interfaces/User';
-import { getSessionCode, getSessionDisplayTopic } from '../../core/utils/session-code.utils';
+import {
+  SessionCodeSource,
+  getSessionCode,
+  getSessionDisplayTopic,
+} from '../../core/utils/session-code.utils';
 import { ClockFormatService } from '../../core/services/clock-format.service';
 import { startOfSchoolWeek } from '../../core/utils/week.utils';
 import { latestRequest } from '../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
+import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 
 export type SessionStatusFilter = 'all' | 'scheduled' | 'completed' | 'cancelled';
 export type DateRangeFilter = 'today' | 'week' | 'month';
@@ -151,7 +156,7 @@ export class AttendanceComponent implements OnInit {
       const normStatus = (s.status ?? '').toLowerCase();
       if (statusFilter === 'scheduled' && !normStatus.includes('scheduled')) return false;
       if (statusFilter === 'completed' && !normStatus.includes('completed')) return false;
-      if (statusFilter === 'cancelled' && !normStatus.includes('cancel')) return false;
+      if (statusFilter === 'cancelled' && !isCancelledStatus(s.status)) return false;
 
       if (groupFilter !== 'all' && s.groupName !== groupFilter) return false;
 
@@ -247,7 +252,7 @@ export class AttendanceComponent implements OnInit {
       total: all.length,
       scheduled: all.filter((s) => (s.status ?? '').toLowerCase().includes('scheduled')).length,
       completed: all.filter((s) => (s.status ?? '').toLowerCase().includes('completed')).length,
-      cancelled: all.filter((s) => (s.status ?? '').toLowerCase().includes('cancel')).length,
+      cancelled: all.filter((s) => isCancelledStatus(s.status)).length,
     };
   });
 
@@ -256,12 +261,10 @@ export class AttendanceComponent implements OnInit {
     if (this.isAdmin()) {
       this.lms.getInstructors().subscribe({
         next: (users) => {
-          const filtered = (users || []).filter(
-            (u) => parseRole(u.role) === Role.Instructor || (u.role as any) === 'Instructor'
-          );
+          // /instructors lists instructors only.
           this.instructors.set([
             { id: 0, name: 'All Instructors', email: '', role: Role.Instructor },
-            ...filtered,
+            ...(users || []),
           ]);
         },
       });
@@ -294,11 +297,11 @@ export class AttendanceComponent implements OnInit {
       });
   }
 
-  getSessionCode(s: any): string {
+  getSessionCode(s: SessionCodeSource): string {
     return getSessionCode(s);
   }
 
-  getSessionDisplayTopic(s: any): string {
+  getSessionDisplayTopic(s: SessionCodeSource): string {
     return getSessionDisplayTopic(s);
   }
 
@@ -348,7 +351,7 @@ export class AttendanceComponent implements OnInit {
 
   getAttendanceBadge(s: ScheduleSession): { label: string; css: string; icon: string } {
     const status = (s.status || '').toLowerCase();
-    if (status.includes('cancel')) {
+    if (isCancelledStatus(s.status)) {
       return {
         label: 'Cancelled',
         css: 'bg-error/10 text-error-foreground border-error/20',
@@ -382,7 +385,7 @@ export class AttendanceComponent implements OnInit {
 
   getLeftAccentColor(s: ScheduleSession): string {
     const status = (s.status || '').toLowerCase();
-    if (status.includes('cancel')) return 'var(--color-error)';
+    if (isCancelledStatus(s.status)) return 'var(--color-error)';
     if (status.includes('completed')) return 'var(--color-secondary)';
     const att = this.getAttendanceBadge(s);
     if (att.label === 'Attendance Pending') return 'var(--color-warning)';

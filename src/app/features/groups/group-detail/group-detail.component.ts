@@ -35,7 +35,11 @@ import { User } from '../../../core/interfaces/User';
 import { Course } from '../../../core/interfaces/Course';
 import { CourseLevel } from '../../../core/interfaces/CourseLevel';
 import { GroupHistory } from '../../../core/interfaces/History';
-import { getSessionCode, getSessionDisplayTopic } from '../../../core/utils/session-code.utils';
+import {
+  SessionCodeSource,
+  getSessionCode,
+  getSessionDisplayTopic,
+} from '../../../core/utils/session-code.utils';
 import { CertificateCandidate, CertificateStudentRef } from '../../../core/interfaces/Certificate';
 import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificateDialogComponent } from '../../../shared/components/certificate-dialog/certificate-dialog.component';
@@ -963,11 +967,11 @@ export class GroupDetailComponent implements OnInit {
     return STATUS_CONFIG[status]?.css ?? 'status-archived';
   }
 
-  getSessionCode(s: any): string {
+  getSessionCode(s: SessionCodeSource): string {
     return getSessionCode(s);
   }
 
-  getSessionDisplayTopic(s: any): string {
+  getSessionDisplayTopic(s: SessionCodeSource): string {
     return getSessionDisplayTopic(s);
   }
 

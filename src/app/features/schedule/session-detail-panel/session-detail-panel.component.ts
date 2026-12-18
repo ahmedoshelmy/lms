@@ -20,7 +20,7 @@ import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { LmsService } from '../../../core/services/lms.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Role, parseRole } from '../../../core/interfaces/Role';
+import { Role } from '../../../core/interfaces/Role';
 import { User } from '../../../core/interfaces/User';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
@@ -171,11 +171,8 @@ export class SessionDetailPanelComponent {
   private loadInstructors(): void {
     this.lms.getInstructors().subscribe({
       next: (users) => {
-        this.instructors.set(
-          (users || []).filter(
-            (u) => parseRole(u.role) === Role.Instructor || (u.role as any) === 'Instructor'
-          )
-        );
+        // /instructors lists instructors only.
+        this.instructors.set(users || []);
       },
       error: () => {
         // Silently ignore — edit still works without instructor list

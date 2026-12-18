@@ -12,7 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import { LmsService } from '../../core/services/lms.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { Role, parseRole } from '../../core/interfaces/Role';
+import { Role } from '../../core/interfaces/Role';
 import { User } from '../../core/interfaces/User';
 import {
   AvailabilityRequest,
@@ -35,6 +35,7 @@ import { toIsoDate, toIsoMonth, todayIsoDate } from '../../core/utils/date.utils
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { latestRequest } from '../../core/utils/latest-request';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 
 /**
  * Half-hour marks from 08:00 to 22:30.
@@ -191,7 +192,7 @@ export class AvailabilityComponent implements OnInit {
 
     for (const session of this.sessions()) {
       if (!session.startsAt) continue;
-      if ((session.status ?? '').toLowerCase().includes('cancel')) continue;
+      if (isCancelledStatus(session.status)) continue;
 
       const startsAt = new Date(session.startsAt);
       const endsAt = session.endsAt ? new Date(session.endsAt) : startsAt;
@@ -265,7 +266,7 @@ export class AvailabilityComponent implements OnInit {
   private loadInstructors(): void {
     this.lms.getInstructors().subscribe({
       next: (users) => {
-        const list = (users || []).filter((u) => parseRole(u.role) === Role.Instructor);
+        const list = users || [];
         this.instructors.set(list);
         if (list.length) {
           this.selectedInstructorId.set(list[0].id);

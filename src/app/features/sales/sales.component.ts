@@ -13,7 +13,7 @@ import { DialogModule } from 'primeng/dialog';
 import { LmsService } from '../../core/services/lms.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { Role, parseRole } from '../../core/interfaces/Role';
+import { Role } from '../../core/interfaces/Role';
 import { User } from '../../core/interfaces/User';
 import { Topic } from '../../core/interfaces/Topic';
 import { CourseLevel } from '../../core/interfaces/CourseLevel';
@@ -195,8 +195,7 @@ export class SalesComponent implements OnInit {
 
   private loadReference(): void {
     this.lms.getInstructors().subscribe({
-      next: (users) =>
-        this.instructors.set((users || []).filter((u) => parseRole(u.role) === Role.Instructor)),
+      next: (users) => this.instructors.set(users || []),
       error: () => this.instructors.set([]),
     });
     this.lms.getRooms().subscribe({

@@ -18,6 +18,7 @@ import {
 import { StudentSessionSummary } from '../../../core/interfaces/SessionSyllabus';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { sessionsTaught } from '../../../core/utils/course-progress.utils';
+import { isCancelledStatus } from '../../../core/utils/session-slots.utils';
 
 /**
  * What a student lands on.
@@ -100,9 +101,7 @@ export class StudentHomeComponent implements OnInit {
 
   /** Cancelled classes are nobody's absence, so they are left out of the sum. */
   readonly counted = computed(() =>
-    (this.record()?.attendanceHistory ?? []).filter(
-      (a) => !a.sessionStatus.toLowerCase().includes('cancel')
-    )
+    (this.record()?.attendanceHistory ?? []).filter((a) => !isCancelledStatus(a.sessionStatus))
   );
 
   readonly attendedCount = computed(

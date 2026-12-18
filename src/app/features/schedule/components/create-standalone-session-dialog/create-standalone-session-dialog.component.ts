@@ -15,7 +15,7 @@ import { LmsService } from '../../../../core/services/lms.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { User } from '../../../../core/interfaces/User';
-import { Role, parseRole } from '../../../../core/interfaces/Role';
+import { Role } from '../../../../core/interfaces/Role';
 import { SessionType } from '../../../../core/enums/SessionType';
 import { CreateStandaloneSessionPayload } from '../../../../core/interfaces/ScheduleSession';
 import { todayIsoDate } from '../../../../core/utils/date.utils';
@@ -78,9 +78,8 @@ export class CreateStandaloneSessionDialogComponent implements OnInit {
   fetchInstructors(): void {
     this.lmsService.getInstructors().subscribe({
       next: (data) => {
-        const list = (data || []).filter(
-          (u) => parseRole(u.role) === Role.Instructor || (u.role as any) === 'Instructor'
-        );
+        // /instructors lists instructors only.
+        const list = data || [];
         this.fetchedInstructors.set(list);
       },
       error: () => {},

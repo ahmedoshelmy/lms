@@ -17,6 +17,7 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { SessionService } from '../../../core/services/session.service';
 import { PwaService } from '../../../core/services/pwa.service';
+import { initials } from '../../../core/utils/initials.utils';
 
 @Component({
   selector: 'app-sidebar',
@@ -51,7 +52,7 @@ export class SidebarComponent {
   readonly userProfile = computed(() => {
     const user = this.currentUser();
     return {
-      initials: this.getUserInitials(user?.name ?? 'User'),
+      initials: initials(user?.name ?? 'User'),
       name: user?.name ?? 'User',
       email: user?.email ?? '',
     };
@@ -76,14 +77,5 @@ export class SidebarComponent {
 
   logout(): void {
     void this.session.askToSignOut();
-  }
-
-  private getUserInitials(name: string): string {
-    return name
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
   }
 }

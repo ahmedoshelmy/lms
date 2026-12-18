@@ -21,6 +21,7 @@ import { Role } from '../../../core/interfaces/Role';
 import { InstructorDetails, InstructorStats } from '../../../core/interfaces/InstructorDetails';
 import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
+import { initials } from '../../../core/utils/initials.utils';
 
 @Component({
   selector: 'app-instructor-detail',
@@ -164,12 +165,7 @@ export class InstructorDetailComponent implements OnInit {
   }
 
   initials(name: string): string {
-    return name
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name);
   }
 
   formatDateTime(iso?: string): string {

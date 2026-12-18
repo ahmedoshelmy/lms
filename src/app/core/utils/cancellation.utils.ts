@@ -1,3 +1,5 @@
+import { isCancelledStatus } from './session-slots.utils';
+
 /**
  * What a cancelled class has to say for itself.
  *
@@ -40,10 +42,6 @@ export function cancellationNote(
   return label || detail ? { cause: label, reason: detail } : null;
 }
 
-function readsCancelled(status?: string | null): boolean {
-  return (status ?? '').toLowerCase().includes('cancel');
-}
-
 /**
  * Whether a class is off only because its group is on hold, rather than having
  * been called off on its own.
@@ -62,7 +60,7 @@ function readsCancelled(status?: string | null): boolean {
  * and "on hold" would promise it was coming back.
  */
 export function isOnHold(status?: string | null, groupStatus?: string | null): boolean {
-  return readsCancelled(status) && (groupStatus ?? '').toLowerCase() === 'stopped';
+  return isCancelledStatus(status) && (groupStatus ?? '').toLowerCase() === 'stopped';
 }
 
 /**
@@ -74,5 +72,5 @@ export function isOnHold(status?: string | null, groupStatus?: string | null): b
  * with no cause and no reason.
  */
 export function isNewCancellation(original?: string | null, edited?: string | null): boolean {
-  return readsCancelled(edited) && !readsCancelled(original);
+  return isCancelledStatus(edited) && !isCancelledStatus(original);
 }

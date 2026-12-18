@@ -26,6 +26,7 @@ import { GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
 import { SelectModule } from 'primeng/select';
 import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
+import { initials } from '../../../core/utils/initials.utils';
 
 @Component({
   selector: 'app-student-detail',
@@ -255,12 +256,7 @@ export class StudentDetailComponent implements OnInit {
   }
 
   initials(name: string): string {
-    return name
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name);
   }
 
   formatDateTime(iso?: string): string {

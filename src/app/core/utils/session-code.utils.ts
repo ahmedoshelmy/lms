@@ -1,4 +1,16 @@
-function resolveTopicCode(s: any): string {
+/** What the codes are read from: a class, or anything shaped like one. */
+export interface SessionCodeSource {
+  topic?: string | null;
+  courseTitle?: string | null;
+  groupName?: string | null;
+  level?: number | string | null;
+  sessionNumber?: number | null;
+  currentSessionNumber?: number | null;
+  orderIndex?: number | null;
+  totalSessions?: number | null;
+}
+
+function resolveTopicCode(s: SessionCodeSource): string {
   const topicText = (s.topic || s.courseTitle || s.groupName || '').trim();
 
   if (/mobile|app dev/i.test(topicText)) return 'MA';
@@ -14,8 +26,8 @@ function resolveTopicCode(s: any): string {
   return 'CS';
 }
 
-function resolveLevelStr(s: any): string {
-  let levelNum = s.level;
+function resolveLevelStr(s: SessionCodeSource): string {
+  let levelNum: number | string | null | undefined = s.level;
   if (!levelNum) {
     const match = (s.courseTitle || s.groupName || s.topic || '').match(/L(\d+)|Level\s*(\d+)/i);
     if (match) levelNum = parseInt(match[1] || match[2], 10);
@@ -24,7 +36,7 @@ function resolveLevelStr(s: any): string {
 }
 
 /** Returns the full session code (e.g. "PY-L2-S3"). */
-export function getSessionCode(s: any): string {
+export function getSessionCode(s: SessionCodeSource | null | undefined): string {
   if (!s) return 'S1';
   const topicCode = resolveTopicCode(s);
   const levelStr = resolveLevelStr(s);
@@ -37,12 +49,12 @@ export function getSessionCode(s: any): string {
  * session-number suffix. Use this alongside a separate "N/total" counter
  * to avoid displaying the session number twice.
  */
-export function getSessionBaseCode(s: any): string {
+export function getSessionBaseCode(s: SessionCodeSource | null | undefined): string {
   if (!s) return 'CS';
   return `${resolveTopicCode(s)}-${resolveLevelStr(s)}`;
 }
 
-export function getSessionDisplayTopic(s: any): string {
+export function getSessionDisplayTopic(s: SessionCodeSource | null | undefined): string {
   if (!s) return 'Class Session';
   const topic = (s.topic || '').trim();
   const isGeneric = !topic || /^Session\s*\d*$/i.test(topic) || /regular session/i.test(topic);
@@ -67,15 +79,15 @@ export function getSessionDisplayTopic(s: any): string {
  * Returns an empty string when neither is known, so a standalone trial or
  * makeup session that belongs to no curriculum renders nothing rather than "0".
  */
-export function getSessionSequence(s: any): string {
+export function getSessionSequence(s: SessionCodeSource | null | undefined): string {
   const current = s?.sessionNumber || s?.currentSessionNumber || 0;
   if (!current) return '';
-  return s.totalSessions ? `${current}/${s.totalSessions}` : `${current}`;
+  return s?.totalSessions ? `${current}/${s?.totalSessions}` : `${current}`;
 }
 
 /** Long form of the sequence, for tooltips and screen readers. */
-export function getSessionSequenceLabel(s: any): string {
+export function getSessionSequenceLabel(s: SessionCodeSource | null | undefined): string {
   const current = s?.sessionNumber || s?.currentSessionNumber || 0;
   if (!current) return '';
-  return s.totalSessions ? `Session ${current} of ${s.totalSessions}` : `Session ${current}`;
+  return s?.totalSessions ? `Session ${current} of ${s?.totalSessions}` : `Session ${current}`;
 }

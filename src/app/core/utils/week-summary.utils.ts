@@ -1,4 +1,5 @@
 import { ScheduleSession } from '../interfaces/ScheduleSession';
+import { isCancelledSession } from './session-slots.utils';
 
 /** What one day of the loaded week actually holds. */
 export interface DaySummary {
@@ -11,10 +12,6 @@ export interface DaySummary {
   instructors: number;
   /** Minutes of teaching in those classes. */
   teachingMinutes: number;
-}
-
-function isCancelled(session: ScheduleSession): boolean {
-  return (session.status ?? '').toLowerCase().includes('cancel');
 }
 
 function minutesOf(session: ScheduleSession): number {
@@ -50,7 +47,7 @@ export function summariseWeek(sessions: readonly ScheduleSession[], weekStart: D
     date.setDate(first.getDate() + offset);
 
     const onDay = sessions.filter((s) => sameLocalDay(new Date(s.startsAt), date));
-    const going = onDay.filter((s) => !isCancelled(s));
+    const going = onDay.filter((s) => !isCancelledSession(s));
 
     return {
       date,

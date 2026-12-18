@@ -2,6 +2,7 @@ import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/c
 import { AuthService } from '../../core/services/auth.service';
 import { Role, ROLE_LABELS } from '../../core/interfaces/Role';
 import { PushToggleComponent } from '../../shared/components/push-toggle/push-toggle.component';
+import { initials } from '../../core/utils/initials.utils';
 
 /**
  * The signed-in account, read-only.
@@ -28,15 +29,7 @@ export class ProfileComponent {
     return r ? ROLE_LABELS[r] : 'User';
   });
 
-  readonly initials = computed(() => {
-    const n = this.user()?.name ?? 'User';
-    return n
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  });
+  readonly initials = computed(() => initials(this.user()?.name ?? 'User'));
 
   roleBadgeClass(): string {
     const r = this.user()?.role;

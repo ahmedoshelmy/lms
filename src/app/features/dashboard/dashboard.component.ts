@@ -14,7 +14,7 @@ import { LmsService } from '../../core/services/lms.service';
 import { Role } from '../../core/interfaces/Role';
 import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { PendingAttendanceSessionDto } from '../../core/interfaces/Attendance';
-import { getSessionCode, getSessionDisplayTopic } from '../../core/utils/session-code.utils';
+import { SessionCodeSource, getSessionDisplayTopic } from '../../core/utils/session-code.utils';
 import { SalesOverviewComponent } from './sales-overview/sales-overview.component';
 import { StudentHomeComponent } from './student-home/student-home.component';
 import { SchoolOverviewComponent } from './school-overview/school-overview.component';
@@ -23,6 +23,7 @@ import { ModalDirective } from '../../shared/directives/modal.directive';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { latestRequest } from '../../core/utils/latest-request';
 import { startOfSchoolWeek } from '../../core/utils/week.utils';
+import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 
 interface StatCard {
   label: string;
@@ -125,9 +126,7 @@ export class DashboardComponent implements OnInit {
         .length
   );
   readonly cancelledCount = computed(
-    () =>
-      this.intervalSessions().filter((s) => (s.status ?? '').toLowerCase().includes('cancel'))
-        .length
+    () => this.intervalSessions().filter((s) => isCancelledStatus(s.status)).length
   );
 
   readonly filteredSessions = computed(() => {
@@ -138,7 +137,7 @@ export class DashboardComponent implements OnInit {
       const norm = (s.status ?? '').toLowerCase();
       if (filter === 'scheduled') return norm.includes('scheduled');
       if (filter === 'completed') return norm.includes('completed');
-      if (filter === 'cancelled') return norm.includes('cancel');
+      if (filter === 'cancelled') return isCancelledStatus(s.status);
       return true;
     });
   });
@@ -163,9 +162,7 @@ export class DashboardComponent implements OnInit {
         .length
   );
   readonly allCancelledCount = computed(
-    () =>
-      this.intervalSessions().filter((s) => (s.status ?? '').toLowerCase().includes('cancel'))
-        .length
+    () => this.intervalSessions().filter((s) => isCancelledStatus(s.status)).length
   );
 
   readonly monthlyProgressPercentages = computed(() => {
@@ -313,7 +310,7 @@ export class DashboardComponent implements OnInit {
    * that starts on the Saturday just gone.
    */
   readonly liveIntervalSessions = computed(() =>
-    this.intervalSessions().filter((s) => !(s.status ?? '').toLowerCase().includes('cancel'))
+    this.intervalSessions().filter((s) => !isCancelledStatus(s.status))
   );
 
   /** Of those, the ones already behind us. */
@@ -506,11 +503,7 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  getSessionCode(s: any): string {
-    return getSessionCode(s);
-  }
-
-  getSessionDisplayTopic(s: any): string {
+  getSessionDisplayTopic(s: SessionCodeSource): string {
     return getSessionDisplayTopic(s);
   }
 
@@ -527,7 +520,7 @@ export class DashboardComponent implements OnInit {
   }
 
   isSessionCancelled(s: ScheduleSession): boolean {
-    return (s.status ?? '').toLowerCase().includes('cancel');
+    return isCancelledStatus(s.status);
   }
 
   isSessionCompleted(s: ScheduleSession): boolean {
@@ -556,7 +549,7 @@ export class DashboardComponent implements OnInit {
   getStatusBadgeClass(status: string): string {
     const norm = (status ?? '').toLowerCase();
     if (norm.includes('completed')) return 'status-badge--completed';
-    if (norm.includes('cancel')) return 'status-badge--cancelled';
+    if (isCancelledStatus(status)) return 'status-badge--cancelled';
     return 'status-badge--scheduled';
   }
 }

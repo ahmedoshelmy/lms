@@ -9,8 +9,13 @@ import {
 } from '../../../../core/interfaces/Availability';
 import { isDeclaredAvailable, isOnLeave } from '../../../../core/utils/availability.utils';
 import { AuthService } from '../../../../core/services/auth.service';
-import { indexSessionsBySlot, slotKey } from '../../../../core/utils/session-slots.utils';
+import {
+  indexSessionsBySlot,
+  isCancelledStatus,
+  slotKey,
+} from '../../../../core/utils/session-slots.utils';
 import { RouterLink } from '@angular/router';
+import { initials } from '../../../../core/utils/initials.utils';
 
 export interface DayColumnMeta {
   dayName: string;
@@ -379,7 +384,7 @@ export class InstructorAvailabilityMatrixComponent {
     const minutes = this.sessions()
       .filter((s) => {
         if (!s.startsAt || s.instructorId !== inst.id) return false;
-        if ((s.status ?? '').toLowerCase().includes('cancel')) return false;
+        if (isCancelledStatus(s.status)) return false;
         return days.includes(new Date(s.startsAt).toDateString());
       })
       .reduce((total, s) => {
@@ -424,11 +429,6 @@ export class InstructorAvailabilityMatrixComponent {
   });
 
   getInitials(name: string): string {
-    return (name || 'I')
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name, 'I');
   }
 }

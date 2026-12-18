@@ -23,7 +23,7 @@ import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
-import { Role, parseRole } from '../../core/interfaces/Role';
+import { Role } from '../../core/interfaces/Role';
 import { InstructorAvailability, InstructorTimeOff } from '../../core/interfaces/Availability';
 import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { ClockCheck } from '../../core/interfaces/ClockCheck';
@@ -35,6 +35,7 @@ import { latestRequest } from '../../core/utils/latest-request';
 import { startOfSchoolWeek } from '../../core/utils/week.utils';
 import { CancelSessionDialogComponent } from '../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
 import { CancelSessionPayload } from '../../core/interfaces/History';
+import { isCancelledStatus } from '../../core/utils/session-slots.utils';
 
 export type ExtendedViewMode =
   | 'weekly'
@@ -321,7 +322,7 @@ export class ScheduleComponent implements OnInit {
     for (let i = 0; i < list.length; i++) {
       const s1 = list[i];
       // Skip cancelled sessions — they are not real conflicts
-      if ((s1.status ?? '').toLowerCase().includes('cancel')) continue;
+      if (isCancelledStatus(s1.status)) continue;
       if (!s1.startsAt) continue;
       const start1 = new Date(s1.startsAt).getTime();
       const end1 = s1.endsAt
@@ -334,7 +335,7 @@ export class ScheduleComponent implements OnInit {
       for (let j = i + 1; j < list.length; j++) {
         const s2 = list[j];
         // Skip cancelled sessions
-        if ((s2.status ?? '').toLowerCase().includes('cancel')) continue;
+        if (isCancelledStatus(s2.status)) continue;
         if (!s2.startsAt) continue;
         const start2 = new Date(s2.startsAt).getTime();
         const end2 = s2.endsAt
@@ -459,8 +460,7 @@ export class ScheduleComponent implements OnInit {
 
   get hasCancelledSessions(): boolean {
     return (
-      !this.cancelledWarningDismissed() &&
-      this.sessions().some((s) => (s.status ?? '').toLowerCase().includes('cancel'))
+      !this.cancelledWarningDismissed() && this.sessions().some((s) => isCancelledStatus(s.status))
     );
   }
 
@@ -554,14 +554,10 @@ export class ScheduleComponent implements OnInit {
     this.instructorsFailed.set(false);
     this.lmsService.getInstructors().subscribe({
       next: (users) => {
-        // Every row is an instructor; a role that says otherwise is left out,
-        // and one that is missing is not held against them.
-        const filtered = (users || []).filter(
-          (u) => u.role === undefined || u.role === null || parseRole(u.role) === Role.Instructor
-        );
+        // /instructors lists instructors only.
         const options: User[] = [
           { id: 0, name: 'All Instructors', email: '', role: Role.Instructor },
-          ...filtered,
+          ...(users || []),
         ];
         this.instructors.set(options);
         if (this.viewsAllInstructors) {

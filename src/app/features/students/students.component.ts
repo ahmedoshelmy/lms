@@ -22,6 +22,7 @@ import { SelectModule } from 'primeng/select';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../core/utils/sort.utils';
 import { CreateStudentsComponent } from '../../shared/components/create-students/create-students.component';
+import { initials } from '../../core/utils/initials.utils';
 
 @Component({
   selector: 'app-students',
@@ -667,12 +668,7 @@ export class StudentsComponent implements OnInit {
   }
 
   initials(name: string): string {
-    return name
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return initials(name);
   }
 
   viewStudent(student: User): void {
