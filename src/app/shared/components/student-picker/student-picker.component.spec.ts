@@ -134,3 +134,46 @@ describe('Picking students off the list', () => {
     expect(el.querySelector('.picker__confirm')?.textContent).toContain('Add to PY-094 (1)');
   });
 });
+
+/**
+ * The standalone class dialog is saved as a whole, so the picker inside it has
+ * no buttons of its own and says who is ticked as it changes. It used to be a
+ * plain list of names with no search and no group beside each child.
+ */
+describe('The picker inside a form', () => {
+  function renderInForm() {
+    const rendered = render();
+    rendered.fixture.componentRef.setInput('actions', false);
+    rendered.fixture.detectChanges();
+    const changes: number[][] = [];
+    rendered.page.pickedChange.subscribe((ids) => changes.push(ids));
+    return { ...rendered, changes };
+  }
+
+  it('has no Add or Cancel button of its own', () => {
+    const { el } = renderInForm();
+
+    expect(el.querySelector('.picker__footer')).toBeNull();
+    expect(el.querySelector('.picker__confirm')).toBeNull();
+  });
+
+  it('reports every change to who is ticked', () => {
+    const { page, changes } = renderInForm();
+
+    page.toggle(STUDENTS[0]);
+    page.toggle(STUDENTS[2]);
+    page.toggle(STUDENTS[0]);
+
+    expect(changes).toEqual([[21], [21, 23], [23]]);
+  });
+
+  it('finds a child by the group they are in', () => {
+    const { page, changes } = renderInForm();
+
+    page.query.set('ma-120');
+    page.toggleAllShown();
+
+    expect(page.candidates().map((s) => s.id)).toEqual([23]);
+    expect(changes.at(-1)).toEqual([23]);
+  });
+});

@@ -33,8 +33,16 @@ export class StudentPickerComponent {
   /** True while the request is in flight. */
   busy = input<boolean>(false);
 
+  /**
+   * Whether the picker has its own Cancel and Add buttons. Inside a form that
+   * is saved as a whole (the standalone class dialog) it has none, and reports
+   * each change through pickedChange instead.
+   */
+  actions = input<boolean>(true);
+
   confirmed = output<number[]>();
   cancelled = output<void>();
+  pickedChange = output<number[]>();
 
   query = signal<string>('');
   picked = signal<ReadonlySet<number>>(new Set<number>());
@@ -69,7 +77,7 @@ export class StudentPickerComponent {
   toggle(student: User): void {
     const picked = new Set(this.picked());
     if (!picked.delete(student.id)) picked.add(student.id);
-    this.picked.set(picked);
+    this.setPicked(picked);
   }
 
   /** Ticks everyone the search is showing, or unticks them all. */
@@ -83,7 +91,12 @@ export class StudentPickerComponent {
       else picked.add(student.id);
     }
 
+    this.setPicked(picked);
+  }
+
+  private setPicked(picked: ReadonlySet<number>): void {
     this.picked.set(picked);
+    this.pickedChange.emit([...picked]);
   }
 
   /** The two letters shown where there is no picture. */

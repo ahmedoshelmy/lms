@@ -19,12 +19,13 @@ import { Role } from '../../../../core/interfaces/Role';
 import { SessionType } from '../../../../core/enums/SessionType';
 import { CreateStandaloneSessionPayload } from '../../../../core/interfaces/ScheduleSession';
 import { todayIsoDate } from '../../../../core/utils/date.utils';
+import { StudentPickerComponent } from '../../../../shared/components/student-picker/student-picker.component';
 
 @Component({
   selector: 'app-create-standalone-session-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule],
+  imports: [FormsModule, DialogModule, ButtonModule, StudentPickerComponent],
   templateUrl: './create-standalone-session-dialog.component.html',
   styleUrl: './create-standalone-session-dialog.component.scss',
 })
@@ -97,15 +98,6 @@ export class CreateStandaloneSessionDialogComponent implements OnInit {
         this.loadingStudents.set(false);
       },
     });
-  }
-
-  toggleStudentSelection(studentId: number): void {
-    const current = this.selectedStudentIds();
-    if (current.includes(studentId)) {
-      this.selectedStudentIds.set(current.filter((id) => id !== studentId));
-    } else {
-      this.selectedStudentIds.set([...current, studentId]);
-    }
   }
 
   onSave(): void {

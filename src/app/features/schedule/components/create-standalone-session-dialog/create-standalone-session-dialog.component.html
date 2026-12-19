@@ -184,32 +184,17 @@
       >
         Assigned Students (Optional)
       </span>
-      <div
-        role="group"
-        aria-labelledby="standalone-students"
-        class="max-h-36 overflow-y-auto border border-[var(--color-border)] rounded-xl p-2 bg-[var(--color-surface)] space-y-1"
-      >
-        @if (loadingStudents()) {
-          <p class="text-xs text-[var(--color-text-muted)] p-2">Loading students...</p>
-        } @else if (students().length === 0) {
-          <p class="text-xs text-[var(--color-text-muted)] p-2">No students available.</p>
-        } @else {
-          @for (student of students(); track student.id) {
-            <label
-              class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[var(--color-surface-hover)] cursor-pointer text-xs"
-            >
-              <input
-                type="checkbox"
-                [checked]="selectedStudentIds().includes(student.id)"
-                (change)="toggleStudentSelection(student.id)"
-                class="rounded text-[var(--color-brand-text)]"
-              />
-              <span class="font-medium text-[var(--color-text-primary)]">{{ student.name }}</span>
-              <span class="text-[var(--color-text-muted)] text-[10px]">({{ student.email }})</span>
-            </label>
-          }
-        }
-      </div>
+      @if (loadingStudents()) {
+        <p class="text-xs text-[var(--color-text-muted)] p-2">Loading students...</p>
+      } @else if (visible()) {
+        <!-- Created afresh each time the dialog opens, so nothing stays ticked
+             from the last class. -->
+        <app-student-picker
+          [students]="students()"
+          [actions]="false"
+          (pickedChange)="selectedStudentIds.set($event)"
+        />
+      }
     </div>
   </div>
 
