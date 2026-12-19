@@ -2580,3 +2580,44 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
 - **Validation:** 90 files / 557 unit tests pass; 83 end-to-end tests pass (29 skipped, as
   before); format clean; lint 0 errors, 15 warnings (39 before); production build passes with
   no budget warning, initial total 588.89 kB (597.13 kB before).
+
+## 19 December 2026: a group renamed for a new track is still found by its old name
+
+- **What changed:** groups carry `formerNames` (oldest first) from `GET /groups`,
+  `GET /groups/{id}` and `GET /groups/options`. It is optional on `Group` and `GroupSummary`,
+  so an older backend that leaves it out still works. Where it shows up:
+  - **Groups page:** the search also matches former names, and a renamed group's card shows
+    "formerly WD-095" in small muted text under its name.
+  - **Group page:** the header shows "Formerly WD-095, WD-090" under the name, newest first.
+  - **Command palette:** a group's former names are part of its detail line
+    ("Status: Running · formerly WD-095"), and that line is searched.
+  - **Group dropdowns:** `GroupOption` has a new `formerNamesText` field, and every filtered
+    group `p-select` uses `filterBy="label,formerNamesText"`. That covers group detail's Edit
+    Student, student detail, the Students filter, Add to group and the student form, and both
+    selects in create-students.
+- **Why:** the owner's rule (backend `BUSINESS_RULES.md`, "Group names"): when a group's
+  active course moves to another topic, the server renames the group for that topic (WD-095
+  on Programming Basics becomes PB-040) and keeps the old name. Families and staff keep using
+  the old name, so every group search has to find it.
+- **Files:** new `core/utils/group-names.utils.ts` (+ spec: `matchesGroupName`,
+  `formerNameMatch`, `formerlyLabel`, `formerNamesText`, and `toGroupOptions` carrying the
+  names); `core/interfaces/Group.ts`; `features/groups/groups.component.{ts,html}` (+ spec);
+  `features/groups/group-detail/group-detail.component.{ts,html}` (+ spec);
+  `shared/components/command-palette/command-palette.component.ts` (+ spec);
+  `shared/components/create-students/create-students.component.{ts,html}`;
+  `features/students/students.component.html`;
+  `features/students/student-detail/student-detail.component.html`;
+  `e2e/support/fixtures.ts` (`formerNames` on every group, `['WD-095']` on the second group
+  in the list); new `e2e/group-names.spec.ts`.
+- **Decisions:**
+  - **Former names are always shown on a card, not only when they matched.** It is one short
+    muted line, and staff who know the old name recognise the group without searching.
+  - **The student picker is left alone.** It still searches a child's current group name
+    only.
+- **Backend:** new `GroupFormerNames` table (migration `AddGroupFormerNames`), and
+  `GroupNaming.RenameForTrack` decides the rename. Four production groups changed track before
+  the rule existed (MA-099, PB-039, WD-083, WD-095). The migration does not rename them; the
+  owner will decide.
+- **Validation:** 91 files / 580 unit tests pass (20 new); 87 end-to-end tests pass (4 new,
+  29 skipped as before); format clean; lint 0 errors, 15 warnings (unchanged); production
+  build passes, initial total 589.12 kB.

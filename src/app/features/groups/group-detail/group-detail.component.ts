@@ -53,6 +53,7 @@ import {
 } from '../../../core/utils/course-progress.utils';
 import { toIsoDate, todayIsoDate } from '../../../core/utils/date.utils';
 import { latestRequest } from '../../../core/utils/latest-request';
+import { formerlyLabel } from '../../../core/utils/group-names.utils';
 import { RowKeys } from '../../../core/utils/row-keys';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../../core/utils/sort.utils';
@@ -96,6 +97,9 @@ export class GroupDetailComponent implements OnInit {
   readonly nextSession = nextSessionNumber;
   readonly progressOf = (course: GroupCourse): number => progressPercent([course]);
 
+  /** "Formerly WD-095, WD-090" under the name of a group renamed for a new track. */
+  readonly formerly = computed(() => formerlyLabel(this.group()?.formerNames));
+
   /**
    * What the Edit Student dialog offers for the group, said as what will
    * happen. It used to be "Assign Group", sent as a groupId the server never
@@ -111,7 +115,11 @@ export class GroupDetailComponent implements OnInit {
       { id: GroupDetailComponent.LeaveGroup, label: `Leaves ${here.name}` },
       ...toGroupOptions(this.allGroups())
         .filter((option) => option.id !== here.id)
-        .map((option) => ({ id: option.id, label: `Also joins ${option.label}` })),
+        .map((option) => ({
+          id: option.id,
+          label: `Also joins ${option.label}`,
+          formerNamesText: option.formerNamesText,
+        })),
     ];
   });
 

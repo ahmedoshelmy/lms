@@ -169,3 +169,79 @@ describe('GroupsComponent deleting a group that has taught', () => {
     expect(getGroups).not.toHaveBeenCalled();
   });
 });
+
+describe('GroupsComponent searching for a renamed group', () => {
+  const RENAMED = {
+    id: 9,
+    name: 'PB-040',
+    formerNames: ['WD-095'],
+    status: 'Running',
+    defaultInstructorName: 'Mona',
+    studentCount: 4,
+    courses: [{ title: 'Programming Basics L1', topic: 'PB' }],
+  };
+  const OTHER = {
+    id: 10,
+    name: 'PY-098',
+    formerNames: [],
+    status: 'Running',
+    defaultInstructorName: 'Omar',
+    studentCount: 5,
+    courses: [{ title: 'Python L1', topic: 'PY' }],
+  };
+
+  function render() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: LmsService,
+          useValue: new Proxy(
+            { getGroups: () => of([RENAMED, OTHER]) },
+            {
+              get: (target, key) =>
+                (target as Record<string | symbol, unknown>)[key] ?? (() => of([])),
+            }
+          ),
+        },
+        { provide: NotificationService, useValue: { showWarn: vi.fn(), showSuccess: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal({ id: 1, role: Role.Admin }),
+            hasRole: () => true,
+            canAccess: () => true,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(GroupsComponent);
+    fixture.componentInstance.loadGroups();
+    return fixture;
+  }
+
+  it('finds a group by a name it used to have', () => {
+    const page = render().componentInstance;
+
+    page.searchQuery.set('wd-095');
+
+    expect(page.filteredGroups().map((g) => g.name)).toEqual(['PB-040']);
+  });
+
+  it('still finds groups by their current name', () => {
+    const page = render().componentInstance;
+
+    page.searchQuery.set('PY-098');
+
+    expect(page.filteredGroups().map((g) => g.name)).toEqual(['PY-098']);
+  });
+
+  it('says quietly what a renamed group used to be called', () => {
+    const fixture = render();
+    fixture.detectChanges();
+    const cards = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(cards).toContain('formerly WD-095');
+    expect(cards.match(/formerly/g)?.length).toBe(1);
+  });
+});

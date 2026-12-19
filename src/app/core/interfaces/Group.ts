@@ -1,3 +1,4 @@
+import { formerNamesText } from '../utils/group-names.utils';
 import { GroupCourse, GroupCourseAssignDto, GroupCourseUpdateItemDto } from './GroupCourse';
 
 /**
@@ -79,6 +80,12 @@ export const STALLED_COPY: Record<StalledReason, { title: string; fix: string }>
 export interface Group {
   id: number;
   name: string;
+  /**
+   * What the group was called before, oldest first: a group renamed for a new
+   * track (WD-095 to PB-040) is still WD-095 to the people who know it.
+   * Missing from an older backend, which is why it is optional.
+   */
+  formerNames?: string[];
   startDate: string;
   endDate: string;
   status: string;
@@ -158,6 +165,8 @@ export interface GroupSummary {
   status: Group['status'];
   /** "Unassigned" when nobody is. */
   defaultInstructorName?: string;
+  /** Names the group had before, oldest first. See {@link Group.formerNames}. */
+  formerNames?: string[];
 }
 
 /** A group as a picker shows it. */
@@ -166,6 +175,11 @@ export interface GroupOption {
   name: string;
   /** What the list shows and what typing searches against. */
   label: string;
+  /**
+   * The group's former names in one string, searched alongside the label
+   * (`filterBy="label,formerNamesText"`) so WD-095 still finds PB-040.
+   */
+  formerNamesText: string;
   running: boolean;
 }
 
@@ -187,7 +201,7 @@ export function toGroupOptions(
   includeUnassigned = false
 ): GroupOption[] {
   const unassigned: GroupOption[] = includeUnassigned
-    ? [{ id: 0, name: '', label: 'No group', running: true }]
+    ? [{ id: 0, name: '', label: 'No group', formerNamesText: '', running: true }]
     : [];
 
   return unassigned.concat(
@@ -200,6 +214,7 @@ export function toGroupOptions(
           id: group.id,
           name: group.name,
           running,
+          formerNamesText: formerNamesText(group.formerNames),
           label:
             group.name +
             (instructor && instructor !== 'Unassigned' ? ` — ${instructor}` : '') +

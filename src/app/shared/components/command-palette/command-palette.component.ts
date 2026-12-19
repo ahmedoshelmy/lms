@@ -14,6 +14,7 @@ import { LmsService } from '../../../core/services/lms.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { getMenuItemsForRole } from '../../../core/config/app-navigation.config';
 import { ModalDirective } from '../../directives/modal.directive';
+import { formerlyLabel } from '../../../core/utils/group-names.utils';
 
 export interface CommandItem {
   id: string | number;
@@ -328,10 +329,14 @@ export class CommandPaletteComponent implements OnInit {
       this.lms.getGroupOptions().subscribe({
         next: (groups) => {
           (groups || []).forEach((g) => {
+            // The former names go in the detail, which is searched, so typing
+            // WD-095 finds the group now called PB-040 and says why.
+            const formerly = formerlyLabel(g.formerNames, 'formerly');
+            const detail = g.status ? `Status: ${g.status}` : 'Cohort Group';
             catalog.push({
               id: `group-${g.id}`,
               label: g.name,
-              detail: g.status ? `Status: ${g.status}` : 'Cohort Group',
+              detail: formerly ? `${detail} · ${formerly}` : detail,
               category: 'Group',
               icon: 'pi-users',
               route: ['/groups', g.id.toString()],

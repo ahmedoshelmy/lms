@@ -40,6 +40,7 @@ import {
 import { Room } from '../../core/interfaces/Availability';
 import { catchError, of } from 'rxjs';
 import { toIsoDate } from '../../core/utils/date.utils';
+import { formerlyLabel, matchesGroupName } from '../../core/utils/group-names.utils';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 
@@ -388,7 +389,7 @@ export class GroupsComponent implements OnInit {
       const matchesStatus = status === 'All' || g.status === status;
       const matchesSearch =
         !query ||
-        g.name.toLowerCase().includes(query) ||
+        matchesGroupName(g, query) ||
         g.defaultInstructorName.toLowerCase().includes(query) ||
         g.courses.some((c) => c.title.toLowerCase().includes(query));
       const matchesCourse = !course || g.courses.some((c) => c.title === course);
@@ -409,6 +410,11 @@ export class GroupsComponent implements OnInit {
   });
 
   totalStudents = computed(() => this.groups().reduce((sum, g) => sum + g.studentCount, 0));
+
+  /** "formerly WD-095" under a group renamed for a new track; empty otherwise. */
+  formerly(group: Group): string {
+    return formerlyLabel(group.formerNames, 'formerly');
+  }
 
   countByStatus(status: string): number {
     return this.groups().filter((g) => g.status === status).length;

@@ -45,3 +45,36 @@ describe('CommandPaletteComponent', () => {
     expect(palette.allItems().some((i) => i.label === 'Sara Ahmed')).toBe(true);
   });
 });
+
+describe('CommandPaletteComponent finding a renamed group', () => {
+  it('finds a group by a name it used to have, and says so', () => {
+    const lms = {
+      getStudents: vi.fn(() => of([])),
+      getGroupOptions: vi.fn(() =>
+        of([
+          { id: 9, name: 'PB-040', status: 'Running', formerNames: ['WD-095'] },
+          { id: 10, name: 'PY-098', status: 'Running', formerNames: [] },
+        ])
+      ),
+      getCourses: vi.fn(() => of([])),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LmsService, useValue: lms },
+        {
+          provide: AuthService,
+          useValue: { canAccess: () => true, currentRole: () => Role.Admin },
+        },
+      ],
+    });
+    const palette = TestBed.createComponent(CommandPaletteComponent).componentInstance;
+    palette.open();
+
+    palette.searchQuery.set('wd-095');
+
+    const found = palette.filteredItems();
+    expect(found.map((i) => i.label)).toEqual(['PB-040']);
+    expect(found[0].detail).toBe('Status: Running · formerly WD-095');
+  });
+});

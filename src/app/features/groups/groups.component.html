@@ -505,6 +505,11 @@
                       >{{ group.name }}</a
                     >
                   </h3>
+                  @if (formerly(group); as formerlyText) {
+                    <p class="text-[10px] text-[var(--color-text-muted)] font-medium">
+                      {{ formerlyText }}
+                    </p>
+                  }
                   <p class="text-[11px] text-[var(--color-text-muted)] font-medium">
                     {{ group.defaultInstructorName }}
                     @if (group.location) {

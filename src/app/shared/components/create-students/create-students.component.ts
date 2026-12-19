@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { GroupSummary } from '../../../core/interfaces/Group';
+import { formerNamesText } from '../../../core/utils/group-names.utils';
 import { NewStudentRow, StudentsCreated } from '../../../core/interfaces/User';
 import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -66,8 +67,12 @@ export class CreateStudentsComponent implements OnInit {
   private nextKey = 1;
 
   groupOptions = computed(() => [
-    { label: 'No group', value: 0 },
-    ...this.groups().map((g) => ({ label: g.name, value: g.id })),
+    { label: 'No group', value: 0, formerNamesText: '' },
+    ...this.groups().map((g) => ({
+      label: g.name,
+      value: g.id,
+      formerNamesText: formerNamesText(g.formerNames),
+    })),
   ]);
 
   /** Rows with a name on them: the ones that will actually be created. */

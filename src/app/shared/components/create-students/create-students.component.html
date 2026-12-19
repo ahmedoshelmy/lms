@@ -19,7 +19,7 @@
         optionLabel="label"
         optionValue="value"
         [filter]="true"
-        filterBy="label"
+        filterBy="label,formerNamesText"
         appendTo="body"
         placeholder="Pick a group"
         (onChange)="applyGroupToAll($event.value)"
@@ -74,7 +74,7 @@
             optionLabel="label"
             optionValue="value"
             [filter]="true"
-            filterBy="label"
+            filterBy="label,formerNamesText"
             appendTo="body"
             styleClass="create-students__select"
           ></p-select>

@@ -107,3 +107,41 @@ describe('GroupDetailComponent Manage Group dialog', () => {
     expect(reloads).toBe(0);
   });
 });
+
+describe('GroupDetailComponent header', () => {
+  function render(group: Group) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        // Every read answers with nothing; the group is set by hand below.
+        { provide: LmsService, useValue: new Proxy({}, { get: () => () => of([]) }) },
+        { provide: NotificationService, useValue: { showError: vi.fn(), showSuccess: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: { hasRole: () => true, getUserId: () => 1, canAccess: () => true },
+        },
+        { provide: CertificateService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(GroupDetailComponent);
+    const component = fixture.componentInstance;
+    component.loadGroupDetail = () => undefined;
+    component.loading.set(false);
+    component.group.set(group);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('names what a group renamed for a new track used to be called, newest first', () => {
+    const page = render({ ...GROUP, name: 'PB-040', formerNames: ['WD-090', 'WD-095'] });
+
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('PB-040');
+    expect(page.textContent).toContain('Formerly WD-095, WD-090');
+  });
+
+  it('says nothing for a group that never had another name', () => {
+    const page = render({ ...GROUP, formerNames: [] });
+
+    expect(page.textContent).not.toContain('Formerly');
+  });
+});

@@ -6,6 +6,7 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /groups/3': {
     id: 3,
     name: 'Python L1 – Saturday morning',
+    formerNames: [],
     startDate: '2026-09-06',
     endDate: null,
     status: 'Running',
@@ -97,6 +98,7 @@ export const FIXTURES: Record<string, unknown> = {
     {
       id: 3,
       name: 'Python L1 – Saturday morning',
+      formerNames: [],
       status: 'Running',
       defaultInstructorName: 'Mona Abdelrahman',
     },
@@ -105,6 +107,7 @@ export const FIXTURES: Record<string, unknown> = {
     {
       id: 3,
       name: 'Python L1 – Saturday morning',
+      formerNames: [],
       startDate: '2026-09-06',
       endDate: null,
       status: 'Running',
@@ -169,6 +172,7 @@ export const FIXTURES: Record<string, unknown> = {
     {
       id: 4,
       name: 'Robotics L2 – Monday',
+      formerNames: ['WD-095'],
       startDate: '2026-09-06',
       endDate: null,
       status: 'Running',

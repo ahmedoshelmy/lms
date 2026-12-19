@@ -87,6 +87,11 @@
               {{ group()!.status }}
             </span>
           </div>
+          @if (formerly()) {
+            <p class="mt-0.5 text-xs text-[var(--color-text-muted)] font-medium">
+              {{ formerly() }}
+            </p>
+          }
 
           <!-- Metadata Line -->
           <div
@@ -1292,7 +1297,7 @@
         optionLabel="label"
         optionValue="id"
         [filter]="true"
-        filterBy="label"
+        filterBy="label,formerNamesText"
         filterPlaceholder="Type a group or instructor"
         appendTo="body"
         styleClass="w-full"
