@@ -1,0 +1,11 @@
+# The "next" site on the VM. Copied to ~/apps/lms-next-web/ by .github/workflows/deploy-next.yml.
+services:
+  lms-next-web:
+    container_name: lms-next-web
+    image: lms-next-web:latest
+    restart: unless-stopped
+    networks: [apps]
+    mem_limit: 64m
+    logging: { driver: json-file, options: { max-size: '10m', max-file: '3' } }
+networks:
+  apps: { external: true }

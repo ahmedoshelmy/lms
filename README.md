@@ -39,6 +39,7 @@ them with nginx (`nginx.conf`); `.do/app.yaml` deploys that image.
 
 ## Documentation
 
+- [docs/next-environment.md](docs/next-environment.md): the `next` branch and its own site
 - [AGENTS.md](AGENTS.md): architecture and conventions for anyone changing the code
 - [docs/frontend-audit.md](docs/frontend-audit.md): what the November 2026 audit found
 - [docs/frontend-roadmap.md](docs/frontend-roadmap.md): the plan, with decisions taken

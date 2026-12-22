@@ -49,6 +49,17 @@ test.describe('Deployment configuration', () => {
     expect(environment).toContain(`errorReportUrl: '${api}/client-errors'`);
   });
 
+  test('the next version is built for its own API, never the live one', () => {
+    once();
+    const environment = readFileSync('src/environments/environment.next.ts', 'utf8');
+    const workflow = readFileSync('.github/workflows/deploy-next.yml', 'utf8');
+    const api = /API_ORIGIN: (\S+)/.exec(workflow)![1];
+
+    expect(environment).toContain(`apiUrl: '${api}/api'`);
+    expect(environment).toContain(`errorReportUrl: '${api}/api/client-errors'`);
+    expect(environment).not.toContain('https://mv-api.inite.tech');
+  });
+
   test('the production build keeps inline script out of index.html', () => {
     once();
     // The end-to-end tests use the development build, which never inlines

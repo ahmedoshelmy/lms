@@ -1,0 +1,87 @@
+# The "next" version of the site: every push to the next branch goes to
+# https://mv-next.inite.tech on the VM. The live site (main, on Vercel) is not
+# touched. See docs/next-environment.md.
+name: Deploy next to VM
+
+on:
+  push:
+    branches: [next]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-next
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VM: ubuntu@145.241.105.219
+  APP: lms-next-web
+  SITE: https://mv-next.inite.tech
+  API_ORIGIN: https://mv-next-api.inite.tech
+  LIVE_API_ORIGIN: https://mv-api.inite.tech
+
+jobs:
+  deploy:
+    # Only the next branch, however it was started.
+    if: github.ref == 'refs/heads/next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+      # At the same time; the first to fail stops the deploy.
+      - name: Lint, unit tests and build
+        run: |
+          npm run lint & lint=$!
+          npm run test:ci & tests=$!
+          npm run build:next & build=$!
+          failed=0
+          wait $lint || failed=1
+          wait $tests || failed=1
+          wait $build || failed=1
+          exit $failed
+
+      - name: Package
+        run: |
+          mkdir release
+          cp deploy/next/Dockerfile nginx.conf nginx-security-headers.conf release/
+          cp -r dist/lms-platform/browser release/site
+          # The security policy names the API; this version has its own.
+          sed -i "s#$LIVE_API_ORIGIN#$API_ORIGIN#g" release/nginx-security-headers.conf
+          if grep -rqF "$LIVE_API_ORIGIN" release; then
+            echo "::error::The next build still points at the live API"; exit 1
+          fi
+          grep -qF "connect-src 'self' $API_ORIGIN" release/nginx-security-headers.conf
+          tar -czf release.tar.gz -C release .
+
+      - name: SSH key
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm_key
+          chmod 600 ~/.ssh/vm_key
+          ssh-keyscan -H "${VM#*@}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy, with rollback
+        run: |
+          ssh -i ~/.ssh/vm_key "$VM" "mkdir -p apps/$APP && rm -rf apps/$APP/staging && mkdir apps/$APP/staging"
+          scp -i ~/.ssh/vm_key release.tar.gz deploy/next/docker-compose.yml deploy/next/deploy.sh "$VM:apps/$APP/"
+          ssh -i ~/.ssh/vm_key "$VM" "cd apps/$APP && tar -xzf release.tar.gz -C staging && rm release.tar.gz && APP=$APP PORT=80 HEALTH_PATH=/index.html bash deploy.sh"
+
+      - name: Check the public address
+        run: |
+          curl -sSf --retry 5 --retry-delay 3 --retry-all-errors "$SITE/" -o page.html -D headers.txt
+          cmp page.html release/site/index.html
+          grep -i '^content-security-policy' headers.txt | grep -qF "$API_ORIGIN"
