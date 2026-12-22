@@ -23,6 +23,8 @@ import { StudentDetails } from '../../../core/interfaces/StudentDetails';
 import { CertificateCandidate, CertificateStudentRef } from '../../../core/interfaces/Certificate';
 import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificateDialogComponent } from '../../../shared/components/certificate-dialog/certificate-dialog.component';
+import { FamilyAccessCardComponent } from './family-access-card.component';
+import { FamilyInvite } from '../../../core/interfaces/User';
 import { GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
 import { SelectModule } from 'primeng/select';
 import { latestRequest } from '../../../core/utils/latest-request';
@@ -44,6 +46,7 @@ import { displayDate } from '../../../core/utils/date.utils';
     DialogModule,
     SelectModule,
     CertificateDialogComponent,
+    FamilyAccessCardComponent,
   ],
   templateUrl: './student-detail.component.html',
   styleUrl: './student-detail.component.scss',
@@ -80,7 +83,6 @@ export class StudentDetailComponent implements OnInit {
   formName = signal<string>('');
   formEmail = signal<string>('');
   formPhone = signal<string>('');
-  formPassword = signal<string>('');
   formGroupId = signal<number>(0);
 
   // Delete modal
@@ -153,6 +155,20 @@ export class StudentDetailComponent implements OnInit {
     (this.student()?.groupHistory ?? []).filter((g) => !g.leftAt)
   );
 
+  /** Shows the new link's state without reloading the page and losing the link. */
+  onInvited(invite: FamilyInvite): void {
+    this.student.update((s) =>
+      s
+        ? {
+            ...s,
+            familyAccess: 'Invited',
+            invitedAt: new Date().toISOString(),
+            inviteExpiresAt: invite.expiresAt,
+          }
+        : s
+    );
+  }
+
   goBack(): void {
     this.router.navigate(['/students']);
   }
@@ -163,7 +179,6 @@ export class StudentDetailComponent implements OnInit {
     this.formName.set(s.name);
     this.formEmail.set(s.email || '');
     this.formPhone.set(s.phone || '');
-    this.formPassword.set('');
     // Blank: picking a group here adds a place rather than replacing one.
     this.formGroupId.set(0);
     this.showEditModal.set(true);
@@ -176,7 +191,6 @@ export class StudentDetailComponent implements OnInit {
     const name = this.formName().trim();
     const email = this.formEmail().trim();
     const phone = this.formPhone().trim();
-    const password = this.formPassword().trim();
     const groupId = this.formGroupId() || undefined;
 
     if (!name) {
@@ -193,7 +207,6 @@ export class StudentDetailComponent implements OnInit {
         email: email || null,
         phone: phone || null,
         role: Role.Student,
-        password: password || undefined,
         groupId,
       })
       .subscribe({

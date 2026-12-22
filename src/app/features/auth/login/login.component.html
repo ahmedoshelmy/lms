@@ -39,14 +39,16 @@
           <label
             for="email"
             class="mb-1.5 block text-[13px] font-semibold text-(--color-text-secondary)"
-            >Email</label
+            >Student code or email</label
           >
           <input
             id="email"
-            type="email"
+            type="text"
             formControlName="email"
-            placeholder="you@example.com"
-            autocomplete="email"
+            placeholder="MV-48213 or you@example.com"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
             class="box-border w-full rounded-[10px] border-2 border-(--color-border) bg-(--color-surface) px-3.5 py-3 text-sm text-(--color-text-primary) transition-all duration-200 focus:border-(--color-secondary) focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--color-secondary)_15%,transparent)]"
             [class.!border-(--color-error)]="emailControl.invalid && emailControl.touched"
             [attr.aria-invalid]="emailControl.invalid && emailControl.touched"
@@ -56,7 +58,7 @@
           />
           @if (emailControl.invalid && emailControl.touched) {
             <span id="email-error" class="mt-1.5 block text-xs text-(--color-error-foreground)"
-              >Enter a valid email address.</span
+              >Enter your student code, such as MV-48213, or your email address.</span
             >
           }
         </div>

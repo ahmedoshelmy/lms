@@ -85,19 +85,24 @@
           }
         </p>
 
-        <!-- A certificate is earned, not granted on request. When it is not
-             available the reason is given rather than the button hidden. -->
+        <!-- A certificate is offered once the school has issued it, as printed.
+             Until then the page says what is still to come, not nothing. -->
         <div class="course__cert">
-          @if (row.earned) {
+          @if (row.issued; as issued) {
             <button
               type="button"
               class="btn"
               [disabled]="saving()"
-              (click)="downloadCertificate(row)"
+              (click)="downloadCertificate(issued, row.groupName)"
             >
               <i class="pi pi-download"></i>
               {{ saving() ? 'Building…' : 'Download your certificate' }}
             </button>
+          } @else if (row.earned) {
+            <p class="course__blocked">
+              <i class="pi pi-clock"></i>
+              <span>Well done! Your certificate will be here once the school issues it.</span>
+            </p>
           } @else {
             <p class="course__blocked">
               <i class="pi pi-lock"></i>
@@ -110,6 +115,28 @@
             </p>
           }
         </div>
+      </section>
+    }
+
+    @if (otherCertificates().length) {
+      <section class="course">
+        <h2 class="course__title">Your certificates</h2>
+        @for (certificate of otherCertificates(); track certificate.id) {
+          <div class="course__cert">
+            <p class="course__line">
+              <strong>{{ certificate.courseTitle }}</strong> ·
+              {{ dateLabel(certificate.completedOn) }}
+            </p>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="saving()"
+              (click)="downloadCertificate(certificate)"
+            >
+              <i class="pi pi-download"></i> Download
+            </button>
+          </div>
+        }
       </section>
     }
   }

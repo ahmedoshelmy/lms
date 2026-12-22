@@ -112,6 +112,15 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
     showInMenu: true,
   },
   {
+    path: 'my-reports',
+    label: 'My Reports',
+    icon: 'pi pi-file-pdf',
+    // Answered by the token, for a student only: there is no child of an
+    // admin's for the server to give reports of.
+    roles: [Role.Student],
+    showInMenu: true,
+  },
+  {
     path: 'evaluations',
     label: 'Monthly Reports',
     icon: 'pi pi-file-edit',

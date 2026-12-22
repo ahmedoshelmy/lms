@@ -86,6 +86,22 @@
         </select>
       </div>
 
+      <!-- Family access: who has been invited, and who is using the app -->
+      <div class="relative w-full sm:w-52">
+        <select
+          aria-label="Family access"
+          [ngModel]="familyFilter()"
+          (ngModelChange)="familyFilter.set($event)"
+          class="w-full px-3.5 py-2.5 text-xs font-bold rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] cursor-pointer shadow-sm"
+        >
+          <option value="All">All families</option>
+          <option value="NotInvited">Not invited ({{ familyCounts().NotInvited }})</option>
+          <option value="Invited">Invite sent ({{ familyCounts().Invited }})</option>
+          <option value="InviteExpired">Link expired ({{ familyCounts().InviteExpired }})</option>
+          <option value="Active">Using the app ({{ familyCounts().Active }})</option>
+        </select>
+      </div>
+
       <!-- Search Input -->
       <div
         class="flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 w-full sm:w-64 shadow-sm"
@@ -95,7 +111,7 @@
           type="search"
           [ngModel]="searchQuery()"
           (ngModelChange)="searchQuery.set($event)"
-          placeholder="Search name, email, group..."
+          placeholder="Search name, code, email, group..."
           class="flex-1 bg-transparent border-none outline-none text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
           aria-label="Search students"
         />
@@ -458,12 +474,32 @@
                   >
                     {{ initials(student.name) }}
                   </a>
-                  <a
-                    [routerLink]="['/students', student.id]"
-                    class="font-bold text-[var(--color-text-primary)] hover:text-[var(--color-secondary)] transition-colors"
-                  >
-                    {{ student.name }}
-                  </a>
+                  <span class="flex flex-col">
+                    <a
+                      [routerLink]="['/students', student.id]"
+                      class="font-bold text-[var(--color-text-primary)] hover:text-[var(--color-secondary)] transition-colors"
+                    >
+                      {{ student.name }}
+                    </a>
+                    @if (student.studentCode) {
+                      <span class="text-[10px] text-[var(--color-text-muted)]">
+                        {{ student.studentCode }}
+                        @if (student.familyAccess === 'Active') {
+                          ·
+                          <span class="text-[var(--color-success-foreground)] font-semibold"
+                            >in the app</span
+                          >
+                        } @else if (student.familyAccess === 'Invited') {
+                          · invited
+                        } @else if (student.familyAccess === 'InviteExpired') {
+                          ·
+                          <span class="text-[var(--color-warning-foreground)] font-semibold"
+                            >link expired</span
+                          >
+                        }
+                      </span>
+                    }
+                  </span>
                 </div>
               </td>
               <td class="px-4 py-3.5 text-[var(--color-text-muted)] font-medium">
@@ -691,23 +727,13 @@
         <p class="text-[10px] text-[var(--color-text-muted)] mt-1">Auto-generated if left empty</p>
       </div>
 
-      <div>
-        <label
-          for="student-password"
-          class="block text-xs font-semibold text-[var(--color-text-primary)] mb-1"
+      <p class="text-[11px] text-[var(--color-text-muted)] flex items-start gap-1.5">
+        <i class="pi pi-key mt-0.5" aria-hidden="true"></i>
+        <span
+          >No password here: the family chooses one from the invite link on the student's
+          page.</span
         >
-          Password {{ editingStudent() ? '(leave blank to keep current)' : '*' }}
-        </label>
-        <input
-          id="student-password"
-          type="password"
-          autocomplete="new-password"
-          [ngModel]="formPassword()"
-          (ngModelChange)="formPassword.set($event)"
-          placeholder="••••••••"
-          class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-        />
-      </div>
+      </p>
 
       <div>
         <label

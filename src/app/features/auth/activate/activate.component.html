@@ -1,0 +1,138 @@
+<div
+  class="relative flex min-h-screen items-center justify-center overflow-hidden bg-linear-to-br from-(--color-primary) to-(--color-secondary) p-6"
+>
+  <main
+    class="relative z-10 w-full max-w-105 rounded-2xl bg-(--color-surface) px-5 py-7 shadow-[0_20px_60px_rgba(0,0,0,0.2)] sm:p-10"
+  >
+    <img class="mx-auto mb-3 block h-15 w-15" src="icons/icon.svg" alt="" width="60" height="60" />
+
+    @switch (state()) {
+      @case ('checking') {
+        <h1 class="m-0 text-center text-2xl font-bold text-(--color-text-primary)">
+          Setting up your account
+        </h1>
+        <p class="mt-3 text-center text-sm text-(--color-text-muted)" role="status">
+          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Checking your link…
+        </p>
+      }
+
+      @case ('unusable') {
+        <h1 class="m-0 text-center text-2xl font-bold text-(--color-text-primary)">
+          This link cannot be used
+        </h1>
+        <p class="mt-3 text-center text-sm text-(--color-text-secondary)" role="alert">
+          {{ problem() }}
+        </p>
+        <p class="mt-6 text-center text-sm">
+          <a routerLink="/login" class="font-semibold text-(--color-secondary)">Go to sign in</a>
+        </p>
+      }
+
+      @case ('ready') {
+        <h1 class="m-0 text-center text-2xl font-bold text-(--color-text-primary)">
+          Welcome to MindValley
+        </h1>
+        <p class="mt-2 text-center text-[15px] text-(--color-text-muted)">
+          Choose a password for {{ invite()?.firstName }}'s account.
+        </p>
+
+        <div
+          class="mt-5 rounded-xl border border-(--color-border) bg-(--color-background) p-4 text-center"
+        >
+          <span
+            class="block text-xs font-semibold uppercase tracking-wide text-(--color-text-muted)"
+            >Student code</span
+          >
+          <strong class="mt-1 block text-xl tracking-wider text-(--color-text-primary)">{{
+            invite()?.studentCode
+          }}</strong>
+          <span class="mt-1 block text-xs text-(--color-text-muted)"
+            >Sign in with this code and your new password. Keep it somewhere safe.</span
+          >
+        </div>
+
+        <form class="mt-6 text-left" (ngSubmit)="submit()" novalidate>
+          <!-- For password managers: the account this password belongs to. -->
+          <input
+            type="text"
+            name="username"
+            autocomplete="username"
+            [value]="invite()?.studentCode ?? ''"
+            class="hidden"
+            readonly
+            tabindex="-1"
+            aria-hidden="true"
+          />
+
+          <div class="mb-4">
+            <label
+              for="new-password"
+              class="mb-1.5 block text-[13px] font-semibold text-(--color-text-secondary)"
+              >New password</label
+            >
+            <input
+              id="new-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+              class="box-border w-full rounded-[10px] border-2 border-(--color-border) bg-(--color-surface) px-3.5 py-3 text-sm text-(--color-text-primary) focus:border-(--color-secondary) focus:outline-none"
+              [attr.aria-invalid]="submitted() && !!passwordProblem()"
+              aria-describedby="new-password-hint"
+            />
+            <span
+              id="new-password-hint"
+              class="mt-1.5 block text-xs"
+              [class.text-(--color-error-foreground)]="submitted() && passwordProblem()"
+              [class.text-(--color-text-muted)]="!(submitted() && passwordProblem())"
+              >{{ (submitted() && passwordProblem()) || 'At least 8 characters.' }}</span
+            >
+          </div>
+
+          <div class="mb-4">
+            <label
+              for="confirm-password"
+              class="mb-1.5 block text-[13px] font-semibold text-(--color-text-secondary)"
+              >Type it again</label
+            >
+            <input
+              id="confirm-password"
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+              [ngModel]="confirm()"
+              (ngModelChange)="confirm.set($event)"
+              class="box-border w-full rounded-[10px] border-2 border-(--color-border) bg-(--color-surface) px-3.5 py-3 text-sm text-(--color-text-primary) focus:border-(--color-secondary) focus:outline-none"
+              [attr.aria-invalid]="submitted() && !!confirmProblem()"
+              [attr.aria-describedby]="submitted() && confirmProblem() ? 'confirm-error' : null"
+            />
+            @if (submitted() && confirmProblem()) {
+              <span
+                id="confirm-error"
+                class="mt-1.5 block text-xs text-(--color-error-foreground)"
+                >{{ confirmProblem() }}</span
+              >
+            }
+          </div>
+
+          @if (problem()) {
+            <p role="alert" class="mb-2 text-xs text-(--color-error-foreground)">{{ problem() }}</p>
+          }
+
+          <button
+            type="submit"
+            [disabled]="saving()"
+            class="mt-2 w-full rounded-[10px] border-none bg-linear-to-br from-(--color-primary) to-(--color-secondary) p-3.5 text-[15px] font-semibold text-(--color-primary-content) disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            @if (saving()) {
+              <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Setting up…
+            } @else {
+              Set password and sign in
+            }
+          </button>
+        </form>
+      }
+    }
+  </main>
+</div>

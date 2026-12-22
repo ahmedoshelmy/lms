@@ -21,6 +21,9 @@ const PAGES: { role: RoleName; path: string; title: string }[] = [
   { role: 'Instructor', path: '/dashboard', title: 'Overview' },
   { role: 'Instructor', path: '/sessions/7', title: 'Session' },
   { role: 'Instructor', path: '/my-kpis', title: 'My KPIs' },
+  { role: 'Student', path: '/dashboard', title: 'Overview' },
+  { role: 'Student', path: '/my-learning', title: 'My Learning' },
+  { role: 'Student', path: '/my-reports', title: 'My reports' },
 ];
 
 /**
@@ -70,3 +73,15 @@ for (const theme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('the invite link page: named, reads the code, and passes axe', async ({ page }) => {
+  await mockApi(page);
+
+  await page.goto('/activate#invite-token');
+
+  await expect(page).toHaveTitle('Set up your account · Mindvalley');
+  await expect(page.getByText('MV-48213')).toBeVisible();
+  // The token is taken off the address once read.
+  expect(new URL(page.url()).hash).toBe('');
+  await expectAccessible(page);
+});

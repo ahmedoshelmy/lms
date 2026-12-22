@@ -5,6 +5,12 @@
 export const CERTIFICATE_ATTENDANCE_THRESHOLD = 75;
 
 /**
+ * Fixed name on the supervisor signature line, matching the original template.
+ * The academy branding itself lives in the background artwork, not in markup.
+ */
+export const CERTIFICATE_SUPERVISOR_NAME = 'Mahmoud Khalaf';
+
+/**
  * The validations a candidate can fail.
  *
  * All are bypassable: cohorts that ran before the LMS was in use often have no

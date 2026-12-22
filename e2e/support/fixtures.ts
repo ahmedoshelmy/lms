@@ -300,6 +300,46 @@ export const FIXTURES: Record<string, unknown> = {
     },
   ],
   'GET /students': [],
+  // The family's own pages, signed in as the student (USERS.Student, id 20).
+  'GET /students/me': {
+    id: 20,
+    name: 'Sara Ahmed',
+    email: 'family@example.test',
+    createdAt: '2026-09-01T08:00:00Z',
+    studentCode: 'MV-48213',
+    familyAccess: 'Active',
+    groupHistory: [
+      {
+        groupId: 3,
+        groupName: 'PY-104',
+        status: 'Running',
+        joinedAt: '2026-09-01',
+        leftAt: null,
+        instructorName: 'Mona Ali',
+        sessionsPerWeek: 1,
+        courses: [
+          {
+            groupCourseId: 31,
+            title: 'Python level 2',
+            topic: 'Python',
+            level: '2',
+            currentSessionNumber: 7,
+            totalSessions: 12,
+            isCompleted: false,
+            completedAt: null,
+          },
+        ],
+      },
+    ],
+    attendanceHistory: [],
+    upcomingSessions: [],
+  },
+  'GET /students/20/session-summaries': [],
+  'GET /me/reports': [
+    { id: 5, month: '2026-11-01', groupName: 'PY-104', releasedAt: '2026-12-02T10:00:00Z' },
+  ],
+  'GET /me/certificates': [],
+  'POST /auth/invite/check': { firstName: 'Sara', studentCode: 'MV-48213' },
   'GET /instructors': [],
   'GET /topics': [],
   'GET /Schedule/sessions/7': {

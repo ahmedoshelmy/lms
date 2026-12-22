@@ -12,13 +12,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { safeReturnUrl } from '../../../core/utils/return-url.utils';
+import { studentCodeOrEmail } from '../../../core/utils/student-code.utils';
 
 /** What to say when a sign-in fails and the server gave no words of its own. */
 export function loginFailureMessage(status: number | undefined): string {
   if (status === 429) return 'Too many attempts. Wait a minute, then try again.';
   if (status === 0) return 'Could not reach the server. Check your connection and try again.';
   if (status !== undefined && status >= 500) return 'Something went wrong. Try again in a moment.';
-  return 'Invalid email or password.';
+  return 'Invalid student code, email or password.';
 }
 
 @Component({
@@ -42,7 +43,9 @@ export class LoginComponent {
   error = signal<string | null>(null);
 
   form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    // A family signs in with their child's code (MV-48213), staff with an
+    // email. The server tells the two apart.
+    email: ['', [Validators.required, studentCodeOrEmail]],
     password: ['', [Validators.required]],
   });
 
@@ -68,7 +71,8 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set(null);
 
-    this.auth.login(this.form.getRawValue()).subscribe({
+    const { email, password } = this.form.getRawValue();
+    this.auth.login({ email: email.trim(), password }).subscribe({
       next: (user) => {
         this.loading.set(false);
         this.notify.showSuccess(`Welcome back, ${user.name}`);

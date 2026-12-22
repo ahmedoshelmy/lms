@@ -18,7 +18,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { Role } from '../../core/interfaces/Role';
 import { Group, GroupSummary, seatsOverBy, toGroupOptions } from '../../core/interfaces/Group';
 import { latestRequest } from '../../core/utils/latest-request';
-import { StudentMembership, User } from '../../core/interfaces/User';
+import { FamilyAccessStatus, StudentMembership, User } from '../../core/interfaces/User';
 import { SelectModule } from 'primeng/select';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../core/utils/sort.utils';
@@ -80,6 +80,19 @@ export class StudentsComponent implements OnInit {
   groupFilter = signal<string>('All');
   riskFilter = signal<'All' | 'At-Risk' | 'Low-Risk'>('All');
   renewalFilter = signal<'All' | 'Needed' | 'Handled'>('All');
+  /** Where each family is on the way into the app. */
+  familyFilter = signal<'All' | FamilyAccessStatus>('All');
+
+  readonly familyCounts = computed(() => {
+    const counts: Record<FamilyAccessStatus, number> = {
+      NotInvited: 0,
+      Invited: 0,
+      InviteExpired: 0,
+      Active: 0,
+    };
+    for (const s of this.students()) counts[s.familyAccess ?? 'NotInvited']++;
+    return counts;
+  });
   savingRenewalFor = signal<number | null>(null);
 
   // Persistent Selected Student IDs across searches and filters
@@ -98,7 +111,6 @@ export class StudentsComponent implements OnInit {
   formName = signal('');
   formEmail = signal('');
   formPhone = signal('');
-  formPassword = signal('');
   formGroupId = signal<number>(0);
 
   // Sorting state
@@ -230,6 +242,7 @@ export class StudentsComponent implements OnInit {
     const gFilter = this.groupFilter();
     const rFilter = this.riskFilter();
     const renewal = this.renewalFilter();
+    const family = this.familyFilter();
 
     const list = this.students().filter((s) => {
       const places = s.groups ?? [];
@@ -254,6 +267,7 @@ export class StudentsComponent implements OnInit {
         !q ||
         s.name.toLowerCase().includes(q) ||
         (s.email && s.email.toLowerCase().includes(q)) ||
+        (s.studentCode && s.studentCode.toLowerCase().includes(q)) ||
         places.some((g) => g.groupName.toLowerCase().includes(q));
 
       let matchesRenewal = true;
@@ -263,7 +277,9 @@ export class StudentsComponent implements OnInit {
         matchesRenewal = !!s.renewalDue && !!s.renewalHandled;
       }
 
-      return matchesGroup && matchesRisk && matchesRenewal && matchesSearch;
+      const matchesFamily = family === 'All' || (s.familyAccess ?? 'NotInvited') === family;
+
+      return matchesGroup && matchesRisk && matchesRenewal && matchesFamily && matchesSearch;
     });
 
     const col = this.sortColumn();
@@ -523,7 +539,6 @@ export class StudentsComponent implements OnInit {
     this.formName.set('');
     this.formEmail.set('');
     this.formPhone.set('');
-    this.formPassword.set('');
     this.formGroupId.set(0);
     this.chooseGroup(0);
     this.showStudentModal.set(true);
@@ -534,7 +549,6 @@ export class StudentsComponent implements OnInit {
     this.formName.set(student.name);
     this.formEmail.set(student.email || '');
     this.formPhone.set(student.phone || '');
-    this.formPassword.set('');
     // Blank, because picking one here adds a place rather than replacing
     // whatever they already hold. Leaving a group is its own action.
     this.formGroupId.set(0);
@@ -557,7 +571,6 @@ export class StudentsComponent implements OnInit {
     const name = this.formName().trim();
     const email = this.formEmail().trim();
     const phone = this.formPhone().trim();
-    const password = this.formPassword().trim();
     const groupId = this.formGroupId() || undefined;
 
     if (!name) {
@@ -565,13 +578,9 @@ export class StudentsComponent implements OnInit {
       return;
     }
 
-    // Every new student used to be given the same password, "pass2word",
-    // because the form never asked for one -- so anyone who knew it could sign
-    // in as any student created here. Asked for now, as for instructors.
-    if (!this.editingStudent() && !password) {
-      this.notify.showWarn('Set a password for the student to sign in with.');
-      return;
-    }
+    // No password here. Every new student used to be given "pass2word", and
+    // then one typed by staff; now the family chooses its own from an invite
+    // link, and the account cannot sign in until they have.
 
     this.saving.set(true);
 
@@ -585,7 +594,6 @@ export class StudentsComponent implements OnInit {
           email: email || null,
           phone: phone || null,
           role: Role.Student,
-          password: password || undefined,
           groupId: groupId || undefined,
         })
         .subscribe({
@@ -609,7 +617,6 @@ export class StudentsComponent implements OnInit {
           name,
           email: dummyEmail,
           phone: phone || undefined,
-          password,
           role: Role.Student,
           groupId: groupId || undefined,
         })

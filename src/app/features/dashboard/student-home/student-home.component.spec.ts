@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/services/auth.service';
 import { LmsService } from '../../../core/services/lms.service';
 import { StudentHomeComponent } from './student-home.component';
+import { Role } from '../../../core/interfaces/Role';
 
 describe('StudentHomeComponent when a load fails', () => {
   function render(lms: Record<string, unknown>) {
@@ -48,5 +49,52 @@ describe('StudentHomeComponent when a load fails', () => {
     });
 
     expect(el.textContent).toContain('Your last class could not be loaded');
+  });
+});
+
+describe('StudentHomeComponent for a family', () => {
+  function render(lms: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: LmsService,
+          useValue: {
+            getMyStudentRecord: () => of({ id: 4, name: 'Laila', groupHistory: [] }),
+            getStudentSessionSummaries: () => of([]),
+            getMyCertificates: () => of([]),
+            ...lms,
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            getUserId: () => 4,
+            currentUser: () => ({ id: 4, name: 'Laila', role: Role.Student }),
+            isLoggedIn: () => true,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(StudentHomeComponent);
+    fixture.detectChanges();
+    return { el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the newest released report', () => {
+    const { el } = render({
+      getMyReports: () =>
+        of([{ id: 3, month: '2026-11-01', groupName: 'PY-104', releasedAt: '2026-12-02' }]),
+    });
+
+    expect(el.textContent).toContain('November 2026');
+    expect(el.querySelector('a[href="/my-reports"]')).not.toBeNull();
+  });
+
+  it('claims nothing about reports when they could not be loaded', () => {
+    const { el } = render({ getMyReports: () => throwError(() => new Error('down')) });
+
+    expect(el.textContent).not.toContain('No report yet');
+    expect(el.textContent).not.toContain('Monthly report');
   });
 });

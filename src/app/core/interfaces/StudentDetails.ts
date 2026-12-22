@@ -1,9 +1,17 @@
+import { FamilyAccessStatus } from './User';
+
 export interface StudentDetails {
   id: number;
   name: string;
   email?: string;
   phone?: string;
   createdAt: string;
+  /** The code the family signs in with, such as MV-48213. */
+  studentCode?: string | null;
+  familyAccess?: FamilyAccessStatus | null;
+  invitedAt?: string | null;
+  inviteExpiresAt?: string | null;
+  activatedAt?: string | null;
   /**
    * Every group they have been in, newest first. The ones they are in now are
    * those with no `leftAt` -- there may be more than one, since a child can be

@@ -94,6 +94,26 @@
         <a routerLink="/my-learning" class="panel__link">See your full record</a>
       }
     </section>
+
+    <!-- The monthly report from the school, which families wait for. -->
+    @if (reportsKnown()) {
+      <section class="panel">
+        <h2 class="panel__title">
+          <i class="pi pi-file-pdf"></i>
+          Monthly report
+        </h2>
+        @if (latestReport(); as report) {
+          <p class="panel__line">
+            <strong>{{ monthName(report.month) }}</strong> · {{ report.groupName }}
+          </p>
+          <a routerLink="/my-reports" class="panel__link">Read and download your reports</a>
+        } @else {
+          <p class="panel__line panel__line--quiet">
+            No report yet. When the school sends one, it will be here.
+          </p>
+        }
+      </section>
+    }
   </div>
 
   <!-- What we did last time, in the words written for home. -->
@@ -132,8 +152,24 @@
     <a routerLink="/my-learning" class="link">
       <i class="pi pi-graduation-cap"></i>
       <span class="link__label">Your learning</span>
-      <span class="link__sub">Progress, attendance and certificates</span>
+      <span class="link__sub">
+        Progress, attendance and
+        {{
+          certificateCount() === 1
+            ? 'your certificate'
+            : certificateCount()
+              ? certificateCount() + ' certificates'
+              : 'certificates'
+        }}
+      </span>
     </a>
+    @if (reportsKnown()) {
+      <a routerLink="/my-reports" class="link">
+        <i class="pi pi-file-pdf"></i>
+        <span class="link__label">Your reports</span>
+        <span class="link__sub">Monthly reports from the school</span>
+      </a>
+    }
     <a routerLink="/courses" class="link">
       <i class="pi pi-book"></i>
       <span class="link__label">Courses</span>

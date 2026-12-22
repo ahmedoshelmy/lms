@@ -19,7 +19,10 @@ import { StudentSessionSummary } from '../../../core/interfaces/SessionSyllabus'
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import { sessionsTaught } from '../../../core/utils/course-progress.utils';
 import { isCancelledStatus } from '../../../core/utils/session-slots.utils';
-import { displayDate } from '../../../core/utils/date.utils';
+import { displayDate, fromIsoDate } from '../../../core/utils/date.utils';
+import { LmsService } from '../../../core/services/lms.service';
+import { FamilyReportSummary } from '../../../core/interfaces/Family';
+import { Role } from '../../../core/interfaces/Role';
 
 /**
  * What a student lands on.
@@ -43,6 +46,14 @@ export class StudentHomeComponent implements OnInit {
 
   private auth = inject(AuthService);
   private records = inject(StudentRecordService);
+  private lms = inject(LmsService);
+
+  /** The newest report the school has released, once known. */
+  readonly latestReport = signal<FamilyReportSummary | null>(null);
+  /** Whether the reports list came back; until it does, nothing is claimed about it. */
+  readonly reportsKnown = signal(false);
+  /** Certificates the school has issued. */
+  readonly certificateCount = signal(0);
 
   readonly loading = signal(true);
   readonly record = signal<StudentDetails | null>(null);
@@ -140,6 +151,32 @@ export class StudentHomeComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     this.loadSummaries();
+    this.loadFamilyExtras();
+  }
+
+  /**
+   * The newest report and the certificates. Both are answered by the token
+   * for a student only. A failure leaves the panel off rather than saying
+   * there is nothing: the reports page has its own retry.
+   */
+  loadFamilyExtras(): void {
+    if (this.auth.currentUser()?.role !== Role.Student) return;
+    this.lms.getMyReports().subscribe({
+      next: (reports) => {
+        this.latestReport.set(reports[0] ?? null);
+        this.reportsKnown.set(true);
+      },
+      error: () => this.reportsKnown.set(false),
+    });
+    this.lms.getMyCertificates().subscribe({
+      next: (certificates) => this.certificateCount.set(certificates.length),
+      error: () => this.certificateCount.set(0),
+    });
+  }
+
+  monthName(month: string): string {
+    const date = fromIsoDate(month);
+    return date ? date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : month;
   }
 
   load(): void {

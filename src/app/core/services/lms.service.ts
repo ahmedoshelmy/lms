@@ -5,11 +5,14 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable, BehaviorSubject, map } from 'rxjs';
 import {
   CreateUserPayload,
+  FamilyInvite,
   NewStudentRow,
   StudentsCreated,
   UpdateUserPayload,
   User,
 } from '../interfaces/User';
+import { FamilyCertificate, FamilyReportSummary } from '../interfaces/Family';
+import type { IssueCertificatePayload } from '../utils/certificate-record.utils';
 import { StudentDetails } from '../interfaces/StudentDetails';
 import { InstructorDetails, InstructorStats } from '../interfaces/InstructorDetails';
 import { AttendanceSummaryDto, RegisterComplianceReport } from '../interfaces/Attendance';
@@ -227,6 +230,14 @@ export class LmsService {
    * the same request, so a move cannot stop half-way; answers with the group
    * they joined.
    */
+  /**
+   * A one-time link for a child's family to set their password. A new one
+   * replaces any link still out.
+   */
+  inviteFamily(studentId: number): Observable<FamilyInvite> {
+    return this.http.post<FamilyInvite>(`${this.getApiUrl()}/students/${studentId}/invite`, {});
+  }
+
   moveStudentsToGroup(
     groupId: number,
     studentIds: number[],
@@ -270,6 +281,31 @@ export class LmsService {
    */
   getMyStudentRecord(): Observable<StudentDetails> {
     return this.http.get<StudentDetails>(`${this.getApiUrl()}/students/me`);
+  }
+
+  // ── For the family (scoped by the token, never by an id) ──────────────────
+
+  /** The child's released monthly reports, newest first. */
+  getMyReports(): Observable<FamilyReportSummary[]> {
+    return this.http.get<FamilyReportSummary[]>(`${this.getApiUrl()}/me/reports`);
+  }
+
+  /** One released report, as it went to the family. */
+  getMyReport(id: number): Observable<MonthlyEvaluation> {
+    return this.http.get<MonthlyEvaluation>(`${this.getApiUrl()}/me/reports/${id}`);
+  }
+
+  /**
+   * Records certificates as they are printed, so the family sees them. Printing
+   * one again updates its record rather than adding another.
+   */
+  recordCertificates(certificates: IssueCertificatePayload[]): Observable<unknown> {
+    return this.http.post(`${this.getApiUrl()}/certificates`, { certificates });
+  }
+
+  /** The certificates the school has issued this child. */
+  getMyCertificates(): Observable<FamilyCertificate[]> {
+    return this.http.get<FamilyCertificate[]>(`${this.getApiUrl()}/me/certificates`);
   }
 
   getStudentDetails(id: number): Observable<StudentDetails> {

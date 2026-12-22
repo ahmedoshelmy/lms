@@ -23,7 +23,7 @@ test.describe('Signing in', () => {
     });
     await page.goto('/login');
 
-    await page.getByLabel('Email').fill('admin@example.test');
+    await page.getByLabel('Student code or email').fill('admin@example.test');
     await page.getByLabel('Password').fill('a-password');
     await page.getByRole('button', { name: /sign in/i }).click();
 
@@ -41,10 +41,10 @@ test.describe('Signing in', () => {
 
     // Nothing typed: the focus goes to the first field to fix.
     await page.getByRole('button', { name: /sign in/i }).click();
-    await expect(page.getByLabel('Email')).toBeFocused();
-    await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('Student code or email')).toBeFocused();
+    await expect(page.getByLabel('Student code or email')).toHaveAttribute('aria-invalid', 'true');
 
-    await page.getByLabel('Email').fill('admin@example.test');
+    await page.getByLabel('Student code or email').fill('admin@example.test');
     await page.getByLabel('Password').fill('wrong');
     await page.getByRole('button', { name: /sign in/i }).click();
     await expect(

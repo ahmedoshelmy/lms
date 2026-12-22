@@ -15,6 +15,15 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((c) => c.LoginComponent),
   },
 
+  // A family's invite link. Open to anybody: the link itself is the key, and
+  // somebody already signed in on the phone may be setting up a child's account.
+  {
+    path: 'activate',
+    title: 'Set up your account',
+    loadComponent: () =>
+      import('./features/auth/activate/activate.component').then((c) => c.ActivateComponent),
+  },
+
   // ── Authenticated shell (sidebar + layout) ────────────────────────────────
   {
     path: '',
@@ -79,6 +88,14 @@ export const routes: Routes = [
         data: { roles: getRolesForPath('my-learning') },
         loadComponent: () =>
           import('./features/my-learning/my-learning.component').then((c) => c.MyLearningComponent),
+      },
+      {
+        path: 'my-reports',
+        title: 'My reports',
+        canActivate: [roleGuard],
+        data: { roles: getRolesForPath('my-reports') },
+        loadComponent: () =>
+          import('./features/my-reports/my-reports.component').then((c) => c.MyReportsComponent),
       },
       {
         path: 'groups',

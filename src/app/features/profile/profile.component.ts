@@ -3,19 +3,18 @@ import { AuthService } from '../../core/services/auth.service';
 import { Role, ROLE_LABELS } from '../../core/interfaces/Role';
 import { PushToggleComponent } from '../../shared/components/push-toggle/push-toggle.component';
 import { initials } from '../../core/utils/initials.utils';
+import { ChangePasswordComponent } from './change-password.component';
 
 /**
- * The signed-in account, read-only.
- *
- * Editing comes back once the server has endpoints for it. Until then nothing
- * here offers a change it cannot make: the password form that used to sit here
- * reported success without ever reaching the server.
+ * The signed-in account. Name and email are changed by an administrator;
+ * the password is changed here, against the server (B-4). The form that used
+ * to sit here reported success without ever reaching the server.
  */
 @Component({
   selector: 'app-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [PushToggleComponent],
+  imports: [PushToggleComponent, ChangePasswordComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })

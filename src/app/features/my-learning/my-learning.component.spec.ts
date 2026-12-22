@@ -8,6 +8,7 @@ import { CertificatePdfService } from '../../core/services/certificate-pdf.servi
 import { LmsService } from '../../core/services/lms.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { MyLearningComponent } from './my-learning.component';
+import { Role } from '../../core/interfaces/Role';
 
 const course = (id: number, title: string) => ({
   groupCourseId: id,
@@ -76,7 +77,7 @@ describe('MyLearningComponent for a student in two groups', () => {
     );
   });
 
-  it("puts the course's own group on its certificate, not the first group", async () => {
+  function renderWithCertificates(issued: unknown[]) {
     TestBed.resetTestingModule();
     const save = vi.fn<(certificates: Certificate[]) => Promise<void>>(() => Promise.resolve());
     TestBed.configureTestingModule({
@@ -86,11 +87,16 @@ describe('MyLearningComponent for a student in two groups', () => {
           useValue: {
             getMyStudentRecord: () => of({ ...RECORD, id: 4, name: 'Laila', email: 'l@x' }),
             getStudentSessionSummaries: () => of([]),
+            getMyCertificates: () => of(issued),
           },
         },
         {
           provide: AuthService,
-          useValue: { getUserId: () => 4, currentUser: () => null, isLoggedIn: () => true },
+          useValue: {
+            getUserId: () => 4,
+            currentUser: () => ({ id: 4, role: Role.Student }),
+            isLoggedIn: () => true,
+          },
         },
         { provide: NotificationService, useValue: { showSuccess: () => {}, showError: () => {} } },
         { provide: CertificatePdfService, useValue: { save } },
@@ -98,15 +104,54 @@ describe('MyLearningComponent for a student in two groups', () => {
     });
     const page = TestBed.createComponent(MyLearningComponent);
     page.detectChanges();
+    return { page, save };
+  }
 
-    const robotics = page.componentInstance.courses()[1];
-    page.componentInstance.downloadCertificate({ ...robotics, earned: true });
+  const ISSUED = {
+    id: 9,
+    serial: 'MV-RB-L2-G2-S4-AB12',
+    groupId: 2,
+    studentName: 'Laila Hassan',
+    courseTitle: 'Robotics L2',
+    topic: 'Robotics',
+    level: '2',
+    instructorName: 'Ali',
+    completedOn: '2026-12-10',
+    durationWeeks: 6,
+    issuedAt: '2026-12-20T10:00:00Z',
+  };
+
+  it("downloads the certificate the school issued for the course's own group", async () => {
+    const { page, save } = renderWithCertificates([ISSUED]);
+
+    const [python, robotics] = page.componentInstance.courses();
+    expect(python.issued).toBeNull();
+    expect(robotics.issued?.id).toBe(9);
+
+    page.componentInstance.downloadCertificate(robotics.issued!, robotics.groupName);
     await Promise.resolve();
 
     const [certificate] = save.mock.calls[0][0];
-    expect(certificate.groupId).toBe(2);
+    expect(certificate.serial).toBe('MV-RB-L2-G2-S4-AB12');
+    expect(certificate.studentName).toBe('Laila Hassan');
     expect(certificate.groupName).toBe('Robotics L2 – Mon');
-    expect(certificate.key).toBe('2-21');
+  });
+
+  it('offers no download for a certificate the school has not issued', () => {
+    const { page } = renderWithCertificates([]);
+    page.componentInstance.tab.set('progress');
+    page.detectChanges();
+
+    const el = page.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Download your certificate');
+  });
+
+  it('lists an issued certificate from a group they have left', () => {
+    const { page } = renderWithCertificates([
+      { ...ISSUED, id: 10, groupId: 3, courseTitle: 'Scratch' },
+    ]);
+
+    expect(page.componentInstance.otherCertificates().map((c) => c.id)).toEqual([10]);
   });
 });
 

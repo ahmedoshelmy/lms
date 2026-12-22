@@ -17,18 +17,18 @@ import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificatePdfService } from '../../../core/services/certificate-pdf.service';
 import {
   CERTIFICATE_ATTENDANCE_THRESHOLD,
+  CERTIFICATE_SUPERVISOR_NAME,
   Certificate,
   CertificateCandidate,
   CertificateCourseOption,
   CertificateStudentRef,
 } from '../../../core/interfaces/Certificate';
 import { User } from '../../../core/interfaces/User';
+import { LmsService } from '../../../core/services/lms.service';
+import { toIssuePayload } from '../../../core/utils/certificate-record.utils';
+import { firstValueFrom } from 'rxjs';
 
-/**
- * Fixed name on the supervisor signature line, matching the original template.
- * The academy branding itself lives in the background artwork, not in markup.
- */
-export const CERTIFICATE_SUPERVISOR_NAME = 'Mahmoud Khalaf';
+export { CERTIFICATE_SUPERVISOR_NAME };
 
 /** Fields the user can change on a single certificate before saving. */
 interface CertificateOverride {
@@ -63,6 +63,7 @@ export class CertificateDialogComponent {
   private readonly auth = inject(AuthService);
   private readonly certificateService = inject(CertificateService);
   private readonly pdfService = inject(CertificatePdfService);
+  private readonly lms = inject(LmsService);
 
   readonly visible = model<boolean>(false);
   /** Candidates derived from actual enrolments. */
@@ -382,7 +383,16 @@ export class CertificateDialogComponent {
     this.saving.set(true);
     this.savingProgress.set('');
     try {
-      await this.pdfService.save(this.certificates(), (done, total) => {
+      // Recorded first: a certificate the family cannot see, or one nobody can
+      // look up later, should not be handed out. A refusal stops here, and the
+      // error is shown by the interceptor.
+      const certificates = this.certificates();
+      try {
+        await firstValueFrom(this.lms.recordCertificates(certificates.map(toIssuePayload)));
+      } catch {
+        return;
+      }
+      await this.pdfService.save(certificates, (done, total) => {
         this.savingProgress.set(total > 1 ? `${done} of ${total}` : '');
       });
     } finally {

@@ -12,12 +12,11 @@ import { LoadErrorComponent } from '../../shared/components/load-error/load-erro
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { CertificatePdfService } from '../../core/services/certificate-pdf.service';
-import { Certificate } from '../../core/interfaces/Certificate';
-import {
-  buildCertificateSerial,
-  computeDurationWeeks,
-  evaluateCertificateEligibility,
-} from '../../core/utils/certificate.utils';
+import { evaluateCertificateEligibility } from '../../core/utils/certificate.utils';
+import { fromIssuedCertificate } from '../../core/utils/certificate-record.utils';
+import { FamilyCertificate } from '../../core/interfaces/Family';
+import { LmsService } from '../../core/services/lms.service';
+import { Role } from '../../core/interfaces/Role';
 import {
   StudentAttendanceRecord,
   StudentCourse,
@@ -41,19 +40,22 @@ interface CourseRow {
   done: number;
   percent: number;
   attendanceRate: number;
-  /** Whether the certificate can be taken now, and why not when it cannot. */
+  /** Whether the rules say it is earned, and why not when they do not. */
   earned: boolean;
   blockedBy: string[];
+  /** The certificate the school issued for this course, if it has. */
+  issued: FamilyCertificate | null;
 }
+
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * Everything a student has done, in one place: how far through the course they
  * are, whether they have been turning up, and what each class covered.
  *
  * All of it is read-only and scoped by the token, never by an id in the URL.
- * The certificate is built here in the browser from the same rules staff use,
- * so a student can take a copy of one they have earned without an admin having
- * to print it for them.
+ * A certificate is offered once the school has issued it, exactly as the school
+ * printed it; until then the page says what is still to come.
  */
 @Component({
   selector: 'app-my-learning',
@@ -68,6 +70,7 @@ export class MyLearningComponent implements OnInit {
   private records = inject(StudentRecordService);
   private notify = inject(NotificationService);
   private pdf = inject(CertificatePdfService);
+  private lms = inject(LmsService);
 
   readonly tab = signal<Tab>('progress');
   readonly loading = signal(true);
@@ -75,6 +78,8 @@ export class MyLearningComponent implements OnInit {
 
   readonly record = signal<StudentDetails | null>(null);
   readonly summaries = signal<StudentSessionSummary[]>([]);
+  /** The certificates the school has issued, from `GET /me/certificates`. */
+  readonly issued = signal<FamilyCertificate[]>([]);
 
   /** The groups they are in now: a child may be learning two things at once. */
   readonly groups = computed(() => (this.record()?.groupHistory ?? []).filter((g) => !g.leftAt));
@@ -112,6 +117,10 @@ export class MyLearningComponent implements OnInit {
         );
 
         const done = sessionsTaught(course);
+        const issued =
+          this.issued().find(
+            (c) => c.groupId === group.groupId && sameText(c.courseTitle, course.title)
+          ) ?? null;
 
         return {
           course,
@@ -125,9 +134,20 @@ export class MyLearningComponent implements OnInit {
           attendanceRate: eligibility.attendanceRate,
           earned: eligibility.eligible,
           blockedBy: eligibility.reasons,
+          issued,
         };
       })
     );
+  });
+
+  /** Issued certificates for courses not on the page: an old group's, or one added by hand. */
+  readonly otherCertificates = computed(() => {
+    const shown = new Set(
+      this.courses()
+        .map((row) => row.issued?.id)
+        .filter((id): id is number => id !== undefined)
+    );
+    return this.issued().filter((c) => !shown.has(c.id));
   });
 
   // ── Attendance ───────────────────────────────────────────────────────────
@@ -176,6 +196,20 @@ export class MyLearningComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     this.loadSummaries();
+    this.loadCertificates();
+  }
+
+  /**
+   * Only a student has certificates to be given: the server answers by the
+   * token, and an admin looking at this page has none of their own.
+   */
+  loadCertificates(): void {
+    if (this.auth.currentUser()?.role !== Role.Student) return;
+    this.lms.getMyCertificates().subscribe({
+      next: (certificates) => this.issued.set(certificates ?? []),
+      // Not fatal: the courses still show, and the button simply waits.
+      error: () => this.issued.set([]),
+    });
   }
 
   load(): void {
@@ -208,68 +242,12 @@ export class MyLearningComponent implements OnInit {
     });
   }
 
-  /**
-   * Builds the certificate and downloads it.
-   *
-   * Nothing is bypassed here: a student may only take one they have actually
-   * earned. Where a cohort predates the system and legitimately fails a check,
-   * that stays an operations decision made from the student's record.
-   */
-  downloadCertificate(row: CourseRow): void {
-    const record = this.record();
-    // The row's own group, not the first one: a child in two groups used to get
-    // the second course's certificate with the first group's name and serial.
-    const group = row.group;
-    if (!record || !row.earned) return;
-
-    const level = Number(row.course.level) || row.course.level;
-
-    // Eight sessions once a week is eight weeks; twice a week is four. The
-    // group's weekly slots are the only thing that says which.
-    const weeks = computeDurationWeeks(row.course.totalSessions, group.sessionsPerWeek);
-
-    const certificate: Certificate = {
-      key: `${group.groupId}-${row.course.groupCourseId}`,
-      serial: buildCertificateSerial({
-        studentId: record.id,
-        groupId: group.groupId,
-        courseTitle: row.course.title,
-        topic: row.course.topic,
-        level,
-      }),
-      studentId: record.id,
-      studentName: record.name,
-      studentEmail: record.email,
-      manual: false,
-      groupId: group.groupId,
-      groupName: group.groupName,
-      courseTitle: row.course.title,
-      topic: row.course.topic,
-      level,
-      instructorName: row.instructorName,
-      completedAt: row.course.completedAt,
-      durationWeeks: weeks,
-      eligibility: {
-        eligible: true,
-        failedChecks: [],
-        reasons: [],
-        courseCompleted: true,
-        attendanceRate: row.attendanceRate,
-        attendedSessions: 0,
-        recordedSessions: 0,
-        courseTotalSessions: row.course.totalSessions,
-      },
-      issuedAt: new Date().toISOString(),
-      issuedBy: record.name,
-      printedDate: row.course.completedAt ?? new Date().toISOString(),
-      printedDurationWeeks: weeks,
-      supervisorName: 'Course Supervisor',
-      bypassedChecks: [],
-    };
-
+  /** Downloads a certificate the school issued, as the school printed it. */
+  downloadCertificate(certificate: FamilyCertificate, groupName = ''): void {
+    if (this.saving()) return;
     this.saving.set(true);
     this.pdf
-      .save([certificate])
+      .save([fromIssuedCertificate(certificate, groupName)])
       .then(() => this.notify.showSuccess('Your certificate has been downloaded.'))
       .catch(() => this.notify.showError('The certificate could not be built.'))
       .finally(() => this.saving.set(false));

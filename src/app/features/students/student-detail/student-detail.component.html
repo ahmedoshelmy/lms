@@ -175,6 +175,11 @@
       </div>
     </div>
 
+    <!-- The family's way in: their code, how far they have got, and the link. -->
+    @if (isAdmin()) {
+      <app-family-access-card class="mb-8" [student]="student()!" (invited)="onInvited($event)" />
+    }
+
     <!-- Navigation Tabs -->
     <div
       class="flex items-center gap-2 mb-6 border-b border-[var(--color-border)] pb-2 overflow-x-auto"
@@ -640,22 +645,6 @@
         [ngModel]="formPhone()"
         (ngModelChange)="formPhone.set($event)"
         placeholder="e.g. +20 123 456 7890"
-        class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-      />
-    </div>
-
-    <div>
-      <label
-        for="student-detail-password"
-        class="block text-xs font-semibold text-[var(--color-text-primary)] mb-1"
-        >New Password (leave blank to keep current)</label
-      >
-      <input
-        id="student-detail-password"
-        type="password"
-        [ngModel]="formPassword()"
-        (ngModelChange)="formPassword.set($event)"
-        placeholder="••••••••"
         class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
       />
     </div>

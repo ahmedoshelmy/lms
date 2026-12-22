@@ -1,5 +1,18 @@
 import { Role } from './Role';
 
+export type FamilyAccessStatus = 'NotInvited' | 'Invited' | 'InviteExpired' | 'Active';
+
+/** A one-time link for a family to set their password, from `POST students/{id}/invite`. */
+export interface FamilyInvite {
+  token: string;
+  studentCode: string;
+  studentName: string;
+  phone?: string | null;
+  expiresAt: string;
+  /** The family had a password already: this link replaces it. */
+  replacesPassword: boolean;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -7,6 +20,18 @@ export interface User {
   phone?: string;
   role: Role;
   accessToken?: string;
+
+  /** Students only: the code the family signs in with, such as MV-48213. */
+  studentCode?: string | null;
+
+  /**
+   * Students only: how far the family's account has got -- NotInvited,
+   * Invited, InviteExpired or Active.
+   */
+  familyAccess?: FamilyAccessStatus | null;
+  invitedAt?: string | null;
+  inviteExpiresAt?: string | null;
+  activatedAt?: string | null;
 
   /**
    * Students only: every group they are in now. A child may be learning two
@@ -72,7 +97,8 @@ export interface CreateUserPayload {
   name: string;
   email?: string;
   phone?: string;
-  password: string;
+  /** Staff only. A student has none until the family sets one from an invite. */
+  password?: string;
   role: Role;
   /** Students only: a group to put them in. */
   groupId?: number;

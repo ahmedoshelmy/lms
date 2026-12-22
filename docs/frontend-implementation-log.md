@@ -2645,3 +2645,50 @@ On the `next` branch, from [next-plan.md](next-plan.md).
   (+ spec); `core/services/lms.service.ts` (`moveStudentsToGroup`).
 - **Validation:** 91 files / 583 unit tests pass (3 new); format clean; lint 0 errors,
   15 warnings (unchanged); production build passes, initial total 589.12 kB.
+
+## Next, Phase 1: the family way in (22 December 2026)
+
+On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `next` at
+`AddFamilyAccess` and `AddIssuedCertificates` or later.
+
+- **Sign-in by student code.** The sign-in field is "Student code or email". A family types the
+  child's code (`MV-48213`, with or without the prefix, dashes or spaces); staff keep their
+  email. A student account cannot sign in until the family has set a password from an invite,
+  which ends the shared `pass2word` (B-9).
+- **Invites.** The student's page has a **Family access** card: the code, where the family is
+  (not invited, invite sent, link expired, using the app), and **Invite family** / **Send a new
+  link**. The link (`/activate#token`, built from the address the app is open at) comes with
+  **Copy link**, **Copy message** and **Open in WhatsApp** (the number on record, read as +20
+  when typed locally). Sending a new link to a family already in the app asks first. The
+  Students list filters by family access and finds a child by code.
+- **`/activate`.** Reads the token from after `#`, takes it off the address, shows the child's
+  first name and code, and sets the password with the server's rules (8 characters or more, not
+  `pass2word`, not the code). It then signs the family in.
+- **No staff-typed passwords for students.** The student forms no longer have a password field;
+  the server refuses one for a student and creates students without a password.
+- **Change password (B-4)** on the profile page, for everyone. The server signs the device in
+  afresh. A student's profile shows the student code instead of the user id.
+- **My reports** (`/my-reports`, students only): the child's released monthly reports, each
+  downloadable as the same PDF operations sees. Releasing a report now notifies the family too.
+- **Certificates recorded (B-3, W-07).** The certificate dialog records each certificate on the
+  server before it makes the PDF, and makes none if the server refuses. A family sees only
+  certificates the school issued, drawn as the school printed them (same name, date and serial);
+  My learning says "will be here once the school issues it" for one that is earned but not yet
+  issued, and lists issued ones from groups the child has left.
+- **Family home:** the newest report and the number of certificates.
+- **Bug fixed on the way:** the student page's record had no phone number, so saving the edit
+  form from that page sent the phone back empty and wiped it. The server now includes it.
+- **Scoping audit (backend):** `StudentReachTests` lists every endpoint a student's token can
+  reach, each read for what it returns; a new one fails the test until it is reviewed.
+- **Files:** `features/auth/activate/*`, `features/auth/login/*`, `features/profile/*`
+  (`change-password.component`), `features/my-reports/*`,
+  `features/students/student-detail/family-access-card.component.*`,
+  `features/students/{students,student-detail/student-detail}.component.*`,
+  `features/my-learning/*`, `features/dashboard/student-home/*`,
+  `shared/components/certificate-dialog/*`, `core/utils/{student-code,family-invite,certificate-record}.utils.ts`,
+  `core/interfaces/{Family,Login,User,StudentDetails,Certificate}.ts`,
+  `core/services/{auth,lms}.service.ts`, `core/config/app-navigation.config.ts`, `app.routes.ts`,
+  `e2e/{login,pages}.spec.ts`, `e2e/support/fixtures.ts`.
+- **Validation:** 99 files / 613 unit tests pass; format clean; lint 0 errors, 15 warnings
+  (unchanged); production build passes, initial total 590.00 kB; e2e passes, now with the
+  student's home, My learning, My reports and the invite page under axe.

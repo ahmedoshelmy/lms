@@ -10,7 +10,8 @@ import { StudentsComponent } from './students.component';
 /**
  * Every student created here used to be given the password "pass2word",
  * because the form never asked for one. Anyone who knew it could sign in as
- * any of them.
+ * any of them. Now no password is set here at all: the family chooses one
+ * from an invite link.
  */
 describe('StudentsComponent creating a student', () => {
   let lms: {
@@ -44,23 +45,14 @@ describe('StudentsComponent creating a student', () => {
     return component;
   }
 
-  it('refuses to create a student without a password', () => {
+  it('creates a student with no password, for the family to choose one', () => {
     const component = openNewStudentForm();
-
-    component.saveStudent();
-
-    expect(lms.createUser).not.toHaveBeenCalled();
-    expect(notify.showWarn).toHaveBeenCalled();
-  });
-
-  it('sends the password that was typed, never a default', () => {
-    const component = openNewStudentForm();
-    component.formPassword.set('a-real-secret');
 
     component.saveStudent();
 
     expect(lms.createUser).toHaveBeenCalledTimes(1);
-    expect(lms.createUser.mock.calls[0][0].password).toBe('a-real-secret');
+    expect(lms.createUser.mock.calls[0][0]).not.toHaveProperty('password');
+    expect(notify.showWarn).not.toHaveBeenCalled();
   });
 
   it('deletes only the selected students the filters show, and keeps failures selected', () => {

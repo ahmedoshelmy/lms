@@ -39,13 +39,23 @@
       <div
         class="flex items-center gap-3 flex-wrap border-t md:border-t-0 md:border-l border-[var(--color-border)] pt-4 md:pt-0 md:pl-6"
       >
-        <div class="stat-chip">
-          <i class="pi pi-id-card text-[var(--color-secondary)]" aria-hidden="true"></i>
-          <div>
-            <span class="chip-title">User ID</span>
-            <span class="chip-value">{{ user()?.id }}</span>
+        @if (user()?.studentCode) {
+          <div class="stat-chip">
+            <i class="pi pi-key text-[var(--color-secondary)]" aria-hidden="true"></i>
+            <div>
+              <span class="chip-title">Student code</span>
+              <span class="chip-value">{{ user()?.studentCode }}</span>
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="stat-chip">
+            <i class="pi pi-id-card text-[var(--color-secondary)]" aria-hidden="true"></i>
+            <div>
+              <span class="chip-title">User ID</span>
+              <span class="chip-value">{{ user()?.id }}</span>
+            </div>
+          </div>
+        }
       </div>
     </div>
   </div>
@@ -98,12 +108,11 @@
       class="mt-6 pt-4 border-t border-[var(--color-border)] text-sm text-[var(--color-text-muted)] flex items-start gap-2"
     >
       <i class="pi pi-info-circle mt-0.5" aria-hidden="true"></i>
-      <span>
-        To change your name, email or password, ask an administrator. Changing them from this page
-        is not available yet.
-      </span>
+      <span> To change your name or email, ask an administrator. </span>
     </p>
   </section>
+
+  <app-change-password class="block mt-8" />
 
   <app-push-toggle class="block mt-8" />
 </div>

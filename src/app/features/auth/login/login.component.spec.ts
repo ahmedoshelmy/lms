@@ -32,8 +32,19 @@ describe('LoginComponent', () => {
     const email = el.querySelector<HTMLInputElement>('#email')!;
     expect(email.getAttribute('aria-invalid')).toBe('true');
     expect(email.getAttribute('aria-describedby')).toBe('email-error');
-    expect(el.querySelector('#email-error')?.textContent).toContain('valid email');
+    expect(el.querySelector('#email-error')?.textContent).toContain('student code');
     expect(document.activeElement).toBe(email);
+  });
+
+  it("signs a family in with the child's code, as typed", () => {
+    const login = vi.fn(() => of({ name: 'Mariam' }));
+    const { page } = render(login);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    page.form.setValue({ email: ' mv-48213 ', password: 'sunflower42' });
+
+    page.submit();
+
+    expect(login).toHaveBeenCalledWith({ email: 'mv-48213', password: 'sunflower42' });
   });
 
   it('reads out a failed sign-in as it appears', async () => {

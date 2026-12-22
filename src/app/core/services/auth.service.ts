@@ -5,7 +5,12 @@ import { Role, parseRole } from '../interfaces/Role';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { resolveApiUrl } from '../config/api-url';
-import { LoginRequest, LoginResponse } from '../interfaces/Login';
+import {
+  ChangePasswordRequest,
+  InviteCheck,
+  LoginRequest,
+  LoginResponse,
+} from '../interfaces/Login';
 import { User } from '../interfaces/User';
 import { canAccessPath } from '../config/app-navigation.config';
 
@@ -70,6 +75,34 @@ export class AuthService {
   login(payload: LoginRequest): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(`${resolveApiUrl()}/auth/login`, payload, { withCredentials: true })
+      .pipe(tap((user) => this.setStoredUser(user)));
+  }
+
+  /** Whose invite link this is. Fails when it has expired or been used. */
+  checkInvite(token: string): Observable<InviteCheck> {
+    return this.http.post<InviteCheck>(`${resolveApiUrl()}/auth/invite/check`, { token });
+  }
+
+  /** Sets the family's password from an invite link, and signs them in. */
+  activate(token: string, password: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(
+        `${resolveApiUrl()}/auth/activate`,
+        { token, password },
+        { withCredentials: true }
+      )
+      .pipe(tap((user) => this.setStoredUser(user)));
+  }
+
+  /**
+   * Changes the signed-in person's password. The server signs them in afresh,
+   * so the new session replaces the old one here too.
+   */
+  changePassword(payload: ChangePasswordRequest): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${resolveApiUrl()}/auth/change-password`, payload, {
+        withCredentials: true,
+      })
       .pipe(tap((user) => this.setStoredUser(user)));
   }
 
