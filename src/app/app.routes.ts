@@ -98,6 +98,14 @@ export const routes: Routes = [
           import('./features/check-in/check-in.component').then((c) => c.CheckInComponent),
       },
       {
+        path: 'payments',
+        title: 'Payments',
+        canActivate: [roleGuard],
+        data: { roles: getRolesForPath('payments') },
+        loadComponent: () =>
+          import('./features/payments/payments.component').then((c) => c.PaymentsComponent),
+      },
+      {
         path: 'punctuality',
         title: 'Punctuality',
         canActivate: [roleGuard],

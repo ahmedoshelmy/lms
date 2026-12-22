@@ -1,0 +1,342 @@
+.pay {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pay__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pay__title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pay__sub {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.pay__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  div {
+    min-width: 9rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 12px;
+    background: var(--color-surface-secondary);
+  }
+
+  dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+  }
+}
+
+.pay__owed {
+  color: var(--color-error-foreground) !important;
+}
+
+.pay__missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+  font-size: 0.85rem;
+}
+
+.pay__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pay__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.pay__item--cancelled {
+  opacity: 0.7;
+}
+
+.pay__item-title {
+  font-weight: 700;
+  color: var(--color-text-primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pay__muted {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.pay__actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.pay__chip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-info-background);
+  color: var(--color-info-foreground);
+}
+
+.pay__chip--Paid {
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
+}
+
+.pay__chip--PartPaid {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+
+.pay__chip--Overdue {
+  background: var(--color-error-background);
+  color: var(--color-error-foreground);
+}
+
+.pay__chip--Cancelled {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-muted);
+}
+
+.pay__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.pay__btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.pay__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pay__link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pay__link--muted {
+  color: var(--color-text-muted);
+}
+
+.pay__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pay__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.pay__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.pay__input {
+  min-height: 42px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.pay__error {
+  font-size: 0.8rem;
+  color: var(--color-error-foreground);
+}
+
+.pay__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.payments {
+  padding: 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  @media (min-width: 640px) {
+    padding: 1.5rem;
+  }
+}
+
+.payments__title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.payments__empty {
+  padding: 2rem;
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: 16px;
+  color: var(--color-text-muted);
+}
+
+.payments__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button {
+    min-height: 40px;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  button.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+}
+
+.payments__count {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-warning-solid);
+  color: var(--color-solid-content);
+  font-size: 0.72rem;
+}
+
+.payments__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.payments__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  color: var(--color-text-primary);
+
+  th {
+    text-align: left;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  a {
+    color: var(--color-secondary);
+    text-decoration: underline;
+  }
+}
+
+.payments__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  .pay__input {
+    width: 8.5rem;
+  }
+}

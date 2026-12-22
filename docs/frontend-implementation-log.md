@@ -2727,3 +2727,28 @@ On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `ne
   `features/sessions/session-detail/*`, `features/my-kpis/*`, `features/availability/*`,
   `core/config/app-navigation.config.ts`, `app.routes.ts`, `styles.css`, `testing/check-in-test-data.ts`,
   `e2e/pages.spec.ts`, `e2e/support/fixtures.ts`.
+
+## Next, Phase 3: the ledger (23 December 2026)
+
+On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `next` at
+`AddLedger` or later. Admins only: nobody else sees money.
+
+- **Payments** (`/payments`): **Overdue** (each level past its due date, longest first, with
+  the family's phone), **Not recorded** (children in running groups on a level with nothing
+  recorded), **Prices** (a price per topic and level, from a date; levels already sold keep
+  theirs) and **Settings** (days a family has to pay after a level starts, editable).
+- **A child's page** has a **Payments** card: what is owed and held as credit, each level with
+  its agreed price, discount (with reason and who gave it), due date and status, and every
+  payment. **Record payment** fills in the level still owing and what is left of it. **Add a
+  level** takes today's price, a discount with a reason, or an opening balance for a level
+  already under way. A payment is **reversed** with a reason, never edited; a level recorded by
+  mistake is **cancelled** with a reason. Both stay on the record.
+- **Receipts** as PDF (A5), numbered by the server; a reversed one prints as reversed.
+- Statuses and credit come from the server (`Ledger.Position`), so the card, the overdue list
+  and the evening message to admins ("1 family overdue") always agree.
+- **Files:** `features/payments/*`, `core/services/{ledger,receipt-pdf}.service.ts`,
+  `core/utils/{money.utils,receipt-pdf}.ts`, `core/interfaces/{Ledger,Notification}.ts`,
+  `features/students/student-detail/*`, `core/config/app-navigation.config.ts`,
+  `app.routes.ts`, `e2e/pages.spec.ts`, `e2e/support/fixtures.ts`.
+- **Not built yet** (proposed in next-plan.md): charging families for cancellations beyond
+  two per level, which waits on the owner agreeing how they are counted.

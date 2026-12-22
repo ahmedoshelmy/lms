@@ -25,7 +25,8 @@ export type NotificationKind =
   | 'RegisterUnexplained'
   | 'RegisterDayEnd'
   | 'ReportsDue'
-  | 'KpiReportSent';
+  | 'KpiReportSent'
+  | 'PaymentsOverdue';
 
 export interface AppNotification {
   id: number;
@@ -72,6 +73,7 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, string> = {
   RegisterDayEnd: 'pi pi-list-check',
   ReportsDue: 'pi pi-file-edit',
   KpiReportSent: 'pi pi-send',
+  PaymentsOverdue: 'pi pi-wallet',
 };
 
 /**

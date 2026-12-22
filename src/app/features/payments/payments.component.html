@@ -1,0 +1,284 @@
+<div class="payments">
+  <div>
+    <h1 class="payments__title">Payments</h1>
+    <p class="pay__muted">
+      Who is behind, who is on a level with nothing recorded, and the price list. Each child’s
+      payments are on their page. Only admins see this.
+    </p>
+  </div>
+
+  <div class="payments__tabs" role="group" aria-label="View">
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'overdue'"
+      [class.is-active]="tab() === 'overdue'"
+      (click)="show('overdue')"
+    >
+      Overdue
+      @if (overview()?.overdueFamilies) {
+        <span class="payments__count">{{ overview()!.overdueFamilies }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'missing'"
+      [class.is-active]="tab() === 'missing'"
+      (click)="show('missing')"
+    >
+      Not recorded
+      @if (overview()?.missing?.length) {
+        <span class="payments__count">{{ overview()!.missing.length }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'prices'"
+      [class.is-active]="tab() === 'prices'"
+      (click)="show('prices')"
+    >
+      Prices
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'settings'"
+      [class.is-active]="tab() === 'settings'"
+      (click)="show('settings')"
+    >
+      Settings
+    </button>
+  </div>
+
+  @switch (tab()) {
+    @case ('overdue') {
+      @if (overviewFailed()) {
+        <app-load-error title="The overdue list could not be loaded" (retry)="loadOverview()" />
+      } @else if (overview(); as o) {
+        @if (o.overdue.length === 0) {
+          <p class="payments__empty">Nobody is behind on payment.</p>
+        } @else {
+          <p class="pay__muted">
+            {{ o.overdueFamilies }} {{ o.overdueFamilies === 1 ? 'family owes' : 'families owe' }}
+            {{ egp(o.overdueAmount) }} past the due date; {{ o.newThisWeek }} new this week.
+          </p>
+          <div class="payments__table-wrap">
+            <table class="payments__table">
+              <caption class="sr-only">
+                Payments overdue, longest first
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Child</th>
+                  <th scope="col">Level</th>
+                  <th scope="col">To pay</th>
+                  <th scope="col">Due</th>
+                  <th scope="col">Overdue</th>
+                  <th scope="col">Phone</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of o.overdue; track r.enrolmentId) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/students', r.studentId]">{{ r.studentName }}</a>
+                      @if (r.studentCode) {
+                        <span class="pay__muted"> {{ r.studentCode }}</span>
+                      }
+                    </td>
+                    <td>
+                      {{ r.levelName }}
+                      @if (r.groupName) {
+                        <span class="pay__muted"> · {{ r.groupName }}</span>
+                      }
+                    </td>
+                    <td class="whitespace-nowrap">
+                      <strong>{{ egp(r.outstanding) }}</strong>
+                    </td>
+                    <td class="whitespace-nowrap">{{ day(r.dueOn) }}</td>
+                    <td class="whitespace-nowrap">
+                      {{ r.daysOverdue }} {{ r.daysOverdue === 1 ? 'day' : 'days' }}
+                    </td>
+                    <td class="whitespace-nowrap">{{ r.phone ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <p class="pay__muted">Loading…</p>
+      }
+    }
+
+    @case ('missing') {
+      @if (overviewFailed()) {
+        <app-load-error title="The list could not be loaded" (retry)="loadOverview()" />
+      } @else if (overview(); as o) {
+        @if (o.missing.length === 0) {
+          <p class="payments__empty">Every child in a running group has their level recorded.</p>
+        } @else {
+          <p class="pay__muted">
+            Children in running groups on a level with nothing recorded. Open a child to record it;
+            for one already paid before the ledger, record it as an opening balance.
+          </p>
+          <div class="payments__table-wrap">
+            <table class="payments__table">
+              <caption class="sr-only">
+                Children on a level with nothing recorded
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Child</th>
+                  <th scope="col">Group</th>
+                  <th scope="col">Level</th>
+                  <th scope="col">Price now</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of o.missing; track m.studentId + '-' + m.courseLevelId) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/students', m.studentId]">{{ m.studentName }}</a>
+                    </td>
+                    <td>{{ m.groupName }}</td>
+                    <td>{{ m.levelName }}</td>
+                    <td>{{ m.listPrice !== null ? egp(m.listPrice) : 'not set' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <p class="pay__muted">Loading…</p>
+      }
+    }
+
+    @case ('prices') {
+      @if (pricesFailed()) {
+        <app-load-error title="The price list could not be loaded" (retry)="loadPrices()" />
+      } @else if (prices(); as rows) {
+        <p class="pay__muted">
+          A price per topic and level. A new price applies to levels recorded from its date; levels
+          already sold keep theirs.
+        </p>
+        <div class="payments__table-wrap">
+          <table class="payments__table">
+            <caption class="sr-only">
+              Price list
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Level</th>
+                <th scope="col">Classes</th>
+                <th scope="col">Price</th>
+                <th scope="col"><span class="sr-only">Change</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows; track r.courseLevelId) {
+                <tr>
+                  <td>
+                    {{ r.topicName }} · Level {{ r.level }}
+                    <span class="pay__muted"> {{ r.levelTitle }}</span>
+                  </td>
+                  <td>{{ r.sessionCount }}</td>
+                  <td>
+                    @if (r.price !== null) {
+                      {{ egp(r.price) }}
+                      <span class="pay__muted"> since {{ day(r.priceFrom!) }}</span>
+                    } @else {
+                      <span class="pay__muted">not set</span>
+                    }
+                    @if (r.upcomingPrice !== null) {
+                      <div class="pay__muted">
+                        {{ egp(r.upcomingPrice) }} from {{ day(r.upcomingFrom!) }}
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    @if (editing() === r.courseLevelId) {
+                      <form class="payments__inline" (ngSubmit)="savePrice(r)">
+                        <label>
+                          <span class="sr-only">Price in pounds</span>
+                          <input
+                            name="price"
+                            inputmode="decimal"
+                            class="pay__input"
+                            placeholder="EGP"
+                            [ngModel]="priceInput()"
+                            (ngModelChange)="priceInput.set($event)"
+                          />
+                        </label>
+                        <label>
+                          <span class="sr-only">From</span>
+                          <input
+                            type="date"
+                            name="from"
+                            class="pay__input"
+                            [ngModel]="fromInput()"
+                            (ngModelChange)="fromInput.set($event)"
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          class="pay__btn pay__btn--primary"
+                          [disabled]="!!priceError() || saving()"
+                        >
+                          Save
+                        </button>
+                        <button type="button" class="pay__btn" (click)="editing.set(null)">
+                          Cancel
+                        </button>
+                      </form>
+                    } @else {
+                      <button type="button" class="pay__link" (click)="editPrice(r)">
+                        Set price<span class="sr-only">
+                          for {{ r.topicName }} level {{ r.level }}</span
+                        >
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="pay__muted">Loading…</p>
+      }
+    }
+
+    @case ('settings') {
+      <form class="pay pay__form max-w-md" (ngSubmit)="saveGrace()">
+        <label class="pay__field">
+          <span>Days to pay after a level starts</span>
+          <input
+            type="number"
+            name="grace"
+            min="0"
+            max="90"
+            class="pay__input"
+            [ngModel]="graceInput()"
+            (ngModelChange)="graceInput.set($event)"
+          />
+        </label>
+        <p class="pay__muted">
+          A level is overdue this many days after it starts. A change applies to levels recorded
+          from now on.
+        </p>
+        @if (graceError(); as err) {
+          <p class="pay__error">{{ err }}</p>
+        }
+        <div class="pay__form-actions">
+          <button
+            type="submit"
+            class="pay__btn pay__btn--primary"
+            [disabled]="!!graceError() || saving() || grace() === null"
+          >
+            Save
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

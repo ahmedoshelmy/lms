@@ -24,6 +24,7 @@ import { CertificateCandidate, CertificateStudentRef } from '../../../core/inter
 import { CertificateService } from '../../../core/services/certificate.service';
 import { CertificateDialogComponent } from '../../../shared/components/certificate-dialog/certificate-dialog.component';
 import { FamilyAccessCardComponent } from './family-access-card.component';
+import { StudentPaymentsComponent } from '../../payments/student-payments.component';
 import { FamilyInvite } from '../../../core/interfaces/User';
 import { GroupSummary, toGroupOptions } from '../../../core/interfaces/Group';
 import { SelectModule } from 'primeng/select';
@@ -47,6 +48,7 @@ import { displayDate } from '../../../core/utils/date.utils';
     SelectModule,
     CertificateDialogComponent,
     FamilyAccessCardComponent,
+    StudentPaymentsComponent,
   ],
   templateUrl: './student-detail.component.html',
   styleUrl: './student-detail.component.scss',

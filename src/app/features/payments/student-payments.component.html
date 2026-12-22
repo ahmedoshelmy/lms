@@ -1,0 +1,353 @@
+<section class="pay" aria-labelledby="pay-title">
+  <div class="pay__head">
+    <h2 id="pay-title" class="pay__title">
+      <i class="pi pi-wallet" aria-hidden="true"></i> Payments
+    </h2>
+    @if (data(); as d) {
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="pay__btn" (click)="openEnrol()">
+          <i class="pi pi-plus" aria-hidden="true"></i> Add a level
+        </button>
+        <button type="button" class="pay__btn pay__btn--primary" (click)="openPayment()">
+          <i class="pi pi-money-bill" aria-hidden="true"></i> Record payment
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (loadFailed()) {
+    <app-load-error title="Payments could not be loaded" (retry)="load()" />
+  } @else if (data(); as d) {
+    <dl class="pay__summary">
+      <div>
+        <dt>Owed</dt>
+        <dd [class.pay__owed]="d.owed > 0">{{ egp(d.owed) }}</dd>
+      </div>
+      <div>
+        <dt>Credit</dt>
+        <dd>{{ egp(d.credit) }}</dd>
+      </div>
+    </dl>
+
+    @for (m of d.missing; track m.courseLevelId + '-' + m.groupId) {
+      <div class="pay__missing" role="status">
+        <span>
+          On <strong>{{ m.levelName }}</strong> in {{ m.groupName }} with nothing recorded.
+        </span>
+        <button type="button" class="pay__link" (click)="openEnrol(m)">Record this level</button>
+      </div>
+    }
+
+    <h3 class="pay__sub">Levels</h3>
+    @if (d.enrolments.length === 0) {
+      <p class="pay__muted">No level recorded yet.</p>
+    } @else {
+      <ul class="pay__list">
+        @for (e of d.enrolments; track e.id) {
+          <li class="pay__item" [class.pay__item--cancelled]="e.status === 'Cancelled'">
+            <div class="min-w-0">
+              <p class="pay__item-title">
+                {{ e.levelName }}
+                @if (e.groupName) {
+                  <span class="pay__muted">· {{ e.groupName }}</span>
+                }
+                <span class="pay__chip" [class]="'pay__chip pay__chip--' + e.status">{{
+                  statusText(e)
+                }}</span>
+              </p>
+              <p class="pay__muted">
+                {{ egp(e.agreedPrice) }}
+                @if (e.discount > 0) {
+                  ({{ egp(e.listPrice) }} less {{ egp(e.discount) }}: {{ e.discountReason
+                  }}{{ e.discountByName ? ', by ' + e.discountByName : '' }})
+                }
+                · started {{ day(e.startedOn) }} · due {{ day(e.dueOn) }}
+                @if (e.isOpeningBalance) {
+                  · opening balance
+                }
+              </p>
+              @if (e.status !== 'Cancelled') {
+                <p class="pay__muted">
+                  Paid {{ egp(e.paid) }}
+                  @if (e.outstanding > 0) {
+                    · {{ egp(e.outstanding) }} to pay
+                  }
+                </p>
+              } @else {
+                <p class="pay__muted">Cancelled: {{ e.cancelReason }}</p>
+              }
+              @if (e.note) {
+                <p class="pay__muted">{{ e.note }}</p>
+              }
+            </div>
+            @if (e.status !== 'Cancelled') {
+              <div class="pay__actions">
+                @if (e.outstanding > 0) {
+                  <button type="button" class="pay__link" (click)="openPayment(e)">
+                    Record payment
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="pay__link pay__link--muted"
+                  (click)="cancelEnrolment(e)"
+                >
+                  Cancel<span class="sr-only"> {{ e.levelName }}</span>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <h3 class="pay__sub">Payments</h3>
+    @if (d.payments.length === 0) {
+      <p class="pay__muted">No payments recorded yet.</p>
+    } @else {
+      <ul class="pay__list">
+        @for (p of d.payments; track p.id) {
+          <li class="pay__item" [class.pay__item--cancelled]="p.reversedAt">
+            <div class="min-w-0">
+              <p class="pay__item-title">
+                {{ egp(p.amount) }}
+                <span class="pay__muted">· {{ method(p.method) }} · {{ day(p.paidOn) }}</span>
+                @if (p.reversedAt) {
+                  <span class="pay__chip pay__chip--Overdue">Reversed</span>
+                }
+              </p>
+              <p class="pay__muted">
+                Receipt {{ p.receiptNumber }} · {{ p.levelName ?? 'credit' }}
+                @if (p.reference) {
+                  · ref {{ p.reference }}
+                }
+                @if (p.recordedByName) {
+                  · by {{ p.recordedByName }}
+                }
+              </p>
+              @if (p.reversedAt) {
+                <p class="pay__muted">
+                  Reversed{{ p.reversedByName ? ' by ' + p.reversedByName : '' }}:
+                  {{ p.reversalReason }}
+                </p>
+              }
+            </div>
+            <div class="pay__actions">
+              <button type="button" class="pay__link" (click)="receipt(p)">
+                Receipt<span class="sr-only"> {{ p.receiptNumber }}</span>
+              </button>
+              @if (!p.reversedAt) {
+                <button type="button" class="pay__link pay__link--muted" (click)="reverse(p)">
+                  Reverse<span class="sr-only"> receipt {{ p.receiptNumber }}</span>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="pay__muted">Loading…</p>
+  }
+</section>
+
+<p-dialog
+  header="Record a payment"
+  [visible]="showPayment()"
+  (visibleChange)="showPayment.set($event)"
+  [modal]="true"
+  [style]="{ width: 'min(30rem, 95vw)' }"
+>
+  <form class="pay__form" (ngSubmit)="savePayment()">
+    <label class="pay__field">
+      <span>Amount (EGP)</span>
+      <input
+        name="amount"
+        inputmode="decimal"
+        class="pay__input"
+        [ngModel]="paymentForm().amount"
+        (ngModelChange)="patchPayment({ amount: $event })"
+      />
+    </label>
+    <label class="pay__field">
+      <span>For</span>
+      <select
+        name="enrolment"
+        class="pay__input"
+        [ngModel]="paymentForm().enrolmentId"
+        (ngModelChange)="patchPayment({ enrolmentId: $event })"
+      >
+        @for (e of payable(); track e.id) {
+          <option [ngValue]="e.id">
+            {{ e.levelName }}{{ e.outstanding > 0 ? ' — ' + egp(e.outstanding) + ' to pay' : '' }}
+          </option>
+        }
+        <option [ngValue]="null">Credit, not for a level yet</option>
+      </select>
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="pay__field">
+        <span>Paid on</span>
+        <input
+          type="date"
+          name="paidOn"
+          class="pay__input"
+          [ngModel]="paymentForm().paidOn"
+          (ngModelChange)="patchPayment({ paidOn: $event })"
+        />
+      </label>
+      <label class="pay__field">
+        <span>How</span>
+        <select
+          name="method"
+          class="pay__input"
+          [ngModel]="paymentForm().method"
+          (ngModelChange)="patchPayment({ method: $event })"
+        >
+          @for (m of methods; track m.value) {
+            <option [ngValue]="m.value">{{ m.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <label class="pay__field">
+      <span>Reference (optional)</span>
+      <input
+        name="reference"
+        maxlength="100"
+        class="pay__input"
+        placeholder="InstaPay or transfer reference"
+        [ngModel]="paymentForm().reference"
+        (ngModelChange)="patchPayment({ reference: $event })"
+      />
+    </label>
+    @if (paymentError(); as err) {
+      <p class="pay__error">{{ err }}</p>
+    }
+    <div class="pay__form-actions">
+      <button type="button" class="pay__btn" (click)="showPayment.set(false)">Cancel</button>
+      <button
+        type="submit"
+        class="pay__btn pay__btn--primary"
+        [disabled]="!!paymentError() || saving()"
+      >
+        Record payment
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog
+  header="Add a level"
+  [visible]="showEnrol()"
+  (visibleChange)="showEnrol.set($event)"
+  [modal]="true"
+  [style]="{ width: 'min(32rem, 95vw)' }"
+>
+  <form class="pay__form" (ngSubmit)="saveEnrol()">
+    <label class="pay__field">
+      <span>Level</span>
+      <select
+        name="level"
+        class="pay__input"
+        [ngModel]="enrolForm().courseLevelId"
+        (ngModelChange)="patchEnrol({ courseLevelId: $event })"
+      >
+        <option [ngValue]="null" disabled>Choose…</option>
+        @for (l of levels(); track l.courseLevelId) {
+          <option [ngValue]="l.courseLevelId">
+            {{ l.topicName }} · Level {{ l.level
+            }}{{ l.price !== null ? ' — ' + egp(l.price) : ' — no price' }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (enrolForm().groupName) {
+      <p class="pay__muted">In {{ enrolForm().groupName }}.</p>
+    }
+    <label class="pay__field">
+      <span>Level started on</span>
+      <input
+        type="date"
+        name="startedOn"
+        class="pay__input"
+        [ngModel]="enrolForm().startedOn"
+        (ngModelChange)="patchEnrol({ startedOn: $event })"
+      />
+    </label>
+    <label class="pay__check">
+      <input
+        type="checkbox"
+        name="opening"
+        [ngModel]="enrolForm().isOpeningBalance"
+        (ngModelChange)="patchEnrol({ isOpeningBalance: $event })"
+      />
+      <span>Opening balance: a level already under way before the ledger began</span>
+    </label>
+    @if (enrolForm().isOpeningBalance) {
+      <label class="pay__field">
+        <span>Price it was sold at (EGP, if not today’s)</span>
+        <input
+          name="listPrice"
+          inputmode="decimal"
+          class="pay__input"
+          [ngModel]="enrolForm().listPrice"
+          (ngModelChange)="patchEnrol({ listPrice: $event })"
+        />
+      </label>
+    }
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="pay__field">
+        <span>Discount (EGP)</span>
+        <input
+          name="discount"
+          inputmode="decimal"
+          class="pay__input"
+          placeholder="0"
+          [ngModel]="enrolForm().discount"
+          (ngModelChange)="patchEnrol({ discount: $event })"
+        />
+      </label>
+      <label class="pay__field">
+        <span>Why the discount</span>
+        <input
+          name="discountReason"
+          maxlength="300"
+          class="pay__input"
+          placeholder="e.g. Sibling"
+          [ngModel]="enrolForm().discountReason"
+          (ngModelChange)="patchEnrol({ discountReason: $event })"
+        />
+      </label>
+    </div>
+    <label class="pay__field">
+      <span>Note (optional)</span>
+      <input
+        name="note"
+        maxlength="500"
+        class="pay__input"
+        [ngModel]="enrolForm().note"
+        (ngModelChange)="patchEnrol({ note: $event })"
+      />
+    </label>
+    @if (enrolAgreed() !== null && !enrolError()) {
+      <p class="pay__muted">
+        Agreed price {{ egp(enrolAgreed()) }}, due {{ data()?.paymentGraceDays }} days after the
+        level starts.
+      </p>
+    }
+    @if (enrolError(); as err) {
+      <p class="pay__error">{{ err }}</p>
+    }
+    <div class="pay__form-actions">
+      <button type="button" class="pay__btn" (click)="showEnrol.set(false)">Cancel</button>
+      <button
+        type="submit"
+        class="pay__btn pay__btn--primary"
+        [disabled]="!!enrolError() || saving()"
+      >
+        Add level
+      </button>
+    </div>
+  </form>
+</p-dialog>

@@ -152,6 +152,14 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
     showInMenu: true,
   },
   {
+    path: 'payments',
+    label: 'Payments',
+    icon: 'pi pi-wallet',
+    // Money is for admins only, to start with.
+    roles: [Role.Admin],
+    showInMenu: true,
+  },
+  {
     path: 'punctuality',
     label: 'Punctuality',
     icon: 'pi pi-stopwatch',

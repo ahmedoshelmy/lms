@@ -19,6 +19,8 @@ const PAGES: { role: RoleName; path: string; title: string }[] = [
   { role: 'Admin', path: '/sales', title: 'Sales' },
   { role: 'Admin', path: '/sessions/7', title: 'Session' },
   { role: 'Admin', path: '/punctuality', title: 'Punctuality' },
+  { role: 'Admin', path: '/payments', title: 'Payments' },
+  { role: 'Admin', path: '/students/20', title: 'Student' },
   { role: 'Instructor', path: '/dashboard', title: 'Overview' },
   { role: 'Instructor', path: '/sessions/7', title: 'Session' },
   { role: 'Instructor', path: '/my-kpis', title: 'My KPIs' },
@@ -49,6 +51,11 @@ function todaysAnswers() {
       instructors: [],
     },
     'GET /kpis/me': [],
+    // The admin's view of the family's child: the same record, with the phone on file.
+    'GET /students/20/details': {
+      ...(FIXTURES['GET /students/me'] as Record<string, unknown>),
+      phone: '01001234567',
+    },
     'GET /Schedule/sessions/7': {
       ...session,
       instructorId: USERS.Instructor.id,

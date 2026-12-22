@@ -178,6 +178,7 @@
     <!-- The family's way in: their code, how far they have got, and the link. -->
     @if (isAdmin()) {
       <app-family-access-card class="mb-8" [student]="student()!" (invited)="onInvited($event)" />
+      <app-student-payments class="block mb-8" [studentId]="student()!.id" />
     }
 
     <!-- Navigation Tabs -->
