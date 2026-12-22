@@ -10,6 +10,7 @@ import { LmsService } from '../../../core/services/lms.service';
 import { OperationsService } from '../../../core/services/operations.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailComponent } from './session-detail.component';
+import { NOT_STARTED } from '../../../testing/check-in-test-data';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -45,6 +46,7 @@ function render() {
             } as unknown as ScheduleSession),
           getSessionTrials: () => of([]),
           getSessionSyllabus: () => of(null),
+          getCheckIn: () => of(NOT_STARTED),
           getInstructors: () => of([]),
           getStudents: () => of([]),
           applySessionForward,

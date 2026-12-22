@@ -1,0 +1,227 @@
+<div class="punctuality">
+  <div>
+    <h1 class="punctuality__title">Punctuality</h1>
+    <p class="punctuality__lead">
+      Instructors press Start and End on their phones. A start up to {{ grace }} minutes after the
+      class time is on time.
+    </p>
+  </div>
+
+  <div class="punctuality__tabs" role="group" aria-label="View">
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'today'"
+      [class.is-active]="tab() === 'today'"
+      (click)="show('today')"
+    >
+      Today
+      @if (needsAttention() > 0) {
+        <span class="punctuality__count">{{ needsAttention() }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'month'"
+      [class.is-active]="tab() === 'month'"
+      (click)="show('month')"
+    >
+      Month
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'code'"
+      [class.is-active]="tab() === 'code'"
+      (click)="show('code')"
+    >
+      Check-in code
+    </button>
+  </div>
+
+  @switch (tab()) {
+    @case ('today') {
+      @if (todayLoading()) {
+        <p class="punctuality__muted">Loading today’s classes…</p>
+      } @else if (todayFailed()) {
+        <app-load-error title="Today’s classes could not be loaded" (retry)="loadToday()" />
+      } @else if (today().length === 0) {
+        <p class="punctuality__empty">No classes today.</p>
+      } @else {
+        <div class="punctuality__table-wrap">
+          <table class="punctuality__table">
+            <caption class="sr-only">
+              Today’s classes and whether they have started
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Instructor</th>
+                <th scope="col">Class</th>
+                <th scope="col">Place</th>
+                <th scope="col">Start</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of today(); track c.sessionId) {
+                <tr>
+                  <td class="whitespace-nowrap">{{ clock.time(c.startsAt) }}</td>
+                  <td>{{ c.instructorName }}</td>
+                  <td>
+                    <a [routerLink]="['/sessions', c.sessionId]">{{ c.title }}</a>
+                  </td>
+                  <td>{{ c.place ?? '—' }}</td>
+                  <td>
+                    <span class="state" [class]="'state state--' + c.state">
+                      {{ stateLabel(c.state) }}
+                      @if (c.state === 'Late') {
+                        ({{ c.minutesLate }} min)
+                      }
+                    </span>
+                    @if (c.startedAt) {
+                      <span class="punctuality__muted">
+                        {{ clock.time(c.startedAt) }}
+                        @if (!c.startConfirmed) {
+                          · not confirmed
+                        }
+                        @if (c.endedAt) {
+                          · ended {{ clock.time(c.endedAt) }}
+                        }
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    @case ('month') {
+      <div class="punctuality__month">
+        <button type="button" (click)="moveMonth(-1)" aria-label="Previous month">
+          <i class="pi pi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span>{{ monthName() }}</span>
+        <button
+          type="button"
+          (click)="moveMonth(1)"
+          [disabled]="isThisMonth()"
+          aria-label="Next month"
+        >
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="punctuality__muted">
+        An arrival is an instructor’s first class of the day, the first after a break of over an
+        hour, or the first at another branch. Late arrivals are counted over arrivals, so a full day
+        of back-to-back classes is one chance to be late, not six. Moves between branches with under
+        30 minutes to travel are left out, and so are excused starts.
+      </p>
+
+      @if (monthLoading()) {
+        <p class="punctuality__muted">Loading {{ monthName() }}…</p>
+      } @else if (monthFailed()) {
+        <app-load-error title="The month could not be loaded" (retry)="loadMonth()" />
+      } @else if (lateness().length === 0) {
+        <p class="punctuality__empty">No classes recorded in {{ monthName() }}.</p>
+      } @else {
+        <div class="punctuality__table-wrap">
+          <table class="punctuality__table">
+            <caption class="sr-only">
+              Each instructor’s punctuality in
+              {{
+                monthName()
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Instructor</th>
+                <th scope="col">Late arrivals</th>
+                <th scope="col">Minutes lost</th>
+                <th scope="col">Not started</th>
+                <th scope="col">Not confirmed</th>
+                <th scope="col">Excused</th>
+                <th scope="col">Tight moves</th>
+                <th scope="col"><span class="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of lateness(); track r.instructorId) {
+                <tr>
+                  <td>{{ r.instructorName }}</td>
+                  <td>
+                    <strong>{{ r.lateArrivals }} of {{ r.arrivals }}</strong>
+                    @if (r.lateArrivalRate !== null) {
+                      <span class="punctuality__muted">({{ r.lateArrivalRate }}%)</span>
+                    }
+                  </td>
+                  <td>{{ r.minutesLost }}</td>
+                  <td>{{ r.notRecorded }}</td>
+                  <td>{{ r.unconfirmed }}</td>
+                  <td>{{ r.excused }}</td>
+                  <td>{{ r.timetableClashes }}</td>
+                  <td>
+                    @if (r.notable.length > 0) {
+                      <button
+                        type="button"
+                        class="punctuality__link"
+                        [attr.aria-expanded]="expanded() === r.instructorId"
+                        (click)="toggle(r.instructorId)"
+                      >
+                        {{ expanded() === r.instructorId ? 'Hide' : 'Classes' }}
+                        <span class="sr-only">for {{ r.instructorName }}</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+                @if (expanded() === r.instructorId) {
+                  <tr class="punctuality__detail">
+                    <td colspan="8">
+                      <ul>
+                        @for (n of r.notable; track n.sessionId) {
+                          <li>
+                            <a [routerLink]="['/sessions', n.sessionId]">
+                              {{ day(n.startsAt) }} {{ clock.time(n.startsAt) }} · {{ n.title }}
+                            </a>
+                            @if (n.place) {
+                              · {{ n.place }}
+                            }
+                            —
+                            @if (n.startedAt) {
+                              {{ bandText(n.band, n.minutesLate) }}
+                            } @else {
+                              not started
+                            }
+                            @if (!n.isArrival && n.band !== 'NotRecorded') {
+                              <span class="punctuality__muted">(not an arrival)</span>
+                            }
+                            @if (n.startedAt && !n.startConfirmed) {
+                              <span class="punctuality__muted">· not confirmed</span>
+                            }
+                            @if (n.timetableClash) {
+                              <span class="punctuality__muted">· tight move, left out</span>
+                            }
+                            @if (n.excused) {
+                              <span class="punctuality__muted"
+                                >· excused: {{ n.excuseReason }}</span
+                              >
+                            }
+                          </li>
+                        }
+                      </ul>
+                      <p class="punctuality__muted">Open a class to excuse its late start.</p>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    @case ('code') {
+      <app-check-in-code />
+    }
+  }
+</div>

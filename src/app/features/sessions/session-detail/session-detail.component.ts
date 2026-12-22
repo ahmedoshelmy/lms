@@ -43,6 +43,7 @@ import {
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { Candidate } from '../../../core/interfaces/Sales';
 import { SessionSyllabusComponent } from '../../../shared/components/session-syllabus/session-syllabus.component';
+import { CheckInPanelComponent } from '../../check-in/check-in-panel.component';
 import { CancelSessionDialogComponent } from '../../../shared/components/cancel-session-dialog/cancel-session-dialog.component';
 import { ClockFormatService } from '../../../core/services/clock-format.service';
 import {
@@ -129,6 +130,7 @@ function normalizeAttendanceStatus(raw: any): StudentStatus {
     ButtonModule,
     DialogModule,
     SessionSyllabusComponent,
+    CheckInPanelComponent,
     CancelSessionDialogComponent,
     StudentPickerComponent,
     LoadErrorComponent,

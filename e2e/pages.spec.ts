@@ -18,9 +18,11 @@ const PAGES: { role: RoleName; path: string; title: string }[] = [
   { role: 'Admin', path: '/instructor-kpis', title: 'Instructor KPIs' },
   { role: 'Admin', path: '/sales', title: 'Sales' },
   { role: 'Admin', path: '/sessions/7', title: 'Session' },
+  { role: 'Admin', path: '/punctuality', title: 'Punctuality' },
   { role: 'Instructor', path: '/dashboard', title: 'Overview' },
   { role: 'Instructor', path: '/sessions/7', title: 'Session' },
   { role: 'Instructor', path: '/my-kpis', title: 'My KPIs' },
+  { role: 'Instructor', path: '/check-in', title: 'Start a class' },
   { role: 'Student', path: '/dashboard', title: 'Overview' },
   { role: 'Student', path: '/my-learning', title: 'My Learning' },
   { role: 'Student', path: '/my-reports', title: 'My reports' },
@@ -83,5 +85,21 @@ test('the invite link page: named, reads the code, and passes axe', async ({ pag
   await expect(page.getByText('MV-48213')).toBeVisible();
   // The token is taken off the address once read.
   expect(new URL(page.url()).hash).toBe('');
+  await expectAccessible(page);
+});
+
+test('the check-in code for the front desk: a QR and the digits, and passes axe', async ({
+  page,
+}) => {
+  await signIn(page, 'Admin', 'light');
+  await mockApi(page);
+
+  await page.goto('/punctuality');
+  await page.getByRole('button', { name: 'Check-in code' }).click();
+
+  await expect(
+    page.getByRole('img', { name: 'Check-in code for instructors to scan' })
+  ).toBeVisible();
+  await expect(page.getByText('482913')).toBeVisible();
   await expectAccessible(page);
 });

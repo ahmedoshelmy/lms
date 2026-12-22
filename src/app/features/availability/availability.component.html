@@ -471,6 +471,11 @@
             @if (room.studentCapacity) {
               <span class="off__reason">seats {{ room.studentCapacity }}</span>
             }
+            @if (!room.isVirtual && room.isActive) {
+              <span class="off__reason">
+                {{ room.latitude != null ? 'check-in location set' : 'no check-in location' }}
+              </span>
+            }
             <button type="button" class="btn btn--ghost" (click)="openRoomDialog(room)">
               Edit
             </button>
@@ -839,6 +844,39 @@
         "
       />
     </label>
+
+    @if (!roomForm().isVirtual) {
+      <label class="field">
+        <span class="field__label">Check-in location</span>
+        <input
+          type="text"
+          class="input"
+          inputmode="decimal"
+          placeholder="30.0380, 31.2120"
+          [ngModel]="roomPlace()"
+          (ngModelChange)="roomPlace.set($event)"
+        />
+        <span class="field__hint">
+          Where instructors’ Start is checked. In Google Maps, right-click the branch and click the
+          numbers to copy them. Leave empty if not set yet.
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Check-in radius (metres)</span>
+        <input
+          type="number"
+          class="input"
+          min="25"
+          max="2000"
+          [placeholder]="defaultRadius"
+          [ngModel]="roomForm().checkInRadiusMetres"
+          (ngModelChange)="
+            roomForm.set({ ...roomForm(), checkInRadiusMetres: $event === '' ? null : +$event })
+          "
+        />
+      </label>
+    }
 
     <label class="check">
       <input

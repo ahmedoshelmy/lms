@@ -18,6 +18,7 @@ import { LmsService } from '../../../core/services/lms.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { OperationsService } from '../../../core/services/operations.service';
 import { SessionDetailComponent } from './session-detail.component';
+import { NOT_STARTED } from '../../../testing/check-in-test-data';
 
 @Component({ template: '' })
 class Blank {}
@@ -53,6 +54,7 @@ function render(load: (id: number) => Observable<ScheduleSession | null>) {
           getSessionDetails,
           getSessionTrials: () => of([]),
           getSessionSyllabus: () => of(null),
+          getCheckIn: () => of(NOT_STARTED),
           getInstructors: () => of([]),
           saveBulkAttendance: () => of({}),
           removeStudentFromGroup: () => of({}),

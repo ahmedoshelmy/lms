@@ -30,6 +30,11 @@ export interface Room {
   /** A partner site we do not book space at — we supply an instructor only. */
   isExternal: boolean;
   isActive: boolean;
+  /** Where instructors' Start is checked against; null where it is not set. */
+  latitude?: number | null;
+  longitude?: number | null;
+  /** How far from that point still counts as here; the server assumes 150 m. */
+  checkInRadiusMetres?: number | null;
 }
 
 export interface UpsertRoom {
@@ -41,6 +46,9 @@ export interface UpsertRoom {
   isVirtual: boolean;
   isExternal: boolean;
   isActive: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  checkInRadiusMetres?: number | null;
 }
 
 export interface InstructorAvailability {

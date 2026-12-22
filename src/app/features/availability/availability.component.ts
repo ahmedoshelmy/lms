@@ -10,6 +10,11 @@ import { FormsModule } from '@angular/forms';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { DialogModule } from 'primeng/dialog';
 import { LmsService } from '../../core/services/lms.service';
+import {
+  DEFAULT_RADIUS_METRES,
+  formatCoordinates,
+  parseCoordinates,
+} from '../../core/utils/check-in.utils';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Role } from '../../core/interfaces/Role';
@@ -719,9 +724,15 @@ export class AvailabilityComponent implements OnInit {
       isVirtual: room?.isVirtual ?? false,
       isExternal: room?.isExternal ?? false,
       isActive: room?.isActive ?? true,
+      checkInRadiusMetres: room?.checkInRadiusMetres ?? null,
     });
+    this.roomPlace.set(formatCoordinates(room?.latitude, room?.longitude));
     this.showRoomDialog.set(true);
   }
+
+  /** The check-in point as typed or pasted from a map; empty for none. */
+  readonly roomPlace = signal('');
+  protected readonly defaultRadius = DEFAULT_RADIUS_METRES;
 
   /**
    * Mirrors the API rule so the problem is pointed at rather than returned:
@@ -730,6 +741,13 @@ export class AvailabilityComponent implements OnInit {
   readonly roomError = computed<string | null>(() => {
     const form = this.roomForm();
     if (!form.name.trim()) return 'A room needs a name.';
+    if (this.roomPlace().trim() && !parseCoordinates(this.roomPlace())) {
+      return 'The check-in location should read like “30.0380, 31.2120”.';
+    }
+    const radius = form.checkInRadiusMetres;
+    if (radius != null && (radius < 25 || radius > 2000)) {
+      return 'The check-in radius should be between 25 and 2000 metres.';
+    }
     if (form.overflowCapacity == null) return null;
     if (form.parallelCapacity == null) {
       return 'A room with no ordinary limit cannot have an overflow limit.';
@@ -743,7 +761,13 @@ export class AvailabilityComponent implements OnInit {
     if (this.roomError()) return;
 
     const form = this.roomForm();
-    const payload: UpsertRoom = { ...form, branch: form.branch?.trim() || null };
+    const point = parseCoordinates(this.roomPlace());
+    const payload: UpsertRoom = {
+      ...form,
+      branch: form.branch?.trim() || null,
+      latitude: point?.latitude ?? null,
+      longitude: point?.longitude ?? null,
+    };
     const existing = this.editingRoom();
 
     this.saving.set(true);

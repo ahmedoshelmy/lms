@@ -144,6 +144,21 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
     showInMenu: true,
   },
   {
+    path: 'check-in',
+    label: 'Start a Class',
+    icon: 'pi pi-stopwatch',
+    // An instructor's own Start and End. Operations watches from Punctuality.
+    roles: [Role.Instructor],
+    showInMenu: true,
+  },
+  {
+    path: 'punctuality',
+    label: 'Punctuality',
+    icon: 'pi pi-stopwatch',
+    roles: [Role.Admin],
+    showInMenu: true,
+  },
+  {
     path: 'history',
     label: 'History & Events',
     icon: 'pi pi-history',

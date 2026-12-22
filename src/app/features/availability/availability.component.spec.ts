@@ -134,4 +134,34 @@ describe('AvailabilityComponent', () => {
 
     expect(page.requestsFailed()).toBe(true);
   });
+
+  it('saves a room’s check-in location as pasted from a map', () => {
+    const room = {
+      id: 4,
+      name: 'Dokki',
+      branch: 'Dokki',
+      parallelCapacity: 2,
+      overflowCapacity: null,
+      studentCapacity: 8,
+      isVirtual: false,
+      isExternal: false,
+      isActive: true,
+    };
+    const updateRoom = vi.fn(() => of(room));
+    const { page } = setUp(Role.Admin, { getRooms: vi.fn(() => of([room])), updateRoom });
+
+    page.openRoomDialog(room);
+    expect(page.roomPlace()).toBe('');
+    page.roomPlace.set('Dokki branch');
+    expect(page.roomError()).toContain('30.0380, 31.2120');
+
+    page.roomPlace.set('30.03801, 31.21203');
+    page.roomForm.set({ ...page.roomForm(), checkInRadiusMetres: 120 });
+    page.saveRoom();
+
+    expect(updateRoom).toHaveBeenCalledWith(
+      4,
+      expect.objectContaining({ latitude: 30.03801, longitude: 31.21203, checkInRadiusMetres: 120 })
+    );
+  });
 });

@@ -2692,3 +2692,38 @@ On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `ne
 - **Validation:** 99 files / 613 unit tests pass; format clean; lint 0 errors, 15 warnings
   (unchanged); production build passes, initial total 590.00 kB; e2e passes, now with the
   student's home, My learning, My reports and the invite page under axe.
+
+## Next, Phase 2: instructor check-in (23 December 2026)
+
+On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `next` at
+`AddCheckIns` or later.
+
+- **Start and End.** The class page has a **Start and end** panel for the class's own
+  instructor: Start opens 15 minutes before the class and closes at its end; End stays open an
+  hour after. Each press reads the phone's location once (`LocationService`, behind a platform
+  check) and sends it; the server answers inside or outside the branch and keeps no
+  coordinates. Online classes skip the location and start from anywhere.
+- **The admin's code.** When the location is refused, missing or outside, the panel says why
+  and offers the six digits from the admin's screen, which confirm the Start. `/check-in`
+  (instructors, "Start a Class" in the menu) lists the classes open now; the admin's QR opens it
+  as `/check-in#482913`, which starts the one open class with the code, and takes the code off
+  the address.
+- **Punctuality** (`/punctuality`, admins): **Today** (who has started, who is late now,
+  refreshed every minute), **Month** (late arrivals over arrivals, minutes lost, not started,
+  not confirmed, excused, tight moves between branches, with the classes behind them), and the
+  **Check-in code** with its QR for the front desk. An admin excuses a late start, with a
+  reason, from the class page.
+- **My KPIs** shows the instructor's own month, marked "not part of your score yet".
+- **Rooms** take a check-in location (pasted from Google Maps) and radius.
+- **QR codes** are drawn by `core/utils/qr-code.ts` (byte mode, level M, versions 1 to 10)
+  rather than a new dependency; its spec checks the published Reed-Solomon, format and version
+  values and reads each code back independently. They are always dark on light
+  (`--color-qr-dark`, `--color-qr-light`), whatever the theme.
+- **Security headers:** `Permissions-Policy` now allows `geolocation=(self)` in
+  `nginx-security-headers.conf` and `vercel.json`.
+- **Files:** `features/check-in/*`, `features/punctuality/*`, `shared/components/qr-code/*`,
+  `core/utils/{qr-code,check-in.utils}.ts`, `core/services/location.service.ts`,
+  `core/interfaces/{CheckIn,Availability}.ts`, `core/services/lms.service.ts`,
+  `features/sessions/session-detail/*`, `features/my-kpis/*`, `features/availability/*`,
+  `core/config/app-navigation.config.ts`, `app.routes.ts`, `styles.css`, `testing/check-in-test-data.ts`,
+  `e2e/pages.spec.ts`, `e2e/support/fixtures.ts`.

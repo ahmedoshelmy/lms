@@ -679,6 +679,11 @@
   color: var(--color-text-muted);
 }
 
+.field__hint {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
 .check {
   display: inline-flex;
   align-items: center;

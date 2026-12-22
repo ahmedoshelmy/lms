@@ -90,6 +90,24 @@ export const routes: Routes = [
           import('./features/my-learning/my-learning.component').then((c) => c.MyLearningComponent),
       },
       {
+        path: 'check-in',
+        title: 'Start a class',
+        canActivate: [roleGuard],
+        data: { roles: getRolesForPath('check-in') },
+        loadComponent: () =>
+          import('./features/check-in/check-in.component').then((c) => c.CheckInComponent),
+      },
+      {
+        path: 'punctuality',
+        title: 'Punctuality',
+        canActivate: [roleGuard],
+        data: { roles: getRolesForPath('punctuality') },
+        loadComponent: () =>
+          import('./features/punctuality/punctuality.component').then(
+            (c) => c.PunctualityComponent
+          ),
+      },
+      {
         path: 'my-reports',
         title: 'My reports',
         canActivate: [roleGuard],

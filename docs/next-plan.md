@@ -152,12 +152,15 @@ child and that child's released reports. `pass2word` no longer opens any student
 7. The security headers allow location for the school's own site (`geolocation=(self)`, in nginx and Vercel).
    It is off for every site today.
 
-**Decisions needed** (my recommendation in brackets)
+**Decided** (22 December 2026)
 
-- Grace period. (5 minutes.)
-- How many branches, and their addresses, to draw the area round each.
-- Location only, or a rotating QR code at reception as well? (Location first; add the QR if it is gamed.)
-- Online classes: do any exist, and what counts as starting one?
+- Grace period: **10 minutes.**
+- Proof: **location first.** If the instructor thinks the location is wrong, they scan the admin's QR code
+  (or type its six digits). The code changes every minute. Confirming an unconfirmed Start within 5 minutes
+  keeps the first press's time; later, the confirmation's time counts.
+- Branches: each room gets its own point and radius (default 150 m), set by an admin in Availability → Rooms,
+  pasted from Google Maps. Until a room has one, Starts there are recorded but not confirmed.
+- Online classes exist (some groups): **they start from anywhere.**
 
 **Done when** each instructor's month shows late arrivals out of arrivals and minutes lost, with excused ones set
 aside.
@@ -188,15 +191,24 @@ The model follows the decisions: a family buys **a level**, in **one payment**.
 5. **Backfill:** each current family's level and what they have already paid, entered as an opening balance. Not
    years of history.
 
-**Decisions needed** (my recommendation in brackets)
+**Decided** (22 December 2026)
 
-- The price list: per topic and level, or does it also vary by branch?
-- Discounts: who may give one, and how much? (Admins only, always with a reason.)
-- A family leaving mid-level: refund, credit, or nothing?
-- Paying more than is owed. (Keep it as credit on the child.)
-- When a level's payment is due. (Before its first class.)
-- Who sees money. (Admins only to start with.)
-- Numbered receipts. (Yes: easy, and families will ask for them.)
+- Price list: **by topic and level**, not by branch.
+- Discounts: **admins only**, always with a reason.
+- Paying more than is owed: **kept as credit** on the child.
+- Who sees money: **admins only** to start with.
+- When a level is due: **a payment grace period, editable by an admin**, instead of "before the first class".
+- A family leaving mid-level: **the level's payment covers it to the end of the level.** Nothing is refunded.
+- Numbered receipts: yes.
+
+**Proposed, for the owner's rule on family cancellations** (families pay for classes they cancel beyond 2 per
+level). Children in one group are not all absent from the same class, so it is counted per child:
+
+1. When a class is cancelled with the cause "Parents", operations ticks whose family asked (one tick in a class
+   of one child; any number in a group). An absence the family asked for in advance can be marked the same way.
+2. Each child's balance page counts these against their level: "2 of 2 allowed".
+3. Beyond the allowance (2, editable), the page **suggests** an extra charge at the level's price per class.
+   An admin approves or waives it, with a reason. Nothing is charged automatically.
 
 **Done when** operations has recorded every payment in the system for a month, and the overdue list matches their
 own records.

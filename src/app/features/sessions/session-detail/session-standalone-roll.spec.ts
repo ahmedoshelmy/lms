@@ -12,6 +12,7 @@ import { LmsService } from '../../../core/services/lms.service';
 import { OperationsService } from '../../../core/services/operations.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailComponent } from './session-detail.component';
+import { NOT_STARTED } from '../../../testing/check-in-test-data';
 
 @Component({ template: '' })
 class Blank {}
@@ -98,6 +99,7 @@ function render(
           getSessionDetails: () => of(session(opts)),
           getSessionTrials: () => of([]),
           getSessionSyllabus: () => of(null),
+          getCheckIn: () => of(NOT_STARTED),
           getInstructors: () => of([]),
           getStudents,
           saveBulkAttendance: vi.fn(() => of({})),

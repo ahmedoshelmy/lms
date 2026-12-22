@@ -115,6 +115,8 @@
       </div>
     </div>
 
+    <app-check-in-panel [session]="s" />
+
     <!-- Edit Session Section (Admin only) -->
     @if (canEdit() && isEditing()) {
       <div class="edit-section">

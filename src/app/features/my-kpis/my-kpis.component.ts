@@ -21,6 +21,7 @@ import {
   monthsBefore,
 } from '../../core/utils/kpi.utils';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
+import { MyPunctualityComponent } from '../check-in/my-punctuality.component';
 
 /**
  * An instructor's own KPIs: approved months only, so nothing they see here
@@ -31,7 +32,7 @@ import { LoadErrorComponent } from '../../shared/components/load-error/load-erro
   selector: 'app-my-kpis',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LoadErrorComponent],
+  imports: [LoadErrorComponent, MyPunctualityComponent],
   template: `
     <div class="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto flex flex-col gap-5">
       <div>
@@ -139,6 +140,8 @@ import { LoadErrorComponent } from '../../shared/components/load-error/load-erro
           following month.
         </div>
       }
+
+      <app-my-punctuality />
     </div>
   `,
 })

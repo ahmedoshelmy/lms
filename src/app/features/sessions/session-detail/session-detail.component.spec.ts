@@ -9,6 +9,7 @@ import { LmsService } from '../../../core/services/lms.service';
 import { OperationsService } from '../../../core/services/operations.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SessionDetailComponent } from './session-detail.component';
+import { NOT_STARTED } from '../../../testing/check-in-test-data';
 
 const SESSION = {
   id: 7,
@@ -61,6 +62,7 @@ describe('SessionDetailComponent for a student', () => {
             getSessionDetails: () => of(SESSION),
             getSessionTrials: () => of([]),
             getSessionSyllabus: () => of(null),
+            getCheckIn: () => of(NOT_STARTED),
             getInstructors: () => of([]),
             // A class with no group lets operations change its roll here.
             getStudents: () => of([]),

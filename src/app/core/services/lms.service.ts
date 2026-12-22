@@ -12,6 +12,13 @@ import {
   User,
 } from '../interfaces/User';
 import { FamilyCertificate, FamilyReportSummary } from '../interfaces/Family';
+import {
+  CheckInCode,
+  CheckInReading,
+  InstructorLateness,
+  SessionCheckIn,
+  TodayClass,
+} from '../interfaces/CheckIn';
 import type { IssueCertificatePayload } from '../utils/certificate-record.utils';
 import { StudentDetails } from '../interfaces/StudentDetails';
 import { InstructorDetails, InstructorStats } from '../interfaces/InstructorDetails';
@@ -306,6 +313,65 @@ export class LmsService {
   /** The certificates the school has issued this child. */
   getMyCertificates(): Observable<FamilyCertificate[]> {
     return this.http.get<FamilyCertificate[]>(`${this.getApiUrl()}/me/certificates`);
+  }
+
+  // ── Check-in: the instructor's Start and End ─────────────────────────────
+
+  /** Start a class. A position or the admin's code is sent once and not kept. */
+  startClass(sessionId: number, reading: CheckInReading): Observable<SessionCheckIn> {
+    return this.http.post<SessionCheckIn>(
+      `${this.getApiUrl()}/check-in/sessions/${sessionId}/start`,
+      reading
+    );
+  }
+
+  endClass(sessionId: number, reading: CheckInReading): Observable<SessionCheckIn> {
+    return this.http.post<SessionCheckIn>(
+      `${this.getApiUrl()}/check-in/sessions/${sessionId}/end`,
+      reading
+    );
+  }
+
+  getCheckIn(sessionId: number): Observable<SessionCheckIn> {
+    return this.http.get<SessionCheckIn>(`${this.getApiUrl()}/check-in/sessions/${sessionId}`);
+  }
+
+  /** The six digits an admin shows when an instructor's location will not do. */
+  getCheckInCode(): Observable<CheckInCode> {
+    return this.http.get<CheckInCode>(`${this.getApiUrl()}/check-in/code`);
+  }
+
+  excuseLateStart(sessionId: number, reason: string): Observable<SessionCheckIn> {
+    return this.http.post<SessionCheckIn>(
+      `${this.getApiUrl()}/check-in/sessions/${sessionId}/excuse`,
+      { reason }
+    );
+  }
+
+  removeLateExcuse(sessionId: number): Observable<SessionCheckIn> {
+    return this.http.post<SessionCheckIn>(
+      `${this.getApiUrl()}/check-in/sessions/${sessionId}/remove-excuse`,
+      {}
+    );
+  }
+
+  /** Today's classes and who has started them. */
+  getTodayClasses(): Observable<TodayClass[]> {
+    return this.http.get<TodayClass[]>(`${this.getApiUrl()}/check-in/today`);
+  }
+
+  /** Every instructor's punctuality for a month; `month` is any date in it. */
+  getLateness(month: string): Observable<InstructorLateness[]> {
+    return this.http.get<InstructorLateness[]>(`${this.getApiUrl()}/check-in/lateness`, {
+      params: query({ month }),
+    });
+  }
+
+  /** The signed-in instructor's own month, or null before any class. */
+  getMyLateness(month: string): Observable<InstructorLateness | null> {
+    return this.http.get<InstructorLateness | null>(`${this.getApiUrl()}/check-in/lateness/me`, {
+      params: query({ month }),
+    });
   }
 
   getStudentDetails(id: number): Observable<StudentDetails> {
