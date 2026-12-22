@@ -421,7 +421,7 @@
                 type="button"
                 class="action-btn action-btn--primary"
                 (click)="saveAttendance()"
-                [disabled]="saving() || !isDirty() || pendingCount() > 0"
+                [disabled]="saving() || !isDirty() || pendingCount() > 0 || totalCount() === 0"
                 [attr.title]="pendingCount() > 0 ? 'Mark everyone before saving' : null"
               >
                 @if (saving()) {
@@ -434,7 +434,7 @@
           }
         </div>
 
-        @if (!isAttendanceDisabled()) {
+        @if (!isAttendanceDisabled() && totalCount() > 0) {
           <!-- Bulk Actions -->
           <div class="bulk-actions">
             <span class="bulk-label">Bulk mark all as:</span>
@@ -583,7 +583,8 @@
               @if (canEditRoll()) {
                 Nobody is on this class yet. Add them above.
               } @else {
-                This session has no enrolled students yet.
+                Nobody is on this class's roll, so there is no register to take. Ask operations to
+                add the children to the group.
               }
             </p>
           </div>

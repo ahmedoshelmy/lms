@@ -17,8 +17,14 @@ class Blank {}
 
 const HOUR = 60 * 60 * 1000;
 
+const THREE_CHILDREN = [
+  { id: 1, studentId: 21, studentName: 'Sara Ahmed', status: null },
+  { id: 2, studentId: 22, studentName: 'Omar Ali', status: null },
+  { id: 3, studentId: 23, studentName: 'Laila Mahmoud', status: null },
+];
+
 /** A class `hoursAgo` hours ago with three children, nobody marked yet. */
-function session(hoursAgo: number): ScheduleSession {
+function session(hoursAgo: number, attendances: unknown[] = THREE_CHILDREN): ScheduleSession {
   return {
     id: 7,
     topic: 'Loops',
@@ -29,11 +35,7 @@ function session(hoursAgo: number): ScheduleSession {
     endsAt: new Date(Date.now() - hoursAgo * HOUR + 1.5 * HOUR).toISOString(),
     durationMinutes: 90,
     status: 'Scheduled',
-    attendances: [
-      { id: 1, studentId: 21, studentName: 'Sara Ahmed', status: null },
-      { id: 2, studentId: 22, studentName: 'Omar Ali', status: null },
-      { id: 3, studentId: 23, studentName: 'Laila Mahmoud', status: null },
-    ],
+    attendances,
   } as unknown as ScheduleSession;
 }
 
@@ -42,7 +44,13 @@ function session(hoursAgo: number): ScheduleSession {
  * the page's own buttons, as a person would.
  */
 function render(
-  opts: { hoursAgo?: number; role?: Role; userId?: number; save?: () => unknown } = {}
+  opts: {
+    hoursAgo?: number;
+    role?: Role;
+    userId?: number;
+    save?: () => unknown;
+    roster?: unknown[];
+  } = {}
 ) {
   const role = opts.role ?? Role.Instructor;
   const saveBulkAttendance = vi.fn<(id: number, items: unknown[]) => unknown>(
@@ -62,7 +70,7 @@ function render(
       {
         provide: LmsService,
         useValue: {
-          getSessionDetails: () => of(session(opts.hoursAgo ?? 2)),
+          getSessionDetails: () => of(session(opts.hoursAgo ?? 2, opts.roster)),
           getSessionTrials: () => of([]),
           getSessionSyllabus: () => of(null),
           getInstructors: () => of([]),
@@ -104,6 +112,21 @@ function render(
 }
 
 describe('Taking the register', () => {
+  it('offers no register for a class with nobody on its roll', () => {
+    // AR-060: "Mark all present" on an empty roll used to enable Save, and the
+    // empty register went through as a success with the class marked taught.
+    const { el, fixture, page, saveButton, saveBulkAttendance } = render({ roster: [] });
+
+    page.bulkSetStatus('Present');
+    fixture.detectChanges();
+    page.saveAttendance();
+
+    expect(saveBulkAttendance).not.toHaveBeenCalled();
+    expect(page.hasUnsavedChanges()).toBe(false);
+    expect(saveButton()?.disabled ?? true).toBe(true);
+    expect(el.textContent).toContain('Ask operations to add the children');
+  });
+
   it('sends the whole class in one request once everyone is marked', () => {
     const { page, press, saveButton, saveBulkAttendance, notify } = render();
 

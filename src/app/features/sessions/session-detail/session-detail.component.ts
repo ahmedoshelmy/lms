@@ -651,7 +651,9 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   bulkSetStatus(status: StudentStatus): void {
-    if (this.isAttendanceDisabled()) return;
+    // Nobody to mark is nothing to save. "Mark all" on an empty roll used to
+    // count as a change, and the empty register went through as taken.
+    if (this.isAttendanceDisabled() || this.totalCount() === 0) return;
     this.records.update((list) => list.map((r) => ({ ...r, status })));
     this.isDirty.set(true);
   }
@@ -667,6 +669,8 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
     if (!s) return;
 
     const recs = this.records();
+    // The server refuses it too; this keeps the request from being made.
+    if (recs.length === 0) return;
 
     // Sent whole or not at all. The button is already disabled while anyone is
     // unmarked; this is the backstop, and it takes them to who is left.
