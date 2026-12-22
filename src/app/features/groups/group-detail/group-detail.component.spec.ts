@@ -145,3 +145,72 @@ describe('GroupDetailComponent header', () => {
     expect(page.textContent).not.toContain('Formerly');
   });
 });
+
+describe('GroupDetailComponent moving several children', () => {
+  function setUp() {
+    const moveStudentsToGroup = vi.fn(() => of(GROUP));
+    const notify = { showError: vi.fn(), showSuccess: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: LmsService,
+          useValue: {
+            moveStudentsToGroup,
+            getGroupOptions: () =>
+              of([
+                { id: 5, name: 'Python L1 – Sat' },
+                { id: 9, name: 'AR-060' },
+              ]),
+          },
+        },
+        { provide: NotificationService, useValue: notify },
+        {
+          provide: AuthService,
+          useValue: { hasRole: () => true, getUserId: () => 1, canAccess: () => true },
+        },
+        { provide: CertificateService, useValue: {} },
+      ],
+    });
+    const component = TestBed.createComponent(GroupDetailComponent).componentInstance;
+    const reloads: number[] = [];
+    component.loadGroupDetail = (id: number) => void reloads.push(id);
+    component.group.set({
+      ...GROUP,
+      students: [
+        { studentId: 21, studentName: 'Sara Ahmed', studentEmail: 's@x.eg', joinedAt: '' },
+        { studentId: 22, studentName: 'Omar Ali', studentEmail: 'o@x.eg', joinedAt: '' },
+      ],
+    } as unknown as Group);
+    return { component, moveStudentsToGroup, notify, reloads };
+  }
+
+  it('moves the ticked children in one request that names the group they leave', () => {
+    const { component, moveStudentsToGroup, notify, reloads } = setUp();
+
+    component.openMoveModal();
+    expect(component.moveTargetOptions().map((o) => o.id)).toEqual([9]);
+
+    component.moveTargetId.set(9);
+    component.movePicked.set([21, 22]);
+    component.confirmMove();
+
+    expect(moveStudentsToGroup).toHaveBeenCalledTimes(1);
+    expect(moveStudentsToGroup).toHaveBeenCalledWith(9, [21, 22], GROUP.id);
+    expect(notify.showSuccess).toHaveBeenCalledWith(
+      '2 students moved from Python L1 – Sat to AR-060.'
+    );
+    expect(component.showMoveModal()).toBe(false);
+    expect(reloads).toEqual([GROUP.id]);
+  });
+
+  it('sends nothing until a group and somebody to move are chosen', () => {
+    const { component, moveStudentsToGroup } = setUp();
+
+    component.openMoveModal();
+    component.movePicked.set([21]);
+    component.confirmMove();
+
+    expect(moveStudentsToGroup).not.toHaveBeenCalled();
+  });
+});

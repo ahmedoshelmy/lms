@@ -2621,3 +2621,27 @@ Pending`, `LMS.Core/StandaloneRoll.cs` (+13 tests), two endpoints under
 - **Validation:** 91 files / 580 unit tests pass (20 new); 87 end-to-end tests pass (4 new,
   29 skipped as before); format clean; lint 0 errors, 15 warnings (unchanged); production
   build passes, initial total 589.12 kB.
+
+## Next, Phase 0: clean-up before families come in (22 December 2026)
+
+On the `next` branch, from [next-plan.md](next-plan.md).
+
+- **No register for a class with nobody on it.** "Mark all as …" on an empty roll counted as a
+  change, which enabled Save, and the empty register went through as a success. The server
+  marked the class taught and nobody knew who came: AR-060 every Sunday from October to
+  December, and 25 classes since October. The page now hides bulk marking and disables Save
+  when the roll is empty. For an instructor the empty roll says "Nobody is on this class's
+  roll, so there is no register to take. Ask operations to add the children to the group."
+  The server refuses an empty register too (400).
+- **Moving several children between groups (B-7).** The group page has **Move students**
+  next to Add Student. Tick who is moving and choose the group, which can be found by a former
+  name. One request (`POST /groups/{to}/students` with `fromGroupId`): they join and leave
+  together, so a move cannot stop half-way.
+- **Backend, same phase:** the nightly admin email tells forgotten registers apart from
+  classes with nobody on the roll. It no longer drops a class at 30 days, so everything since
+  `Attendance:EnforcedFrom` stays in it until marked or cancelled.
+- **Files:** `features/sessions/session-detail/session-detail.component.{ts,html}`
+  (+ `session-register.spec.ts`); `features/groups/group-detail/group-detail.component.{ts,html}`
+  (+ spec); `core/services/lms.service.ts` (`moveStudentsToGroup`).
+- **Validation:** 91 files / 583 unit tests pass (3 new); format clean; lint 0 errors,
+  15 warnings (unchanged); production build passes, initial total 589.12 kB.

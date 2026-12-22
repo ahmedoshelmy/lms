@@ -222,6 +222,22 @@ export class LmsService {
     });
   }
 
+  /**
+   * Moves several children from one group to another. They join and leave in
+   * the same request, so a move cannot stop half-way; answers with the group
+   * they joined.
+   */
+  moveStudentsToGroup(
+    groupId: number,
+    studentIds: number[],
+    fromGroupId: number
+  ): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`${this.getApiUrl()}/groups/${groupId}/students`, {
+      studentIds,
+      fromGroupId,
+    });
+  }
+
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${this.getApiUrl()}/users/${id}`);
   }

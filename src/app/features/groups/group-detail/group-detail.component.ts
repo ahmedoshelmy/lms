@@ -126,6 +126,61 @@ export class GroupDetailComponent implements OnInit {
   /** The Edit Student dialog's choice for "take them off this group". */
   static readonly LeaveGroup = -1;
 
+  // ── Moving several children to another group ─────────────────────────────
+
+  readonly showMoveModal = signal(false);
+  readonly moveTargetId = signal<number | null>(null);
+  readonly movePicked = signal<number[]>([]);
+  readonly moving = signal(false);
+
+  /** This group's children, as the picker lists people. */
+  readonly moveCandidates = computed<User[]>(() =>
+    (this.group()?.students ?? []).map((s) => ({
+      id: s.studentId,
+      name: s.studentName,
+      email: s.studentEmail,
+      role: Role.Student,
+    }))
+  );
+
+  /** Every other group, findable by a name it used to have. */
+  readonly moveTargetOptions = computed(() => {
+    const here = this.group();
+    return toGroupOptions(this.allGroups()).filter((option) => option.id !== here?.id);
+  });
+
+  openMoveModal(): void {
+    this.moveTargetId.set(null);
+    this.movePicked.set([]);
+    this.showMoveModal.set(true);
+    this.lmsService.getGroupOptions().subscribe({
+      next: (groups) => this.allGroups.set(groups || []),
+      error: () => {},
+    });
+  }
+
+  confirmMove(): void {
+    const here = this.group();
+    const target = this.moveTargetId();
+    const ids = this.movePicked();
+    if (!here || !target || ids.length === 0 || this.moving()) return;
+
+    const targetName = this.allGroups().find((g) => g.id === target)?.name ?? 'the other group';
+    this.moving.set(true);
+    this.lmsService.moveStudentsToGroup(target, ids, here.id).subscribe({
+      next: () => {
+        this.moving.set(false);
+        this.showMoveModal.set(false);
+        this.notify.showSuccess(
+          `${ids.length === 1 ? '1 student' : `${ids.length} students`} moved from ${here.name} to ${targetName}.`
+        );
+        this.loadGroupDetail(here.id);
+      },
+      // Nobody was moved; the interceptor has said why.
+      error: () => this.moving.set(false),
+    });
+  }
+
   /** Times read as 16:30 or 4:30 pm, whichever the reader chose. */
   protected readonly clock = inject(ClockFormatService);
   private readonly destroyRef = inject(DestroyRef);
