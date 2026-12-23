@@ -79,7 +79,8 @@
   padding: 24px 20px 16px;
 }
 
-/* The app icon: its own navy tile and rounded corners. */
+/* The school's mark. The picture brings its own white ground, so it reads as
+   a tile in both themes. */
 .logo-icon {
   display: block;
   width: 40px;
@@ -201,6 +202,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   text-decoration: none;
   color: var(--color-sidebar-text);
   border-radius: 10px;
@@ -226,14 +228,25 @@
   box-shadow: 0 2px 8px color-mix(in srgb, var(--color-sidebar-item-active) 30%, transparent);
 }
 
+/* A flex item will not shrink below its text unless told to, so a long name
+   ran out of the sidebar. It takes up to two lines, then ends in an ellipsis. */
+.user-info {
+  flex: 1;
+  min-width: 0;
+}
+
 .user-info h4 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--color-sidebar-text);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .footer-actions {

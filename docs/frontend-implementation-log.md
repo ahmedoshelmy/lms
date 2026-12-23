@@ -2752,3 +2752,18 @@ On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `ne
   `app.routes.ts`, `e2e/pages.spec.ts`, `e2e/support/fixtures.ts`.
 - **Not built yet** (proposed in next-plan.md): charging families for cancellations beyond
   two per level, which waits on the owner agreeing how they are counted.
+
+## Next, first test round (23 December 2026)
+
+- **The school's own logo.** The sidebar, the sign-in page and the family's activate page show the tree-brain mark from
+  the monthly report (`public/brand/mindvalley-mark.png`, cropped from `public/report/mindvalley-logo.png`) instead of
+  the drawn "M" tile. The picture has a white ground, so it reads as a tile in both themes. The browser tab and the
+  installed app's icons are unchanged.
+- **A long name stays inside the sidebar.** `.user-info` had no `min-width: 0`, so a flex item would not shrink below
+  its text and the name ran out past the edge. It now wraps to two lines, then ends in an ellipsis. An end-to-end test
+  signs in with a long name and compares the two boxes.
+- **Deleting a course takes its unused levels with it.** The server used to refuse any course that still had a level,
+  with a message that did not say what to do. It now refuses only when a level is taught in a group or has children's
+  payments recorded against it, and names the groups. List prices go with the level. The confirmation says the levels go too.
+- **Starting prices.** A backend migration prices every level without one from 1 January 2026: 12 classes 5,200 EGP,
+  10 classes 4,350, 8 classes 3,600. The trial course and Codeavour (20 classes) are left for an admin to price.

@@ -47,3 +47,21 @@ for (const path of ['/dashboard', '/groups', '/students', '/sessions/7', '/sched
     expect(overflow).toBeLessThanOrEqual(1);
   });
 }
+
+test('a long name stays inside the sidebar', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The sidebar is always open on a desktop');
+  await page.addInitScript(() => {
+    const stored = JSON.parse(localStorage.getItem('auth_user') ?? '{}');
+    localStorage.setItem(
+      'auth_user',
+      JSON.stringify({ ...stored, name: 'Mahmoud Abdelrahman Khalafallah (Admin)' })
+    );
+  });
+  await page.goto('/dashboard');
+  await expectSettled(page);
+
+  const sidebar = await page.locator('aside.sidebar').boundingBox();
+  const name = await page.locator('.user-info h4').boundingBox();
+  expect(sidebar && name).toBeTruthy();
+  expect(name!.x + name!.width).toBeLessThanOrEqual(sidebar!.x + sidebar!.width);
+});

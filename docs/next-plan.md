@@ -2,7 +2,7 @@
 
 Written 22 December 2026, for review. It builds on
 [student-portal-payments.plan.md](student-portal-payments.plan.md) (the owner meeting of 3 December) and
-adds what has come up since. Nothing here is built yet.
+adds what has come up since. What is built and what is not is in [next-checklist.md](next-checklist.md).
 
 **Decided on 22 December**
 
@@ -39,8 +39,9 @@ see released reports only.
 | 3     | The ledger                       | Admin only         | 8–10                | The price list and money rules (§3) |
 | 4     | Money in the portal              | Families           | 3–4                 | Phase 3's backfill checked          |
 | 5     | The revenue dashboard            | Admin only         | 4–5                 | A month of Phase 3 data             |
+| 6     | Seasonal themes                  | Everyone           | Not sized yet       | Nothing                             |
 
-About 31–39 working days in all. Phase 2 needs nothing from Phase 1 and can run beside it if two people are
+About 31–39 working days for Phases 0 to 5. Phase 2 needs nothing from Phase 1 and can run beside it if two people are
 working.
 
 ---

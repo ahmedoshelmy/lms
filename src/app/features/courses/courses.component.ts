@@ -184,7 +184,10 @@ export class CoursesComponent implements OnInit {
   }): Promise<void> {
     const confirmed = await this.confirm.ask({
       header: 'Confirm Delete',
-      message: `Are you sure you want to delete this ${target.type}: ${target.name}? This action cannot be undone.`,
+      message:
+        target.type === 'topic'
+          ? `Are you sure you want to delete this topic: ${target.name}? Its levels and their class plans are deleted with it. This action cannot be undone.`
+          : `Are you sure you want to delete this level: ${target.name}? This action cannot be undone.`,
       acceptLabel: `Delete ${target.type === 'topic' ? 'Topic' : 'Level'}`,
       rejectLabel: 'Cancel',
       danger: true,
