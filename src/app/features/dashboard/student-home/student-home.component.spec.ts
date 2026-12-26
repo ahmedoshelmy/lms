@@ -91,6 +91,36 @@ describe('StudentHomeComponent for a family', () => {
     expect(el.querySelector('a[href="/my-reports"]')).not.toBeNull();
   });
 
+  function withNextClass(movedFrom: string | null) {
+    return render({
+      getMyReports: () => of([]),
+      getMyStudentRecord: () =>
+        of({
+          id: 4,
+          name: 'Laila',
+          groupHistory: [],
+          upcomingSessions: [
+            {
+              sessionId: 9,
+              startsAt: '2027-01-04T17:00:00',
+              movedFrom,
+              courseTitle: 'Python Level 1',
+              location: 'Room 1',
+              instructorName: 'Mona',
+            },
+          ],
+        }),
+    }).el.querySelector('.next')!.textContent!;
+  }
+
+  it('says when the next class was moved, with the day and time it had', () => {
+    expect(withNextClass('2027-01-02T15:00:00')).toMatch(/Moved from Saturday, January 2, 15:00/);
+  });
+
+  it('says nothing about a class that was not moved', () => {
+    expect(withNextClass(null)).not.toContain('Moved');
+  });
+
   it('claims nothing about reports when they could not be loaded', () => {
     const { el } = render({ getMyReports: () => throwError(() => new Error('down')) });
 

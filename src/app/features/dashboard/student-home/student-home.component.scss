@@ -61,6 +61,19 @@
   color: var(--color-text-primary);
 }
 
+.next__moved {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+
 .next__where {
   font-size: 12px;
   font-weight: 600;

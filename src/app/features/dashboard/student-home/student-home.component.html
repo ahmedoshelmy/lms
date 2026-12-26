@@ -25,6 +25,12 @@
     <a class="next" [routerLink]="['/sessions', next.sessionId]">
       <span class="next__label">Your next class</span>
       <span class="next__when">{{ whenLabel(next.startsAt) }}</span>
+      @if (next.movedFrom) {
+        <span class="next__moved">
+          <i class="pi pi-calendar-clock" aria-hidden="true"></i>
+          Moved from {{ movedLabel(next.movedFrom) }}
+        </span>
+      }
       <span class="next__where">
         {{ next.courseTitle }}
         @if (next.location) {

@@ -66,7 +66,22 @@
                   · opening balance
                 }
               </p>
+              @if (e.status !== 'Cancelled' && e.classesTotal !== null) {
+                <p class="pay__muted">
+                  {{ e.classesTaught }} of {{ e.classesTotal }} classes taught ·
+                  {{ e.classesLeft }} left
+                </p>
+              }
               @if (e.status !== 'Cancelled') {
+                <p class="pay__muted">
+                  Sold by {{ e.soldByName ?? 'not set' }}
+                  <button type="button" class="pay__link" (click)="openSeller(e)">
+                    Change<span class="sr-only"> who sold {{ e.levelName }}</span>
+                  </button>
+                  @if (e.recordedOnJoining) {
+                    · recorded when they joined the group
+                  }
+                </p>
                 <p class="pay__muted">
                   Paid {{ egp(e.paid) }}
                   @if (e.outstanding > 0) {
@@ -152,6 +167,7 @@
 </section>
 
 <p-dialog
+  closeAriaLabel="Close"
   header="Record a payment"
   [visible]="showPayment()"
   (visibleChange)="showPayment.set($event)"
@@ -238,6 +254,7 @@
 </p-dialog>
 
 <p-dialog
+  closeAriaLabel="Close"
   header="Add a level"
   [visible]="showEnrol()"
   (visibleChange)="showEnrol.set($event)"
@@ -321,6 +338,20 @@
       </label>
     </div>
     <label class="pay__field">
+      <span>Sold by (optional)</span>
+      <select
+        name="soldBy"
+        class="pay__input"
+        [ngModel]="enrolForm().soldById"
+        (ngModelChange)="patchEnrol({ soldById: $event })"
+      >
+        <option [ngValue]="null">Not set</option>
+        @for (s of sellers(); track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="pay__field">
       <span>Note (optional)</span>
       <input
         name="note"
@@ -348,6 +379,36 @@
       >
         Add level
       </button>
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog
+  closeAriaLabel="Close"
+  header="Who sold this level?"
+  [visible]="!!sellerFor()"
+  (visibleChange)="$event || sellerFor.set(null)"
+  [modal]="true"
+  [style]="{ width: 'min(26rem, 95vw)' }"
+>
+  <form class="pay__form" (ngSubmit)="saveSeller()">
+    <label class="pay__field">
+      <span>{{ sellerFor()?.levelName }}</span>
+      <select
+        name="seller"
+        class="pay__input"
+        [ngModel]="sellerChoice()"
+        (ngModelChange)="sellerChoice.set($event)"
+      >
+        <option [ngValue]="null">Not set</option>
+        @for (s of sellerOptions(); track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select>
+    </label>
+    <div class="pay__form-actions">
+      <button type="button" class="pay__btn" (click)="sellerFor.set(null)">Cancel</button>
+      <button type="submit" class="pay__btn pay__btn--primary" [disabled]="saving()">Save</button>
     </div>
   </form>
 </p-dialog>

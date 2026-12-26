@@ -58,6 +58,7 @@ import { RowKeys } from '../../../core/utils/row-keys';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { ariaSortFor } from '../../../core/utils/sort.utils';
 import { CreateStudentsComponent } from '../../../shared/components/create-students/create-students.component';
+import { LevelOfferComponent } from '../../payments/level-offer.component';
 import { StudentPickerComponent } from '../../../shared/components/student-picker/student-picker.component';
 
 const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }> = {
@@ -82,6 +83,7 @@ const STATUS_CONFIG: Record<string, { label: string; css: string; icon: string }
     CertificateDialogComponent,
     CreateStudentsComponent,
     StudentPickerComponent,
+    LevelOfferComponent,
   ],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
@@ -226,6 +228,9 @@ export class GroupDetailComponent implements OnInit {
       email: student.studentEmail,
     }))
   );
+
+  /** Set once the group has moved up, to offer recording the new level for its children. */
+  readonly offerLevelFor = signal<number | null>(null);
 
   // Promote Modal
   showPromoteModal = signal<boolean>(false);
@@ -581,6 +586,7 @@ export class GroupDetailComponent implements OnInit {
           this.applyGroup(updated);
           this.loadGroupHistory(id);
           this.loadScheduleSessions();
+          this.offerLevelFor.set(id);
         },
         error: () => {
           this.promoting.set(false);
@@ -653,6 +659,8 @@ export class GroupDetailComponent implements OnInit {
             this.loadGroupDetail(id);
             this.loadGroupHistory(id);
             this.loadScheduleSessions();
+            // One queued behind the level they are on has not started yet.
+            if (addedCourse.status === 'Active') this.offerLevelFor.set(id);
           },
           error: (err) => {
             this.notify.showWarn(

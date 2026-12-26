@@ -65,6 +65,8 @@ export interface StudentUpcomingSession {
   topic: string;
   startsAt: string;
   endsAt: string;
+  /** The time it was first due, when it was moved. */
+  movedFrom?: string | null;
   status: string;
   type: string;
   location: string | null;

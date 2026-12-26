@@ -2436,3 +2436,7 @@
     />
   }
 </p-dialog>
+
+@if (isAdmin() && offerLevelFor(); as id) {
+  <app-level-offer [groupId]="id" (closed)="offerLevelFor.set(null)" />
+}

@@ -1,6 +1,6 @@
 # The next version — checklist
 
-Checked against the code on 23 December 2026. The detail of each item is in [next-plan.md](next-plan.md).
+Checked against the code on 26 December 2026. The detail of each item is in [next-plan.md](next-plan.md).
 
 "Done" means built, passing the automated checks and pushed to `next`. **Nothing here is on the live site yet,** and
 nothing counts as finished until it has been tried on https://mv-next.inite.tech.
@@ -25,12 +25,10 @@ Key: `[x]` done · **PARTLY** and **NOT BUILT** are both unticked.
 - [x] Families are told when a class is cancelled or moved, and when a report is released
 - [x] Every page and endpoint a student can reach was reviewed, with a test that guards new ones
 - [x] Students list shows and filters families: not invited, invited, active
-- [ ] Family home page — **PARTLY.** Next class, progress, attendance, latest report and certificates are there. It
-      does not show that the next class was moved.
+- [x] Family home page: next class and when it was moved from, progress, attendance, latest report, certificates
 - [ ] Absence messages — **NEEDS A DECISION.** The plan recommended not telling families about absences at first. The
       app does tell them, in the app and by email, whenever a register is saved. That was there before this version.
-- [ ] A new staff account saved without a password still gets `pass2word` on the server — **NOT FIXED.** The
-      Instructors form marks the password as required, but the server does not insist.
+- [x] A new staff account must have its own password, of 8 characters or more
 
 ## Phase 2 — Instructor check-in
 
@@ -58,12 +56,10 @@ Key: `[x]` done · **PARTLY** and **NOT BUILT** are both unticked.
 - [x] Numbered PDF receipts
 - [x] Overdue list, longest first, and one evening message to admins
 - [x] A list of children whose level has nothing recorded
-- [ ] Joining a group records the level and its charge by itself — **NOT BUILT.** An admin adds it by hand from the
-      child's page; the "Not recorded" list shows who is missing.
-- [ ] Moving up a level offers the next one, filled in — **NOT BUILT**
-- [ ] Classes used and left on the child's Payments card — **NOT BUILT**
-- [ ] Who sold the level — **PARTLY.** The admin who records it is stored as the seller; it cannot be chosen and is
-      not shown.
+- [x] Joining a group records the level and its charge, for a child who is new to that level
+- [x] Moving a group up offers the next level, filled in for each child
+- [x] Classes taught and left on the child's Payments card
+- [x] Who sold a level can be chosen, and is shown
 - [ ] A price for Codeavour (20 classes) — **NEEDS A PRICE**
 - [ ] Charge for family cancellations beyond 2 per level — **NEEDS THE OWNER'S APPROVAL** of the proposal
 - [ ] Opening balances for current children (operations)

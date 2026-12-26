@@ -117,6 +117,26 @@ describe('GroupDetailComponent workflows', () => {
     expect(reloads).toBe(0);
   });
 
+  it('offers to record the new level once the group has moved up', () => {
+    lms['promoteGroupNextLevel'] = vi.fn(() => of(UPDATED));
+    expect(page.offerLevelFor()).toBeNull();
+    page.confirmPromoteGroup();
+    expect(page.offerLevelFor()).toBe(GROUP.id);
+  });
+
+  it('offers it for a course that starts at once, not for one queued behind another', () => {
+    lms['generateGroupCourseSessions'] = vi.fn(() => of({}));
+    const adding = (status: string) => {
+      lms['addCourseToGroup'] = vi.fn(() => of({ courses: [{ id: 50, courseId: 9, status }] }));
+      page.offerLevelFor.set(null);
+      page.selectedCourseIdToAdd.set(9);
+      page.confirmAddCourse();
+      return page.offerLevelFor();
+    };
+    expect(adding('Pending')).toBeNull();
+    expect(adding('Active')).toBe(GROUP.id);
+  });
+
   it('does nothing when nobody is ticked', () => {
     page.openAddStudentModal();
     page.confirmAddStudent([]);

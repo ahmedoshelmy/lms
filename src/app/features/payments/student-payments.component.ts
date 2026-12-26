@@ -15,6 +15,7 @@ import {
   Payment,
   PaymentMethod,
   PriceListRow,
+  Seller,
   StudentLedger,
 } from '../../core/interfaces/Ledger';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -49,6 +50,7 @@ interface EnrolForm {
   isOpeningBalance: boolean;
   listPrice: string;
   note: string;
+  soldById: number | null;
 }
 
 /**
@@ -79,6 +81,21 @@ export class StudentPaymentsComponent implements OnInit {
 
   readonly showPayment = signal(false);
   readonly showEnrol = signal(false);
+
+  /** Sales and admins, once a form that offers them has been opened. */
+  readonly sellers = signal<Seller[]>([]);
+  /** The level whose seller is being chosen. */
+  readonly sellerFor = signal<Enrolment | null>(null);
+  readonly sellerChoice = signal<number | null>(null);
+
+  /** The current seller stays on offer even after they have left the school. */
+  readonly sellerOptions = computed<Seller[]>(() => {
+    const e = this.sellerFor();
+    const list = this.sellers();
+    return e?.soldById && !list.some((s) => s.id === e.soldById)
+      ? [...list, { id: e.soldById, name: e.soldByName ?? 'Former colleague' }]
+      : list;
+  });
   readonly paymentForm = signal<PaymentForm>(this.blankPayment());
   readonly enrolForm = signal<EnrolForm>(this.blankEnrol());
 
@@ -197,6 +214,7 @@ export class StudentPaymentsComponent implements OnInit {
       groupName: missing?.groupName ?? null,
     });
     this.showEnrol.set(true);
+    this.loadSellers();
     if (this.levels().length === 0) {
       this.ledger.getPrices().subscribe((levels) => this.levels.set(levels));
     }
@@ -217,6 +235,7 @@ export class StudentPaymentsComponent implements OnInit {
         isOpeningBalance: f.isOpeningBalance,
         listPrice: f.isOpeningBalance && f.listPrice.trim() ? parseAmount(f.listPrice) : null,
         note: f.note.trim() || null,
+        soldById: f.soldById,
       })
       .subscribe({
         next: (d) => {
@@ -227,6 +246,35 @@ export class StudentPaymentsComponent implements OnInit {
         },
         error: () => this.saving.set(false),
       });
+  }
+
+  openSeller(enrolment: Enrolment): void {
+    this.sellerChoice.set(enrolment.soldById);
+    this.sellerFor.set(enrolment);
+    this.loadSellers();
+  }
+
+  saveSeller(): void {
+    const enrolment = this.sellerFor();
+    if (!enrolment || this.saving()) return;
+    this.saving.set(true);
+    this.ledger.setSeller(enrolment.id, this.sellerChoice()).subscribe({
+      next: (d) => {
+        this.data.set(d);
+        this.saving.set(false);
+        this.sellerFor.set(null);
+      },
+      error: () => this.saving.set(false),
+    });
+  }
+
+  private loadSellers(): void {
+    if (this.sellers().length > 0) return;
+    this.ledger.getSellers().subscribe({
+      next: (sellers) => this.sellers.set(sellers),
+      // The interceptor says so; a level can still be recorded without one.
+      error: () => {},
+    });
   }
 
   async reverse(payment: Payment): Promise<void> {
@@ -286,6 +334,7 @@ export class StudentPaymentsComponent implements OnInit {
       isOpeningBalance: false,
       listPrice: '',
       note: '',
+      soldById: null,
     };
   }
 }

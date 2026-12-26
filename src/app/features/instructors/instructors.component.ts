@@ -264,6 +264,12 @@ export class InstructorsComponent implements OnInit {
       return;
     }
 
+    // The server's rule for a new account, said before anything is sent.
+    if (!this.editingInstructor() && password.length < 8) {
+      this.notify.showWarn('Use at least 8 characters for the password.');
+      return;
+    }
+
     // Typed in hours because that is how the school talks about a teaching
     // week; stored in minutes because a session is not always a whole hour.
     const hours = Number(this.formWeeklyHours());

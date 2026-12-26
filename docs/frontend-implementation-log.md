@@ -2767,3 +2767,27 @@ On the `next` branch, from [next-plan.md](next-plan.md). Needs the backend's `ne
   payments recorded against it, and names the groups. List prices go with the level. The confirmation says the levels go too.
 - **Starting prices.** A backend migration prices every level without one from 1 January 2026: 12 classes 5,200 EGP,
   10 classes 4,350, 8 classes 3,600. The trial course and Codeavour (20 classes) are left for an admin to price.
+
+## Next, the gaps in Phases 1 and 3 (26 December 2026)
+
+Needs the backend's `next` at `AddJoiningRecordsAndMovedFrom` or later.
+
+- **Joining a group records the level.** The server does it wherever a child joins: the group page, a new student, an
+  edited one, and a converted sale. It is charged at the list price from the child's first class. A child who was on
+  the level before is left to a person, since the family may have paid already, so nobody in class today is charged by
+  this. Changing group on the same level moves the record. Leaving takes it back, as does deleting the group or taking
+  the level off it, while nothing was paid and the child is on no register.
+- **Moving up offers the next level** (`app-level-offer`). After Promote, or after adding a course that starts at once,
+  a dialog lists each child with nothing recorded: price, start date, seller, and a discount each. Last level's discount
+  is shown with "Give it again", never given by itself. All are recorded or none.
+- **A child's Payments card** shows the classes taught and left, by the group's own count, and who sold the level, with
+  **Change**. The seller used to be whoever typed the level in; now it is chosen from sales and admins, and a converted
+  sale names the salesperson who brought the family.
+- **The family's home page** says "Moved from Saturday, January 2, 15:00" under a class moved on its own. A new weekly
+  timetable is not a moved class and clears it.
+- **New staff accounts** need a password of 8 characters or more. The server used to give one with none the old shared
+  password.
+- **Accessibility:** the close button on the payments dialogs had no name for screen readers.
+- **Tests:** `level-offer.component.spec.ts`, `e2e/level-up.spec.ts`, and cases in the payments, group, home and
+  instructors specs. The server's rules were also run against a throwaway Postgres, which found one the unit tests
+  could not: a child moved once and then removed kept the charge.

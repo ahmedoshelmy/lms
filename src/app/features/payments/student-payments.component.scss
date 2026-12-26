@@ -92,6 +92,10 @@
   border-radius: 12px;
 }
 
+.pay__item--stack {
+  flex-direction: column;
+}
+
 .pay__item--cancelled {
   opacity: 0.7;
 }

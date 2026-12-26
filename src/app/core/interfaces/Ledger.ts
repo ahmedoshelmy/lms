@@ -46,6 +46,42 @@ export interface CreateEnrolment {
   isOpeningBalance: boolean;
   listPrice?: number | null;
   note?: string | null;
+  soldById?: number | null;
+}
+
+/** Somebody a level can be put down to: sales and admins. */
+export interface Seller {
+  id: number;
+  name: string;
+}
+
+/** The level a group has moved up to, for each child with nothing recorded for it. */
+export interface LevelOffer {
+  groupId: number;
+  groupName: string;
+  courseLevelId: number;
+  levelName: string;
+  sessionCount: number;
+  startsOn: string;
+  price: number | null;
+  paymentGraceDays: number;
+  children: LevelOfferChild[];
+}
+
+export interface LevelOfferChild {
+  studentId: number;
+  studentName: string;
+  studentCode: string | null;
+  credit: number;
+  lastDiscount: number;
+  lastDiscountReason: string | null;
+}
+
+export interface RecordGroupLevel {
+  courseLevelId: number;
+  startedOn: string;
+  soldById: number | null;
+  children: { studentId: number; discount: number; discountReason: string | null }[];
 }
 
 export interface RecordPayment {
@@ -80,6 +116,14 @@ export interface Enrolment {
   cancelReason: string | null;
   createdAt: string;
   createdByName: string | null;
+  soldById: number | null;
+  soldByName: string | null;
+  /** Recorded by the child joining the group, not typed in. */
+  recordedOnJoining: boolean;
+  /** The level's classes by the group's own count; null when they are in no group on it. */
+  classesTotal: number | null;
+  classesTaught: number | null;
+  classesLeft: number | null;
 }
 
 export interface Payment {

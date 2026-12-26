@@ -39,3 +39,38 @@ describe("InstructorsComponent when the week's teaching load fails", () => {
     expect(getInstructorWorkload).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('InstructorsComponent adding an instructor', () => {
+  it('asks for a password of at least eight characters before sending anything', () => {
+    const createUser = vi.fn(() => of({}));
+    const showWarn = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: LmsService,
+          useValue: new Proxy(
+            { createUser },
+            {
+              get: (target, key) =>
+                (target as Record<string | symbol, unknown>)[key] ?? (() => of([])),
+            }
+          ),
+        },
+        { provide: NotificationService, useValue: { showSuccess: vi.fn(), showWarn } },
+      ],
+    });
+    const page = TestBed.createComponent(InstructorsComponent).componentInstance;
+    page.formName.set('New Teacher');
+    page.formEmail.set('new@example.test');
+
+    page.formPassword.set('short');
+    page.saveInstructor();
+    expect(showWarn).toHaveBeenCalledWith('Use at least 8 characters for the password.');
+    expect(createUser).not.toHaveBeenCalled();
+
+    page.formPassword.set('kite-lamp-42');
+    page.saveInstructor();
+    expect(createUser).toHaveBeenCalledTimes(1);
+  });
+});

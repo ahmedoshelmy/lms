@@ -31,6 +31,12 @@ const ENROLMENT: Enrolment = {
   cancelReason: null,
   createdAt: '2026-12-01T10:00:00Z',
   createdByName: 'Nour',
+  soldById: 5,
+  soldByName: 'Nadia Sales',
+  recordedOnJoining: false,
+  classesTotal: 12,
+  classesTaught: 6,
+  classesLeft: 6,
 };
 
 const PAYMENT: Payment = {
@@ -79,6 +85,8 @@ function render(askText: () => Promise<string | null> = async () => 'Recorded tw
     reversePayment: vi.fn(() => of(LEDGER)),
     enrol: vi.fn(() => of(LEDGER)),
     cancelEnrolment: vi.fn(() => of(LEDGER)),
+    getSellers: vi.fn(() => of([{ id: 6, name: 'Hany Sales' }])),
+    setSeller: vi.fn(() => of(LEDGER)),
     getPrices: vi.fn(() =>
       of([
         {
@@ -186,6 +194,24 @@ describe('StudentPaymentsComponent', () => {
         discountReason: 'Sibling',
       })
     );
+  });
+
+  it('shows the classes used and left, and who sold the level', () => {
+    const { el } = render();
+    const text = el.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('6 of 12 classes taught · 6 left');
+    expect(text).toContain('Sold by Nadia Sales');
+  });
+
+  it('changes who sold a level, keeping the present seller on offer', () => {
+    const { page, ledger } = render();
+    page.openSeller(ENROLMENT);
+    // Nadia has left, so the server no longer lists her.
+    expect(page.sellerOptions().map((s) => s.name)).toEqual(['Hany Sales', 'Nadia Sales']);
+    page.sellerChoice.set(6);
+    page.saveSeller();
+    expect(ledger.setSeller).toHaveBeenCalledWith(2, 6);
+    expect(page.sellerFor()).toBeNull();
   });
 
   it('prints a receipt with the child’s name and code', () => {

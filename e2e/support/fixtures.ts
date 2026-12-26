@@ -387,6 +387,12 @@ export const FIXTURES: Record<string, unknown> = {
         cancelReason: null,
         createdAt: '2026-12-01T10:00:00Z',
         createdByName: 'Nour',
+        soldById: 5,
+        soldByName: 'Nadia Sales',
+        recordedOnJoining: false,
+        classesTotal: 12,
+        classesTaught: 6,
+        classesLeft: 6,
       },
     ],
     payments: [

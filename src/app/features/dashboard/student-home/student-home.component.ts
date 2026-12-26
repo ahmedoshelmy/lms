@@ -226,6 +226,12 @@ export class StudentHomeComponent implements OnInit {
     return `${displayDate(when, { day: 'numeric', month: 'short' })}, ${time}`;
   }
 
+  /** The time a moved class used to have: always a date, never "tomorrow", so it cannot be misread. */
+  movedLabel(iso: string): string {
+    const day = displayDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+    return `${day}, ${this.clock.time(new Date(iso))}`;
+  }
+
   dateLabel(iso: string): string {
     return displayDate(iso, { day: 'numeric', month: 'short' });
   }

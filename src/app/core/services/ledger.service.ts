@@ -5,8 +5,11 @@ import {
   CreateEnrolment,
   LedgerOverview,
   LedgerSettings,
+  LevelOffer,
   PriceListRow,
+  RecordGroupLevel,
   RecordPayment,
+  Seller,
   SetLevelPrice,
   StudentLedger,
 } from '../interfaces/Ledger';
@@ -52,6 +55,25 @@ export class LedgerService {
 
   cancelEnrolment(id: number, reason: string): Observable<StudentLedger> {
     return this.http.post<StudentLedger>(`${this.base}/enrolments/${id}/cancel`, { reason });
+  }
+
+  getSellers(): Observable<Seller[]> {
+    return this.http.get<Seller[]>(`${this.base}/sellers`);
+  }
+
+  setSeller(enrolmentId: number, soldById: number | null): Observable<StudentLedger> {
+    return this.http.put<StudentLedger>(`${this.base}/enrolments/${enrolmentId}/seller`, {
+      soldById,
+    });
+  }
+
+  /** Null when every child in the group already has its level recorded. */
+  getLevelOffer(groupId: number): Observable<LevelOffer | null> {
+    return this.http.get<LevelOffer | null>(`${this.base}/groups/${groupId}/level-offer`);
+  }
+
+  recordGroupLevel(groupId: number, level: RecordGroupLevel): Observable<{ recorded: number }> {
+    return this.http.post<{ recorded: number }>(`${this.base}/groups/${groupId}/enrolments`, level);
   }
 
   recordPayment(payment: RecordPayment): Observable<StudentLedger> {
