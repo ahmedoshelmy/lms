@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Group } from '../../../core/interfaces/Group';
+import { ScheduleSession } from '../../../core/interfaces/ScheduleSession';
 import { AuthService } from '../../../core/services/auth.service';
 import { CertificateService } from '../../../core/services/certificate.service';
 import { LmsService } from '../../../core/services/lms.service';
@@ -109,7 +110,7 @@ describe('GroupDetailComponent Manage Group dialog', () => {
 });
 
 describe('GroupDetailComponent header', () => {
-  function render(group: Group) {
+  function render(group: Group, classes: ScheduleSession[] = []) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -128,6 +129,7 @@ describe('GroupDetailComponent header', () => {
     component.loadGroupDetail = () => undefined;
     component.loading.set(false);
     component.group.set(group);
+    component.sessions.set(classes);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -143,6 +145,29 @@ describe('GroupDetailComponent header', () => {
     const page = render({ ...GROUP, formerNames: [] });
 
     expect(page.textContent).not.toContain('Formerly');
+  });
+
+  it('names each class by its level and its own number, not how far the group has got', () => {
+    const cls = (id: number, sessionNumber: number) =>
+      ({
+        id,
+        sessionNumber,
+        topic: `Session ${sessionNumber}`,
+        courseTitle: 'Flutter Level 2',
+        groupId: GROUP.id,
+        groupCourseId: 1166,
+        currentSessionNumber: 13,
+        totalSessions: 12,
+        type: 'GroupSession',
+        status: 'Completed',
+        startsAt: '2026-09-19T15:00:00Z',
+      }) as unknown as ScheduleSession;
+
+    const text = render(GROUP, [cls(1, 2), cls(2, 3)]).textContent;
+
+    expect(text).toContain('Level 2 · Session 2');
+    expect(text).toContain('Level 2 · Session 3');
+    expect(text).not.toContain('S13');
   });
 });
 

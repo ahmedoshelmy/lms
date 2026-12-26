@@ -38,7 +38,7 @@ import { CourseLevel } from '../../../core/interfaces/CourseLevel';
 import { GroupHistory } from '../../../core/interfaces/History';
 import {
   SessionCodeSource,
-  getSessionCode,
+  getSessionLabel,
   getSessionDisplayTopic,
 } from '../../../core/utils/session-code.utils';
 import { CertificateCandidate, CertificateStudentRef } from '../../../core/interfaces/Certificate';
@@ -1035,8 +1035,8 @@ export class GroupDetailComponent implements OnInit {
     return STATUS_CONFIG[status]?.css ?? 'status-archived';
   }
 
-  getSessionCode(s: SessionCodeSource): string {
-    return getSessionCode(s);
+  getSessionLabel(s: SessionCodeSource): string {
+    return getSessionLabel(s);
   }
 
   getSessionDisplayTopic(s: SessionCodeSource): string {

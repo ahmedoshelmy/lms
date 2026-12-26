@@ -2791,3 +2791,20 @@ Needs the backend's `next` at `AddJoiningRecordsAndMovedFrom` or later.
 - **Tests:** `level-offer.component.spec.ts`, `e2e/level-up.spec.ts`, and cases in the payments, group, home and
   instructors specs. The server's rules were also run against a throwaway Postgres, which found one the unit tests
   could not: a child moved once and then removed kept the charge.
+
+## 26 December 2026: a class is named in words, with its own number
+
+- **What changed:** "S1-L2-S13" is now "Level 2 · Session 3". It shows on the group page's
+  class list (the "#" column is now "Session"), the attendance cards and the class page. The
+  last two add the course's length: "Level 2 · Session 3 of 12". A class outside any group
+  says "Trial class", "Make-up class" or "Recap class".
+- **Why:** the code could not be read, and its number was wrong. It came from
+  `currentSessionNumber`, the group's progress pointer, which is the same on every class of a
+  group and one past the end once the level is finished. Every class of FL-001 said S13.
+- **Also corrected, from the same wrong number:** the class page's "Session Progress" card and
+  the "Session" column on the instructor page (which said "13/12").
+- **Files:** `core/utils/session-code.utils.ts` (`getSessionLabel` replaces `getSessionCode`);
+  the group detail, attendance, session detail and instructor detail pages; specs for the
+  helper, the group page and the class page.
+- **Left alone:** certificate serials keep their short code, so a reissued certificate keeps
+  its number.

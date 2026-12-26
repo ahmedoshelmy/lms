@@ -19,7 +19,7 @@ import { ScheduleSession } from '../../core/interfaces/ScheduleSession';
 import { User } from '../../core/interfaces/User';
 import {
   SessionCodeSource,
-  getSessionCode,
+  getSessionLabel,
   getSessionDisplayTopic,
 } from '../../core/utils/session-code.utils';
 import { ClockFormatService } from '../../core/services/clock-format.service';
@@ -298,8 +298,8 @@ export class AttendanceComponent implements OnInit {
       });
   }
 
-  getSessionCode(s: SessionCodeSource): string {
-    return getSessionCode(s);
+  getSessionLabel(s: SessionCodeSource): string {
+    return getSessionLabel(s, { withTotal: true });
   }
 
   getSessionDisplayTopic(s: SessionCodeSource): string {

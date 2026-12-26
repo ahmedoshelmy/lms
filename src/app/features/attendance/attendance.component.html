@@ -329,9 +329,7 @@
                     <span
                       class="px-2 py-0.5 rounded-md text-[10px] font-black bg-[var(--color-background-alt)] text-[var(--color-text-secondary)]"
                     >
-                      {{ getSessionCode(session) }} ({{ session.currentSessionNumber || 1 }}/{{
-                        session.totalSessions || 12
-                      }})
+                      {{ getSessionLabel(session) }}
                     </span>
                   </div>
 

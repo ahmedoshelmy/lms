@@ -95,6 +95,25 @@ describe('SessionDetailComponent for a student', () => {
     expect(text).not.toContain('Save Attendance');
   });
 
+  it('says which class of the level this is, not how far the group has got', () => {
+    TestBed.inject(LmsService).getSessionDetails = () =>
+      of({
+        ...SESSION,
+        type: 'GroupSession',
+        groupCourseId: 1166,
+        courseTitle: 'Flutter Level 2',
+        sessionNumber: 3,
+        currentSessionNumber: 13,
+        totalSessions: 12,
+      } as ScheduleSession);
+
+    const text = render();
+
+    expect(text).toContain('Level 2 · Session 3 of 12');
+    expect(text).toContain('25% complete');
+    expect(text).not.toContain('Session 13');
+  });
+
   it('still shows the instructor the whole register', () => {
     role = Role.Instructor;
     userId = 3;

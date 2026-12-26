@@ -8,6 +8,8 @@ export interface SessionCodeSource {
   currentSessionNumber?: number | null;
   orderIndex?: number | null;
   totalSessions?: number | null;
+  type?: string | null;
+  groupCourseId?: number | null;
 }
 
 function resolveTopicCode(s: SessionCodeSource): string {
@@ -26,29 +28,49 @@ function resolveTopicCode(s: SessionCodeSource): string {
   return 'CS';
 }
 
-function resolveLevelStr(s: SessionCodeSource): string {
-  let levelNum: number | string | null | undefined = s.level;
-  if (!levelNum) {
-    const match = (s.courseTitle || s.groupName || s.topic || '').match(/L(\d+)|Level\s*(\d+)/i);
-    if (match) levelNum = parseInt(match[1] || match[2], 10);
-  }
-  return `L${levelNum || 1}`;
+/** The level a class belongs to, or null when nothing says. */
+function resolveLevel(s: SessionCodeSource): number | string | null {
+  if (s.level) return s.level;
+  const match = (s.courseTitle || s.groupName || s.topic || '').match(/L(\d+)|Level\s*(\d+)/i);
+  return match ? parseInt(match[1] || match[2], 10) || null : null;
 }
 
-/** Returns the full session code (e.g. "PY-L2-S3"). */
-export function getSessionCode(s: SessionCodeSource | null | undefined): string {
-  if (!s) return 'S1';
-  const topicCode = resolveTopicCode(s);
-  const levelStr = resolveLevelStr(s);
-  const sessionNum = s.currentSessionNumber || s.sessionNumber || s.orderIndex || 1;
-  return `${topicCode}-${levelStr}-S${sessionNum}`;
+function resolveLevelStr(s: SessionCodeSource): string {
+  return `L${resolveLevel(s) || 1}`;
 }
+
+/** What a class outside any group's course is called: it has no level or number. */
+const STANDALONE_LABELS: Record<string, string> = {
+  TrialSession: 'Trial class',
+  MakeupSession: 'Make-up class',
+  RecapSession: 'Recap class',
+};
 
 /**
- * Returns just the topic-level code (e.g. "PY-L2") without the redundant
- * session-number suffix. Use this alongside a separate "N/total" counter
- * to avoid displaying the session number twice.
+ * Names a class in words, e.g. "Level 2 · Session 3", or with the course's
+ * length, "Level 2 · Session 3 of 12".
+ *
+ * The number is this class's own. It is never the group's progress pointer
+ * (`currentSessionNumber`), which is the same on every class of the group and
+ * goes one past the end once the level is finished.
  */
+export function getSessionLabel(
+  s: SessionCodeSource | null | undefined,
+  options: { withTotal?: boolean } = {}
+): string {
+  if (!s) return 'Class';
+  if (!s.groupCourseId && s.type && STANDALONE_LABELS[s.type]) return STANDALONE_LABELS[s.type];
+
+  const level = resolveLevel(s);
+  const number = s.sessionNumber
+    ? options.withTotal
+      ? getSessionSequenceLabel({ sessionNumber: s.sessionNumber, totalSessions: s.totalSessions })
+      : `Session ${s.sessionNumber}`
+    : '';
+  return [level ? `Level ${level}` : '', number].filter(Boolean).join(' · ') || 'Class';
+}
+
+/** The topic and level as a short code (e.g. "PY-L2"), for certificate serials. */
 export function getSessionBaseCode(s: SessionCodeSource | null | undefined): string {
   if (!s) return 'CS';
   return `${resolveTopicCode(s)}-${resolveLevelStr(s)}`;

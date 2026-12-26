@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSessionSequence, getSessionSequenceLabel } from './session-code.utils';
+import { getSessionLabel, getSessionSequence, getSessionSequenceLabel } from './session-code.utils';
 
 describe('getSessionSequence', () => {
   it('shows the session number against the course total', () => {
@@ -53,5 +53,51 @@ describe('getSessionSequenceLabel', () => {
 
   it('returns nothing when there is no sequence', () => {
     expect(getSessionSequenceLabel({})).toBe('');
+  });
+});
+
+describe('getSessionLabel', () => {
+  const flutter = {
+    type: 'GroupSession',
+    groupCourseId: 1166,
+    courseTitle: 'Flutter Level 2',
+    groupName: 'FL-001',
+    // A finished level: the group's pointer is one past the end on every class.
+    currentSessionNumber: 13,
+    totalSessions: 12,
+  };
+
+  it('names the level and this class, in words', () => {
+    expect(getSessionLabel({ ...flutter, topic: 'Session 3', sessionNumber: 3 })).toBe(
+      'Level 2 · Session 3'
+    );
+  });
+
+  it('does not depend on what the class is called', () => {
+    expect(getSessionLabel({ ...flutter, topic: 'Widgets', sessionNumber: 3 })).toBe(
+      'Level 2 · Session 3'
+    );
+  });
+
+  it("adds the course's length when asked", () => {
+    expect(getSessionLabel({ ...flutter, sessionNumber: 3 }, { withTotal: true })).toBe(
+      'Level 2 · Session 3 of 12'
+    );
+  });
+
+  it('leaves out a level nobody recorded, rather than calling it Level 1', () => {
+    expect(getSessionLabel({ courseTitle: 'Python', sessionNumber: 5 })).toBe('Session 5');
+  });
+
+  it('says what a class outside any group is', () => {
+    const standalone = { groupCourseId: null, sessionNumber: 1, totalSessions: 1 };
+    expect(getSessionLabel({ ...standalone, type: 'TrialSession' })).toBe('Trial class');
+    expect(getSessionLabel({ ...standalone, type: 'MakeupSession' })).toBe('Make-up class');
+    expect(getSessionLabel({ ...standalone, type: 'RecapSession' })).toBe('Recap class');
+  });
+
+  it('is never empty', () => {
+    expect(getSessionLabel(null)).toBe('Class');
+    expect(getSessionLabel({})).toBe('Class');
   });
 });

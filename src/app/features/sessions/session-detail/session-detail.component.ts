@@ -25,7 +25,7 @@ import { User } from '../../../core/interfaces/User';
 import { ScheduleSession, SessionAttendanceItem } from '../../../core/interfaces/ScheduleSession';
 import {
   SessionCodeSource,
-  getSessionCode,
+  getSessionLabel,
   getSessionDisplayTopic,
 } from '../../../core/utils/session-code.utils';
 import {
@@ -189,8 +189,13 @@ export class SessionDetailComponent implements OnInit, HasUnsavedChanges {
    */
   private savedRecords: StudentAttendanceRecord[] = [];
 
-  getSessionCode(s: SessionCodeSource): string {
-    return getSessionCode(s);
+  getSessionLabel(s: SessionCodeSource, options?: { withTotal?: boolean }): string {
+    return getSessionLabel(s, options);
+  }
+
+  /** How far through the level this class is, by its own number. */
+  sessionPercent(s: ScheduleSession): number {
+    return Math.min(100, Math.round((s.sessionNumber / s.totalSessions) * 100));
   }
 
   getSessionDisplayTopic(s: SessionCodeSource): string {
