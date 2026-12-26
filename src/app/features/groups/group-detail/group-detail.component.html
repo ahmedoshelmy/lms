@@ -743,7 +743,7 @@
                 <tr
                   class="border-b border-[var(--color-border)] text-[10px] font-extrabold text-[var(--color-text-muted)] uppercase tracking-wider"
                 >
-                  <th class="py-3 px-3">#</th>
+                  <th class="py-3 px-3">Session</th>
                   <th class="py-3 px-3">Topic</th>
                   <th class="py-3 px-3">Date & Time</th>
                   <th class="py-3 px-3">Instructor</th>
@@ -754,13 +754,17 @@
               <tbody class="divide-y divide-[var(--color-border)]">
                 @for (sess of groupSessions(); track sess.id; let idx = $index) {
                   <tr class="hover:bg-[var(--color-background-alt)] transition-colors">
-                    <td class="py-3 px-3 font-black text-[var(--color-text-primary)]">
-                      {{ getSessionCode(sess) }}
+                    <td
+                      class="py-3 px-3 font-black text-[var(--color-text-primary)] whitespace-nowrap"
+                    >
+                      {{ getSessionLabel(sess) }}
                     </td>
                     <td class="py-3 px-3 font-bold text-[var(--color-text-primary)]">
                       {{ getSessionDisplayTopic(sess) }}
                     </td>
-                    <td class="py-3 px-3 font-medium text-[var(--color-secondary)]">
+                    <td
+                      class="py-3 px-3 font-medium whitespace-nowrap text-[var(--color-secondary)]"
+                    >
                       {{ sess.startsAt | date: 'EEE, MMM d, y' }} · {{ clock.time(sess.startsAt) }}
                     </td>
                     <td class="py-3 px-3 text-[var(--color-text-secondary)]">

@@ -15,7 +15,7 @@
       <div class="breadcrumb-pills">
         <a routerLink="/schedule" class="breadcrumb-pill">Schedule</a>
         <span class="breadcrumb-sep"><i class="pi pi-chevron-right"></i></span>
-        <span class="breadcrumb-pill breadcrumb-pill--active">{{ getSessionCode(s) }}</span>
+        <span class="breadcrumb-pill breadcrumb-pill--active">{{ getSessionLabel(s) }}</span>
       </div>
     </div>
 
@@ -31,9 +31,7 @@
             @if (s.type) {
               <span class="type-badge">{{ s.type }}</span>
             }
-            <span class="session-number">
-              {{ getSessionCode(s) }} ({{ s.currentSessionNumber }}/{{ s.totalSessions }})
-            </span>
+            <span class="session-number">{{ getSessionLabel(s, { withTotal: true }) }}</span>
           </div>
           <h1 class="session-hero__title">{{ getSessionDisplayTopic(s) }}</h1>
           <p class="session-hero__subtitle">{{ s.courseTitle }} &middot; {{ s.groupName }}</p>
@@ -919,20 +917,12 @@
       <div class="sequence-card">
         <div class="sequence-header">
           <h3 class="sequence-title"><i class="pi pi-chart-line"></i> Session Progress</h3>
-          <span class="sequence-label"
-            >Session {{ s.currentSessionNumber }} of {{ s.totalSessions }}</span
-          >
+          <span class="sequence-label">Session {{ s.sessionNumber }} of {{ s.totalSessions }}</span>
         </div>
         <div class="sequence-bar">
-          <div
-            class="sequence-bar__fill"
-            [style.width.%]="(s.currentSessionNumber / s.totalSessions) * 100"
-          ></div>
+          <div class="sequence-bar__fill" [style.width.%]="sessionPercent(s)"></div>
         </div>
-        <p class="sequence-desc">
-          {{ s.courseTitle }} &middot;
-          {{ (s.currentSessionNumber / s.totalSessions) * 100 | number: '1.0-0' }}% complete
-        </p>
+        <p class="sequence-desc">{{ s.courseTitle }} &middot; {{ sessionPercent(s) }}% complete</p>
       </div>
     }
   }

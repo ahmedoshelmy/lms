@@ -24,6 +24,7 @@ import { latestRequest } from '../../../core/utils/latest-request';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { initials } from '../../../core/utils/initials.utils';
 import { displayDate } from '../../../core/utils/date.utils';
+import { getSessionSequence } from '../../../core/utils/session-code.utils';
 
 @Component({
   selector: 'app-instructor-detail',
@@ -196,6 +197,8 @@ export class InstructorDetailComponent implements OnInit {
     const m = Math.round((hours - h) * 60);
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
   }
+
+  protected readonly getSessionSequence = getSessionSequence;
 
   getSessionStatusCss(status: string): string {
     switch (status) {
